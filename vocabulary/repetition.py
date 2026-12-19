@@ -33,7 +33,7 @@ def update_word(word, last_res):
     ef = ef + (0.1 - (4 - last_res) * (0.08 + (4 - last_res) * 0.02))
     ef = max(1.3, ef) 
     
-    fr = 1 - (fr / 8) * 0.3 
+    fr = 1 - (fr / 100) * 0.3 
     inter = max(1, round(inter * fr))
 
     t = datetime.now().isoformat()
@@ -75,7 +75,7 @@ def update_easy_factor(word, last_res, type="тут тип игры"):
     ef = ef + (0.1 - (4 - last_res) * (0.08 + (4 - last_res) * 0.02))
     ef = max(1.3, ef) 
     
-    fr = 1 - (fr / 8) * 0.3 
+    fr = 1 - (fr / 100) * 0.3 
     inter = max(1, round(inter * fr))
 
     t = datetime.now().isoformat()

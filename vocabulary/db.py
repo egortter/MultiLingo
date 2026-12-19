@@ -1,7 +1,5 @@
 import sqlite3 as sq3
 
-from ai import get_frequency
-
 def init():
     conn = sq3.connect("dictionary.db")
     conn.execute("""
@@ -9,8 +7,8 @@ def init():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             word TEXT UNIQUE NOT NULL,
             meaning TEXT,
-            frequency_rank REAL,
-            easy_factor REAL DEFAULT 2.5    ,
+            frequency_rank INTEGER NOT NULL,
+            easy_factor REAL DEFAULT 2.5,
             repetitions INTEGER DEFAULT 0,
             interval INTEGER DEFAULT 0,
             reviewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -22,7 +20,7 @@ def init():
         CREATE TABLE IF NOT EXISTS relatives (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             word TEXT UNIQUE NOT NULL,
-            frequency_rank REAL
+            frequency_rank INEGER NOT NULL
         )
     """)
 
@@ -34,7 +32,7 @@ def init():
         if have:
             break
         
-        freq = 8
+        freq = 100
         conn.execute("INSERT OR IGNORE INTO relatives (word, frequency_rank) VALUES (?, ?)", (word, freq))
     
     conn.commit()
