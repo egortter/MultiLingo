@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <g stroke="#20201f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <g transform="rotate(10 96 96)">
+      <!-- Die-cut sticker edge -->
+      <path d="M37 69C10 64 16 24 38 24H62Q63 20 74 23Q87 3 114 23L131 21L142 25Q167 33 151 64L149 69Q182 82 169 135L156 149Q155 158 146 162L116 176H39Q24 174 23 162V134L32 119L30 94Q29 78 37 69Z" fill="#fff" stroke="#fff" stroke-width="14"/>
+      <!-- Carry handle and shoulder strap -->
+      <path fill="#20201f" d="M69 34Q68 12 93 12Q118 12 117 37H105Q106 21 93 21Q80 21 80 37Z"/>
+      <path fill="#324bc5" d="M141 65C179 69 189 132 147 153L145 138C166 126 165 88 143 84Z"/>
+      <!-- Back panel -->
+      <path fill="#3556da" d="M66 58L130 54Q152 54 154 86L156 143Q156 159 142 164L119 174L69 170Z"/>
+      <path fill="#273579" d="M127 125L151 115L156 118L156 145Q156 158 147 161L123 173Z" stroke="none"/>
+      <path fill="#769eff" d="M120 124L152 113Q157 111 157 118V142Q157 156 146 161L120 172Z"/>
+      <path d="M128 132L155 122" fill="none" stroke-width="3"/>
+      <!-- Main compartment -->
+      <path fill="#416bf7" d="M30 88Q29 58 51 58H101Q129 58 130 90V155Q130 175 111 175H47Q30 175 30 157Z"/>
+      <path fill="#324bc5" d="M32 97H128V116Q91 132 32 112Z" stroke="none"/>
+      <path d="M32 153Q31 163 39 166Q53 172 110 169Q124 169 127 157Q127 173 110 173H47Q31 173 32 153Z" fill="#273579" stroke="none"/>
+      <!-- Front flap -->
+      <path fill="#638dff" d="M52 56H110Q130 56 130 80V90Q129 107 111 109Q76 114 44 108Q29 105 29 90V78Q29 56 52 56Z"/>
+      <path d="M38 85V91Q38 98 47 99" stroke="#b1d5ff" fill="none"/>
+      <path d="M66 85L78 74Q80 72 82 74L94 85Q96 87 94 89L82 100Q80 102 78 100L66 89Q64 87 66 85Z" fill="#ffda50" stroke-width="3.3"/>
+      <path d="M77 84V90M83 84V90" stroke-width="2.9"/>
+      <!-- Mat -->
+      <path d="M38 25L134 23C163 23 164 65 139 66H38Z" fill="#80dfc6"/>
+      <path fill="#43b794" d="M44 55L134 54Q151 54 154 42Q155 64 136 64H42Z" stroke="none"/>
+      <path d="M47 35L133 33" stroke="#d7ffec" fill="none" stroke-width="5"/>
+      <ellipse cx="38" cy="45.5" rx="17.5" ry="20.5" fill="#adf5d9"/>
+      <path d="M42 65C31 64 27 52 30 44C33 35 45 34 46 45C47 53 38 56 38 47" fill="none" stroke-width="3.6"/>
+      <!-- Ties and clips -->
+      <path fill="#263273" d="M61 24Q62 20 74 22C84 28 82 59 74 67L62 68Q74 53 61 24ZM114 22Q116 18 128 20Q143 38 129 67H116Q130 47 114 22Z"/>
+      <path d="M69 27Q74 32 73 42M123 25Q128 30 128 40" fill="none" stroke="#628cfa" stroke-width="3"/>
+      <g fill="#202335" stroke-width="3.4">
+        <rect x="48" y="93" width="12" height="30" rx="3"/>
+        <rect x="100" y="93" width="12" height="30" rx="3"/>
+        <rect x="45" y="101" width="18" height="14" rx="3" fill="#fffaf0"/>
+        <rect x="97" y="101" width="18" height="14" rx="3" fill="#fffaf0"/>
+      </g>
+      <!-- Outside pocket -->
+      <path fill="#ffb632" d="M46 124H99Q117 124 117 139V154Q117 165 105 166H46Q34 166 34 155V137Q34 124 46 124Z"/>
+      <rect x="23" y="124" width="81" height="42" rx="12" fill="#ffda50"/>
+      <path d="M33 140H94M83 141V148" stroke-width="3.5"/>
+      <path d="M36 131H58" stroke="#fff0a5" stroke-width="4.3"/>
+    </g>
+    <g stroke-width="3.1" fill="#ffda50">
+      <path transform="translate(3 -4)" d="M169 15Q171 30 182 32Q171 35 169 49Q167 35 156 32Q167 30 169 15Z"/>
+      <path transform="translate(-5 -3)" d="M22 72Q23 82 31 84Q23 86 22 96Q20 86 12 84Q20 82 22 72Z"/>
+    </g>
+  </g>
+</svg>

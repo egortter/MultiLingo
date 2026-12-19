@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaking · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="speaking">
+  <header id="site-header"></header>
+  <main class="wrap narrow">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <section class="paper speech">
+      <div class="lesson-band lilac">
+        <div>
+          <p class="eyebrow">Урок 1 · A day in London</p>
+          <h1 lang="en">Speaking</h1>
+        </div>
+        <img src="assets/mic.svg" alt="">
+      </div>
+      <p class="sheet" id="status">Загружаем задание…</p>
+      <div class="sheet" id="speaking" hidden>
+        <h2 id="situation"></h2>
+        <p id="instruction"></p>
+        <blockquote id="line" lang="en"></blockquote>
+        <details>
+          <summary>Пример ответа</summary>
+          <p id="example" lang="en"></p>
+        </details>
+        <div class="record">
+          <button type="button" class="primary" disabled>
+            <img class="icon" src="assets/icons/mic.svg" alt="">Записать ответ
+          </button>
+          <small>Макет. Микрофон выключен.</small>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/speaking.js"></script>
+</body>
+</html>

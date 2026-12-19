@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Знакомство · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="start">
+  <header id="site-header"></header>
+  <main class="wrap narrow">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <section class="paper intro">
+      <div class="lesson-band">
+        <div>
+          <p class="eyebrow" lang="en">Welcome to Multilingo</p>
+          <h1>Давай знакомиться!</h1>
+        </div>
+        <img src="assets/backpack.svg" alt="">
+      </div>
+      <form class="sheet" id="questions" method="post" autocomplete="off">
+        <fieldset class="chips">
+          <legend>Для чего тебе английский?</legend>
+          <div class="options">
+            <label><input type="radio" name="goal" value="travel"><span>Путешествия</span></label>
+            <label><input type="radio" name="goal" value="study"><span>Учёба</span></label>
+            <label><input type="radio" name="goal" value="friends"><span>Общение</span></label>
+            <label><input type="radio" name="goal" value="work"><span>Работа</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips">
+          <legend>Чем ты сейчас занимаешься?</legend>
+          <div class="options">
+            <label><input type="radio" name="occupation" value="school"><span>Учусь в школе</span></label>
+            <label><input type="radio" name="occupation" value="college"><span>Я студент</span></label>
+            <label><input type="radio" name="occupation" value="work"><span>Работаю</span></label>
+            <label><input type="radio" name="occupation" value="other"><span>Другое</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips">
+          <legend>Что тебе интересно? <small>Можно несколько</small></legend>
+          <div class="options">
+            <label><input type="checkbox" name="interests" value="music"><span>Музыка</span></label>
+            <label><input type="checkbox" name="interests" value="film"><span>Кино</span></label>
+            <label><input type="checkbox" name="interests" value="science"><span>Наука</span></label>
+            <label><input type="checkbox" name="interests" value="games"><span>Игры</span></label>
+            <label><input type="checkbox" name="interests" value="sport"><span>Спорт</span></label>
+            <label><input type="checkbox" name="interests" value="arts"><span>Искусство</span></label>
+          </div>
+        </fieldset>
+        <label class="hobby">Какие у тебя хобби?
+          <input type="text" name="hobbies" placeholder="Например, играю на гитаре" maxlength="160">
+        </label>
+        <div class="record">
+          <button class="primary" type="submit" disabled>К курсу<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+          <small id="status" role="status">Для примера используй вымышленные данные. Анкета хранится до перезапуска Python.</small>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/start.js"></script>
+</body>
+</html>

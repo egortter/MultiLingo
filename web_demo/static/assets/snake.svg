@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 720 432" width="720" height="432" role="img" aria-labelledby="name description">
+  <title id="name">Змейка и яблоки с буквами</title>
+  <desc id="description">Зелёная змейка тянется к яблоку с буквой A. На поле также есть буквы M, T, O и R.</desc>
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M0 48V0H48" fill="none" stroke="#abdac3" stroke-width="2"/>
+    </pattern>
+    <g id="grass" fill="none" stroke="#7abf98" stroke-width="3.5" stroke-linecap="round">
+      <path d="M-5 2l-4-5M1 1l2-9M7 3l4-4"/>
+    </g>
+    <g id="daisy">
+      <path fill="#fff" d="M0 9C-4 19-16 10-9 4C-22 4-17-10-7-6C-13-16 4-20 4-8C12-17 23-5 11 0C24 6 12 16 6 9Q3 13 0 9Z"/>
+      <circle r="5.5" fill="#ffca37"/>
+    </g>
+    <g id="apple" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="0" cy="33" rx="28" ry="6" fill="#73bb93" opacity=".42"/>
+      <path d="M2-18Q2-33-7-40" fill="none" stroke="#252921" stroke-width="5"/>
+      <path d="M1-27Q2-45 21-43Q18-25 1-27Z" fill="#76d95c" stroke="#252921" stroke-width="3"/>
+      <path d="M0-23C-16-33-35-23-33-2C-32 19-19 38-5 31Q0 29 5 31C20 37 32 19 33-2C34-22 17-34 0-23Z" fill="#ff8068"/>
+      <path d="M-30 11C-23 23-13 25-6 23Q0 21 5 23C14 26 29 12 32-8L33-2C32 19 20 37 5 31Q0 29-5 31C-16 36-26 24-30 11Z" fill="#f35a4d"/>
+      <path d="M0-23C-16-33-35-23-33-2C-32 19-19 38-5 31Q0 29 5 31C20 37 32 19 33-2C34-22 17-34 0-23Z" fill="none" stroke="#252921" stroke-width="3.6"/>
+      <path d="M-25-7Q-24-16-15-18" fill="none" stroke="#ffdbc3" stroke-width="4.3"/>
+      <circle cx="-24" cy=".5" r="2" fill="#ffdbc3"/>
+    </g>
+    <path id="spine" d="M136 312H222A42 42 0 0 0 264 270V162A42 42 0 0 1 306 120H318A42 42 0 0 1 360 162V174A42 42 0 0 0 402 216H447"/>
+    <path id="tail" d="M137 288C110 288 98 273 85 250C81 243 71 245 71 253C70 305 101 336 137 336"/>
+    <path id="head" d="M414 216C414 183 431 168 461 168C489 168 513 186 513 215C513 243 491 257 462 257C431 257 414 247 414 216Z"/>
+  </defs>
+
+  <rect width="720" height="432" fill="#ddf5e5"/>
+  <rect width="720" height="432" fill="url(#grid)" opacity=".55"/>
+  <g opacity=".8">
+    <use xlink:href="#grass" transform="translate(66 54) rotate(-8)"/>
+    <use xlink:href="#grass" transform="translate(176 241) rotate(15) scale(.8)"/>
+    <use xlink:href="#grass" transform="translate(400 78) scale(.8)"/>
+    <use xlink:href="#grass" transform="translate(654 112) rotate(8)"/>
+    <use xlink:href="#grass" transform="translate(405 331) rotate(-10)"/>
+    <use xlink:href="#grass" transform="translate(86 385) rotate(8) scale(.7)"/>
+    <use xlink:href="#grass" transform="translate(667 376) scale(.75)"/>
+    <use xlink:href="#daisy" transform="translate(220 52) scale(.8)"/>
+    <use xlink:href="#daisy" transform="translate(485 304) rotate(20) scale(.7)"/>
+    <use xlink:href="#daisy" transform="translate(42 337) scale(.65)"/>
+    <use xlink:href="#daisy" transform="translate(644 82) rotate(-15) scale(.65)"/>
+  </g>
+
+  <use xlink:href="#apple" x="120" y="120"/>
+  <use xlink:href="#apple" x="504" y="72"/>
+  <use xlink:href="#apple" x="600" y="216"/>
+  <use xlink:href="#apple" x="312" y="360"/>
+  <use xlink:href="#apple" x="552" y="360"/>
+  <g stroke="#252921" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path aria-label="M" d="M106 137V109L120 128L134 109V137"/>
+    <path aria-label="T" d="M492 61H516M504 61V89"/>
+    <path aria-label="A" d="M587 233L599 205H601L613 233M591 225H609"/>
+    <ellipse aria-label="O" cx="312" cy="363" rx="12.5" ry="14.5"/>
+    <path aria-label="R" d="M542 377V349H554A8 8 0 0 1 554 365H542M553 365L563 377"/>
+  </g>
+
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(1 7)" fill="#73bb93" opacity=".45">
+      <use xlink:href="#spine" fill="none" stroke="#73bb93" stroke-width="52"/>
+      <use xlink:href="#tail"/>
+      <use xlink:href="#head"/>
+    </g>
+
+    <!-- Body, with a continuous edge around the tapered tail. -->
+    <use xlink:href="#spine" stroke="#252921" fill="none" stroke-width="52"/>
+    <use xlink:href="#tail" stroke="#252921" fill="#63d879" stroke-width="4"/>
+    <use xlink:href="#spine" stroke="#63d879" fill="none" stroke-width="44"/>
+    <path d="M73 253C76 288 102 323 136 323H222A53 53 0 0 0 275 270V162A31 31 0 0 1 306 131H318A31 31 0 0 1 349 162V174A53 53 0 0 0 402 227H427V238H402A64 64 0 0 1 338 174V162A20 20 0 0 0 318 142H306A20 20 0 0 0 286 162V270A64 64 0 0 1 222 334H137C101 334 73 303 73 253Z" fill="#36b86e"/>
+    <path d="M80 254Q96 298 136 298H218M250 266V162A56 56 0 0 1 306 106H318A56 56 0 0 1 374 162V174A28 28 0 0 0 402 202H418" fill="none" stroke="#a2ef83" stroke-width="8"/>
+    <g fill="#229c60">
+      <ellipse cx="132" cy="309" rx="7" ry="5" transform="rotate(17 132 309)"/>
+      <circle cx="146" cy="315" r="3.5"/>
+      <ellipse cx="199" cy="304" rx="10" ry="7"/>
+      <circle cx="185" cy="314" r="4"/>
+      <ellipse cx="258" cy="277" rx="7" ry="10" transform="rotate(22 258 277)"/>
+      <circle cx="268" cy="261" r="4"/>
+      <ellipse cx="256" cy="204" rx="7" ry="10"/>
+      <circle cx="268" cy="192" r="4.5"/>
+      <ellipse cx="282" cy="126" rx="10" ry="7" transform="rotate(-35 282 126)"/>
+      <circle cx="298" cy="121" r="4"/>
+      <ellipse cx="353" cy="132" rx="7" ry="10" transform="rotate(-42 353 132)"/>
+      <circle cx="355" cy="147" r="4"/>
+      <ellipse cx="379" cy="198" rx="9" ry="7" transform="rotate(35 379 198)"/>
+      <circle cx="392" cy="210" r="4"/>
+    </g>
+    <path d="M117 293Q123 296 130 296M265 123Q272 115 282 111" stroke="#daffba" stroke-width="4" fill="none"/>
+
+    <!-- Head, eyes and tongue. -->
+    <use xlink:href="#head" stroke="#252921" stroke-width="4" fill="#63d879"/>
+    <path d="M417 227C426 243 440 246 461 246C487 246 501 236 510 223C507 244 486 255 462 255C435 255 421 247 417 227Z" fill="#36b86e"/>
+    <path d="M428 192Q433 182 444 180" stroke="#bbf995" stroke-width="7" fill="none"/>
+    <g fill="#fffff8" stroke="#252921" stroke-width="3.6">
+      <ellipse cx="493" cy="191" rx="16" ry="19"/>
+      <ellipse cx="458" cy="191" rx="18" ry="21"/>
+    </g>
+    <g fill="#252921">
+      <ellipse cx="465" cy="193" rx="8" ry="11"/>
+      <ellipse cx="499" cy="193" rx="7" ry="10"/>
+    </g>
+    <g fill="#fff">
+      <circle cx="467" cy="188" r="3"/>
+      <circle cx="501" cy="189" r="2.6"/>
+    </g>
+    <ellipse cx="445" cy="222" rx="10.5" ry="6.5" fill="#ff9485"/>
+    <g fill="#252921">
+      <ellipse cx="487" cy="215" rx="2.5" ry="3"/>
+      <ellipse cx="498" cy="215" rx="2.5" ry="3"/>
+    </g>
+    <path d="M487 228Q519 225 540 211L535 222L550 225C537 232 504 237 487 233Z" fill="#ff6174" stroke="#252921" stroke-width="3.2"/>
+    <path d="M462 223Q476 239 494 227" stroke="#252921" stroke-width="4" fill="none"/>
+  </g>
+</svg>
