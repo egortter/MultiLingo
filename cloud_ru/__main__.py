@@ -23,6 +23,7 @@ EXAMPLES = {
 
 def main():
     parser = argparse.ArgumentParser(description="GigaChat 708B через Cloud.ru")
+    parser.add_argument("--direct", action="store_true", help="ввести свой ключ Cloud.ru")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--status", action="store_true", help="проверить доступ группы без генерации")
     group.add_argument("--price", action="store_true", help="проверить цены без ключа")
@@ -45,14 +46,16 @@ def main():
         print(MODEL, "— вход и выход по нулевой цене в публичном каталоге.")
         return
 
-    if not os.getenv("CLOUD_RU_API_KEY", "").strip() and not access.configured():
+    if args.direct and not os.getenv("CLOUD_RU_API_KEY", "").strip():
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
                 key = getpass.getpass("Вставь Key Secret Cloud.ru (ввод скрыт) и нажми Enter: ")
             except (getpass.GetPassWarning, EOFError):
                 raise CloudError("Скрытый ввод недоступен. Запусти команду в терминале.") from None
-        os.environ["CLOUD_RU_API_KEY"] = key
+        if not key.strip():
+            raise CloudError("Для --direct нужен личный ключ Cloud.ru.")
+        os.environ["CLOUD_RU_API_KEY"] = key.strip()
 
     if args.prompt is not None:
         result = ask(args.prompt)

@@ -154,3 +154,64 @@ class GroupTest(unittest.TestCase):
             self.assertFalse(access.configured())
             with self.assertRaises(CloudError):
                 ask("test")
+
+
+@patch.dict(os.environ, {}, clear=True)
+class OnboardingTest(unittest.TestCase):
+    def setUp(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from . import access
+        self.access = access
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.profile = self.root / "cloud_ru" / "multilingo.access"
+        self.profile.parent.mkdir()
+        stub = patch.object(access, "PROFILE", self.profile)
+        stub.start()
+        self.addCleanup(stub.stop)
+
+    def test_precedence(self):
+        root_file = self.root / self.profile.name
+        root_file.write_text("{}")
+        self.assertEqual(self.access.profile_path(), root_file)
+        self.profile.write_text("{}")
+        self.assertEqual(self.access.profile_path(), self.profile)
+        os.environ["MULTILINGO_ACCESS_FILE"] = str(root_file)
+        self.assertEqual(self.access.profile_path(), root_file)
+
+    def test_zip_stays_in_memory(self):
+        from zipfile import ZipFile, ZIP_DEFLATED
+        filename = self.root / "MultiLingo-Access.zip"
+        with ZipFile(filename, "w", ZIP_DEFLATED) as z:
+            z.writestr("cloud_ru/multilingo.access", "example")
+        self.assertTrue(self.access.configured())
+        self.assertEqual(self.access._read_profile(self.access.profile_path()), "example")
+        self.assertFalse(self.profile.exists())
+
+    def test_wrong_archive_never_extracts(self):
+        from zipfile import ZipFile
+        for path, data in [("../other", "x"), ("cloud_ru/multilingo.access", "x" * 17000)]:
+            with ZipFile(self.root / "MultiLingo-Access.zip", "w") as z:
+                z.writestr(path, data)
+            with self.assertRaisesRegex(CloudError, "исходным файлом"):
+                self.access.request()
+        self.assertFalse(self.profile.exists())
+
+    @patch("getpass.getpass")
+    def test_missing_file_never_prompts(self, getpass):
+        from .__main__ import main
+        for argv in [["cloud_ru"], ["cloud_ru", "--status"]]:
+            with patch("sys.argv", argv), self.assertRaisesRegex(CloudError, "Заполнять его не нужно"):
+                main()
+        getpass.assert_not_called()
+
+    @patch("getpass.getpass", return_value="test-only")
+    @patch.object(client, "generate", return_value="ok")
+    def test_direct_is_explicit(self, generate, getpass):
+        from .__main__ import main
+        with patch("sys.argv", ["cloud_ru", "--direct", "--prompt", "test"]), patch("builtins.print"):
+            main()
+        getpass.assert_called_once()
+        generate.assert_called_once_with("test", "test-only")

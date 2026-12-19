@@ -61,7 +61,7 @@ def ask(prompt: str) -> str:
         return generate(prompt, key)
     if access.configured():
         return access.request(prompt)
-    raise CloudError("Нужен файл cloud_ru/multilingo.access или переменная CLOUD_RU_API_KEY.")
+    raise CloudError(access.missing_access())
 
 
 def generate(prompt: str, key: str) -> str:
