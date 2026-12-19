@@ -20,7 +20,9 @@ class GatewayTests(unittest.TestCase):
         model = patch.object(gateway, "generate", return_value="вокзал")
         self.generate = model.start()
         self.addCleanup(model.stop)
-        app = gateway.create_app(self.key, self.token, Path(state.name))
+        self.state = Path(state.name)
+        (self.state / "practice.enabled").touch()
+        app = gateway.create_app(self.key, self.token, self.state)
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
@@ -84,3 +86,60 @@ class GatewayTests(unittest.TestCase):
                         result = client.post("/v1/ask", headers=self.headers, json={"prompt": "hello"})
                         self.assertEqual(result.status_code, expected)
         self.generate.assert_called_once()
+
+    def test_practice_status_without_token(self):
+        response = self.client.post("/v1/practice/status", json={})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"ready": True})
+        self.generate.assert_not_called()
+
+    def test_practice_only_uses_educational_generation(self):
+        body = {"prompt": "Translate station into Russian"}
+        response = self.client.post("/v1/practice/ask", json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"answer": "вокзал"})
+        self.assertEqual(self.client.post("/v1/ask", json=body).status_code, 401)
+        self.generate.assert_called_once_with(body["prompt"], self.key, practice=True)
+
+    def test_practice_disabled(self):
+        (self.state / "practice.enabled").unlink()
+        for action, body in [("status", {}), ("ask", {"prompt": "station"})]:
+            with self.subTest(action=action):
+                response = self.client.post(f"/v1/practice/{action}", json=body)
+                self.assertEqual(response.status_code, 503)
+        self.generate.assert_not_called()
+
+    def test_practice_invalid_fields(self):
+        for body in [{"prompt": ""}, {"prompt": "   "}, {"prompt": "station", "practice": False}]:
+            with self.subTest(body=body):
+                response = self.client.post("/v1/practice/ask", json=body)
+                self.assertEqual(response.status_code, 422)
+        self.generate.assert_not_called()
+
+    def test_practice_and_legacy_share_1000_generations_per_utc_day(self):
+        body = {"prompt": "station"}
+        with patch.object(gateway, "datetime") as clock:
+            date = clock.now.return_value.date.return_value.isoformat
+            date.return_value = "2026-01-01"
+            # Старый счётчик с отдельным полем practice тоже читается.
+            (self.state / "daily.json").write_text('{"date":"2026-01-01","count":999,"practice":300}')
+            for path, headers, expected in [
+                ("/v1/practice/ask", {}, 200),
+                ("/v1/practice/ask", {}, 429),
+                ("/v1/ask", self.headers, 429),
+                ("/v1/practice/status", {}, 200),
+            ]:
+                response = self.client.post(path, headers=headers, json=body)
+                self.assertEqual(response.status_code, expected)
+            self.generate.assert_called_once_with(body["prompt"], self.key, practice=True)
+            date.return_value = "2026-01-02"
+            response = self.client.post("/v1/practice/ask", json=body)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(self.generate.call_count, 2)
+
+    def test_practice_safe_error(self):
+        self.generate.side_effect = CloudError(f"private-error {self.key} {self.token}")
+        response = self.client.post("/v1/practice/ask", json={"prompt": "station"})
+        self.assertEqual(response.status_code, 502)
+        for private in ["private-error", self.key, self.token]:
+            self.assertNotIn(private, response.text)

@@ -25,7 +25,7 @@ def main():
     parser = argparse.ArgumentParser(description="GigaChat 708B через Cloud.ru")
     parser.add_argument("--direct", action="store_true", help="ввести свой ключ Cloud.ru")
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--status", action="store_true", help="проверить доступ группы без генерации")
+    group.add_argument("--status", action="store_true", help="проверить связь с учебным сервером без генерации")
     group.add_argument("--price", action="store_true", help="проверить цены без ключа")
     group.add_argument("--demo", action="store_true", help="пример без сети и ключа")
     group.add_argument("--example", choices=EXAMPLES, help="запустить один пример")

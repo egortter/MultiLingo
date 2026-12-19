@@ -1,4 +1,4 @@
-"""Закрытый тестовый сервер MultiLingo. Один процесс, один общий лимит."""
+"""Учебный сервер MultiLingo. Один процесс с общим лимитом для всех клиентов."""
 import asyncio
 import json
 import os
@@ -15,6 +15,8 @@ from .client import CloudError, generate
 
 
 class Limits:
+    DAILY_LIMIT = 1000
+
     def __init__(self, state_dir):
         self.counter = state_dir / "daily.json"
         self.recent = deque()
@@ -37,7 +39,7 @@ class Limits:
                 data = json.loads(self.counter.read_text())
                 if data["date"] == day:
                     count = int(data["count"])
-            if count >= 1000:
+            if count >= self.DAILY_LIMIT:
                 raise HTTPException(429, "Дневной лимит исчерпан.")
             tmp = self.counter.with_suffix(".tmp")
             tmp.write_text(json.dumps({"date": day, "count": count + 1}))
@@ -78,9 +80,27 @@ def create_app(cloud_key: str, access_token: str, state_dir: Path):
         authorize(request)
         return {"ready": True}
 
+    def require_practice():
+        # На отдельной установке владелец сам включает тестирование.
+        if not (state_dir / "practice.enabled").is_file():
+            raise HTTPException(503, "Учебный режим отключён.")
+
+    @app.post("/v1/practice/status")
+    async def practice_status():
+        require_practice()
+        return {"ready": True}
+
+    @app.post("/v1/practice/ask")
+    async def practice_ask(request: Request):
+        require_practice()
+        return await answer_request(request, practice=True)
+
     @app.post("/v1/ask")
     async def ask(request: Request):
         authorize(request)
+        return await answer_request(request, practice=False)
+
+    async def answer_request(request, *, practice):
         try:
             data = await asyncio.wait_for(read_body(request), timeout=10)
         except asyncio.TimeoutError:
@@ -92,7 +112,10 @@ def create_app(cloud_key: str, access_token: str, state_dir: Path):
             raise HTTPException(422, "Введите от 1 до 3000 символов.")
         limits.start(request.client.host if request.client else "unknown")
         try:
-            answer = await run_in_threadpool(generate, prompt, cloud_key)
+            if practice:
+                answer = await run_in_threadpool(generate, prompt, cloud_key, practice=True)
+            else:
+                answer = await run_in_threadpool(generate, prompt, cloud_key)
             if len(answer.encode("utf-8")) > 24000 or cloud_key in answer or access_token in answer:
                 raise CloudError("Недопустимый ответ.")
         except (CloudError, ValueError):

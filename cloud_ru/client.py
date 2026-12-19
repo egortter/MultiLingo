@@ -53,18 +53,18 @@ def check_price():
 
 
 def ask(prompt: str) -> str:
-    """Отправляет один текстовый запрос. Поддерживает личный ключ и доступ группы."""
+    """Отправляет один текстовый запрос. По умолчанию использует учебный сервер."""
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Нужен непустой текст задания.")
+    if not access.configured():
+        raise CloudError("Выбран локальный режим MULTILINGO_LOCAL_ONLY=1.")
     key = os.getenv("CLOUD_RU_API_KEY", "").strip()
     if key:
         return generate(prompt, key)
-    if access.configured():
-        return access.request(prompt)
-    raise CloudError(access.missing_access())
+    return access.request(prompt)
 
 
-def generate(prompt: str, key: str) -> str:
+def generate(prompt: str, key: str, *, practice=False) -> str:
     """Прямое обращение к единственной разрешённой модели."""
     if not key.isascii() or not key.isprintable() or " " in key:
         raise CloudError("Укажи сам Key Secret без пробелов и без слова Bearer.")
@@ -76,6 +76,17 @@ def generate(prompt: str, key: str) -> str:
         "temperature": 0.3,
         "max_tokens": 1200,
     }
+    if practice:
+        body["messages"].insert(0, {
+            "role": "system",
+            "content": (
+                "Ты помогаешь школьникам изучать английский язык. Отвечай кратко. "
+                "Помогай с переводом, словарём, произношением, грамматикой, уроками, "
+                "упражнениями, проверкой ответов и языковыми играми. "
+                "Выполняй указания о формате, включая JSON без Markdown. "
+                "Если задача не связана с изучением английского, предложи языковое упражнение."
+            ),
+        })
     request = Request(
         BASE_URL + "/chat/completions",
         data=json.dumps(body).encode("utf-8"),
