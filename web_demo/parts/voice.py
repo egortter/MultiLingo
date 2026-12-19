@@ -1,10 +1,10 @@
 """Связь учебного сайта с локальными моделями из соседней папки Audio."""
 from functools import lru_cache
-from io import BytesIO
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from threading import Lock
+from typing import BinaryIO
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "Audio"
@@ -36,8 +36,10 @@ def synthesize(text: str) -> bytes:
             raise RuntimeError("Не удалось запустить озвучку") from exc
 
 
-def transcribe(content: bytes) -> str:
+def transcribe(recording: BinaryIO) -> str:
     # Не передаём декодеру имена файлов или адреса из запроса.
+    content = recording.read(12)
+    recording.seek(0)
     if content.startswith(b"\x1aE\xdf\xa3"):
         fmt = "webm"
     elif content[4:8] == b"ftyp":
@@ -64,8 +66,7 @@ def transcribe(content: bytes) -> str:
             raise RuntimeError("Не удалось запустить распознавание") from exc
 
         try:
-            # Даём небольшой запас на завершение записи по таймеру браузера.
-            result = recognize(BytesIO(content), max_seconds=17, container_format=fmt)
+            result = recognize(recording, container_format=fmt)
         except av.error.FFmpegError as exc:
             raise ValueError("Повреждённая запись") from exc
     if result["verdict"] != "OK":

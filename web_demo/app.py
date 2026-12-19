@@ -1,6 +1,7 @@
 """Локальный пример. Откройте http://127.0.0.1:8000/lesson.html после запуска."""
 from pathlib import Path
 from secrets import token_urlsafe
+from tempfile import SpooledTemporaryFile
 from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -124,19 +125,21 @@ async def recognize(request: Request, response: Response):
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
         raise HTTPException(415, "Этот формат записи не поддерживается.")
-    content = bytearray()
-    async for chunk in request.stream():
-        if len(content) + len(chunk) > 2 * 1024 * 1024:
-            raise HTTPException(413, "Слишком большая запись. Скажи одну короткую фразу.")
-        content.extend(chunk)
-    if not content:
-        raise HTTPException(422, "Запись пустая. Попробуй ещё раз.")
-    try:
-        text = await run_in_threadpool(voice.transcribe, bytes(content))
-    except ValueError:
-        raise HTTPException(422, "Не удалось разобрать речь. Повтори фразу по-английски.") from None
-    except RuntimeError:
-        raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
+    # После 1 МиБ буфер переходит на диск. При выходе из with запись удаляется.
+    # PyAV выбирает чтение по первой букве режима, пока буфер в памяти.
+    with SpooledTemporaryFile(mode="r+b", max_size=1024 * 1024) as recording:
+        async for chunk in request.stream():
+            if chunk:
+                await run_in_threadpool(recording.write, chunk)
+        if not recording.tell():
+            raise HTTPException(422, "Запись пустая. Попробуй ещё раз.")
+        recording.seek(0)
+        try:
+            text = await run_in_threadpool(voice.transcribe, recording)
+        except ValueError:
+            raise HTTPException(422, "Не удалось разобрать речь. Повтори ответ по-английски.") from None
+        except RuntimeError:
+            raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     return {"text": text}
 
 

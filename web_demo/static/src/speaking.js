@@ -7,9 +7,10 @@ const notice = byId("notice");
 const player = new Audio();
 const audio = new Map();
 const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-const hint = "До 15 секунд. Распознаём на этом компьютере, без оценки и сохранения записи.";
+const hint = "Запись идёт до нажатия «Остановить». Речь распознаётся на этом компьютере.";
 let current = null;
 let recorder = null;
+let pendingMic = null;
 let timer;
 let busy = false;
 
@@ -115,9 +116,16 @@ async function startRecording() {
   preview.pause();
   controls(true);
   message("Разреши доступ к микрофону для этого ответа.");
+  const request = {};
+  pendingMic = request;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Ученик мог уйти со страницы, пока браузер ждал разрешения.
+    if (pendingMic !== request) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
     const device = new MediaRecorder(stream);
     const chunks = [];
     device.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
@@ -142,19 +150,22 @@ async function startRecording() {
     recorder = device;
     clearResult();
     record.classList.add("recording");
-    message("Скажи ответ по-английски. Через 15 секунд запись остановится.");
-    const started = Date.now();
+    message("Говори по-английски. Когда закончишь, нажми «Остановить».");
+    const started = performance.now();
     function tick() {
-      const seconds = Math.floor((Date.now() - started) / 1000);
-      record.querySelector("span").textContent = "Остановить · 0:" + String(seconds).padStart(2, "0");
-      if (seconds >= 15) stopRecording();
+      const elapsed = Math.floor((performance.now() - started) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = String(elapsed % 60).padStart(2, "0");
+      record.querySelector("span").textContent = `Остановить · ${minutes}:${seconds}`;
     }
     tick();
     timer = setInterval(tick, 200);
   } catch {
     stream?.getTracks().forEach(track => track.stop());
+    if (pendingMic !== request) return;
     message("Микрофон недоступен. Разреши доступ или попробуй пример без микрофона.", true);
   }
+  pendingMic = null;
   controls();
 }
 
@@ -169,8 +180,9 @@ record.onclick = () => recorder ? stopRecording() : startRecording();
 window.addEventListener("pagehide", () => {
   stopClip();
   clearResult();
-  if (recorder) {
-    releaseMic(recorder);
+  if (recorder || pendingMic) {
+    pendingMic = null;
+    if (recorder) releaseMic(recorder);
     controls();
     message(hint);
   }
