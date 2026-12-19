@@ -1,0 +1,7 @@
+sherpa-onnx
+miniaudio
+av
+pyspellchecker
+jiwer
+requests
+re
