@@ -5,9 +5,10 @@ from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import course, data, games, speaking, vocabulary
+from parts import course, data, games, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
 sessions = {}
@@ -86,6 +87,38 @@ def words(user_id: int = Depends(current_user)):
 @app.get("/api/speaking")
 def speech(user_id: int = Depends(current_user)):
     return speaking.get_prompt(user_id)
+
+
+@app.get("/api/speaking/audio/{clip}")
+def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(current_user)):
+    # Только готовые реплики задания. Текст и имена файлов от клиента не принимаем.
+    text = "station" if clip == "station" else speaking.get_prompt(user_id)[clip]
+    try:
+        return Response(voice.synthesize(text), media_type="audio/wav")
+    except RuntimeError:
+        raise HTTPException(503, "Озвучка недоступна. Проверь установку моделей.") from None
+
+
+@app.post("/api/speaking/transcribe")
+async def recognize(request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
+        raise HTTPException(415, "Этот формат записи не поддерживается.")
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > 2 * 1024 * 1024:
+            raise HTTPException(413, "Слишком большая запись. Скажи одну короткую фразу.")
+        content.extend(chunk)
+    if not content:
+        raise HTTPException(422, "Запись пустая. Попробуй ещё раз.")
+    try:
+        text = await run_in_threadpool(voice.transcribe, bytes(content))
+    except ValueError:
+        raise HTTPException(422, "Не удалось разобрать речь. Повтори фразу по-английски.") from None
+    except RuntimeError:
+        raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
+    return {"text": text}
 
 
 @app.get("/api/games/round")

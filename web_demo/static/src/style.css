@@ -467,3 +467,95 @@ dd { color: #525251; }
   .messages { grid-template-columns: minmax(0, 1fr); }
   .trace { padding: 15px; }
 }
+
+/* Озвучка и запись в Speaking */
+.speech .lesson-band { min-height: 120px; }
+.speech .lesson-band img { width: 116px; }
+.speech .sheet { padding-block: 26px; }
+.dialogue { display: grid; gap: 12px; margin-block: 21px 12px; }
+.clip, .word-audio, .listen-options, .listen-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.clip {
+  position: relative;
+  overflow: hidden;
+  justify-self: start;
+  text-align: left;
+  border-radius: 20px 20px 20px 4px;
+  padding: 14px 20px 14px 14px;
+  gap: 14px;
+  max-width: 94%;
+  background: #f0ebff;
+  font-size: 19px;
+  font-weight: 640;
+  letter-spacing: -.02em;
+}
+.clip small { display: block; font-size: 13px; font-weight: 530; color: #58526a; }
+.clip.reply { justify-self: end; border-radius: 20px 20px 4px 20px; background: var(--mint); }
+.reply small { color: #37594b; }
+.play-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: white;
+}
+.play-icon::before {
+  content: "";
+  margin-left: 3px;
+  border-block: 7px solid transparent;
+  border-left: 11px solid;
+}
+.clip[aria-pressed=true] .play-icon::before {
+  margin: 0;
+  border: none;
+  background: currentColor;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.clip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--played, 0%);
+  background: #5546b6;
+}
+.clip:hover:enabled .play-icon, .word-audio[aria-pressed=true], .word-audio:hover:enabled {
+  background: var(--yellow);
+}
+.listen-options { justify-content: space-between; flex-wrap: wrap; }
+.word-audio {
+  border-radius: 15px;
+  background: #f6f5f0;
+  padding: 9px 13px;
+  font-weight: 650;
+}
+.listen-options label { font-size: 14px; cursor: pointer; gap: 5px; }
+.listen-options input { width: 17px; height: 17px; accent-color: #5140ad; }
+.speech .record { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.try-demo { color: #53439e; font-weight: 600; background: transparent; padding-block: 8px; }
+.try-demo:hover:enabled { text-decoration: underline; }
+.speech button:disabled { opacity: .58; cursor: default; }
+.speech .recording, .speech .recording:hover:enabled { background: #a43828; }
+.speech .recording { font-variant-numeric: tabular-nums; }
+.record-note { margin-top: 11px; }
+.record-note small { display: block; }
+.record-note .error { color: #a43828; }
+.transcript { background: var(--canvas); border-radius: 17px; padding: 16px 18px; margin-top: 14px; }
+.transcript p { margin: 4px 0 12px; font-size: 19px; font-weight: 590; overflow-wrap: anywhere; }
+.transcript audio { display: block; width: 100%; height: 42px; }
+@media (max-width: 560px) {
+  .clip { font-size: 17px; padding: 12px; gap: 10px; max-width: 100%; }
+  .play-icon { width: 36px; height: 36px; }
+  .speech .record { gap: 6px; align-items: stretch; }
+  .speech .lesson-band { min-height: 98px; }
+  .speech .sheet { padding-block: 20px; }
+  .word-audio { gap: 6px; padding-inline: 9px; }
+}
