@@ -16,6 +16,7 @@ def catalog(**prices):
 FREE = catalog(prompt_tokens_cost=0, generated_tokens_cost=0)
 
 
+@patch("cloud_ru.access.configured", new=lambda: False)
 class ClientTest(unittest.TestCase):
     def setUp(self):
         env = patch.dict(os.environ, {"CLOUD_RU_API_KEY": "test-only"})
@@ -104,3 +105,52 @@ class ExamplesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             examples.check_answer(task, "by")
         model.assert_not_called()
+
+
+@patch.dict(os.environ, {}, clear=True)
+class GroupTest(unittest.TestCase):
+    @patch("cloud_ru.access.configured", return_value=True)
+    @patch("cloud_ru.access.request", return_value="река")
+    @patch.object(client, "_read_json")
+    def test_group_example(self, direct, send, configured):
+        self.assertEqual(examples.translate("river", "The river is wide."), "река")
+        send.assert_called_once()
+        direct.assert_not_called()
+        self.assertNotIn("CLOUD_RU_API_KEY", os.environ)
+
+    @patch("cloud_ru.access.request")
+    @patch.object(client, "generate", return_value="OK")
+    def test_own_key_has_priority(self, generate, send):
+        os.environ["CLOUD_RU_API_KEY"] = "test-only"
+        self.assertEqual(ask("test"), "OK")
+        generate.assert_called_once_with("test", "test-only")
+        send.assert_not_called()
+
+    @patch("cloud_ru.access.configured", return_value=True)
+    @patch("cloud_ru.access.request", side_effect=CloudError("Unavailable"))
+    @patch("getpass.getpass")
+    def test_failure_never_prompts_for_personal_key(self, getpass, send, configured):
+        from .__main__ import main
+        with patch("sys.argv", ["cloud_ru"]), self.assertRaises(CloudError):
+            main()
+        getpass.assert_not_called()
+
+    def test_redirect_is_an_error(self):
+        from unittest.mock import MagicMock
+        from . import access
+        connection = MagicMock()
+        connection.getresponse.return_value.status = 307
+        with patch.object(access, "_connection", return_value=(connection, "x" * 40)):
+            with self.assertRaises(CloudError):
+                access.request("test")
+        connection.request.assert_called_once()
+        connection.close.assert_called_once()
+
+    def test_missing_file(self):
+        from tempfile import TemporaryDirectory
+        from . import access
+        with TemporaryDirectory() as folder:
+            os.environ["MULTILINGO_ACCESS_FILE"] = os.path.join(folder, "absent.access")
+            self.assertFalse(access.configured())
+            with self.assertRaises(CloudError):
+                ask("test")

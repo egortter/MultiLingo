@@ -5,12 +5,11 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from . import access
+from .access import CloudError
+
 BASE_URL = "https://foundation-models.api.cloud.ru/v1"
 MODEL = "GigaChat/GigaChat-4-708B-A41"
-
-
-class CloudError(RuntimeError):
-    """Проблема с настройкой, сетью или ответом Cloud.ru."""
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -20,8 +19,9 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def _read_json(request):
     try:
-        with build_opener(_NoRedirect).open(request, timeout=60) as response:
-            return json.load(response)
+        timeout = 10 if request.get_method() == "GET" else 75
+        with build_opener(_NoRedirect).open(request, timeout=timeout) as response:
+            return json.loads(response.read(4 * 1024 * 1024))
     except HTTPError as exc:
         hint = {
             401: "Проверь Key Secret и срок действия ключа.",
@@ -53,12 +53,19 @@ def check_price():
 
 
 def ask(prompt: str) -> str:
-    """Отправляет один текстовый запрос. Ключ берёт из CLOUD_RU_API_KEY."""
+    """Отправляет один текстовый запрос. Поддерживает личный ключ и доступ группы."""
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Нужен непустой текст задания.")
     key = os.getenv("CLOUD_RU_API_KEY", "").strip()
-    if not key:
-        raise CloudError("Задай CLOUD_RU_API_KEY в окружении процесса Python.")
+    if key:
+        return generate(prompt, key)
+    if access.configured():
+        return access.request(prompt)
+    raise CloudError("Нужен файл cloud_ru/multilingo.access или переменная CLOUD_RU_API_KEY.")
+
+
+def generate(prompt: str, key: str) -> str:
+    """Прямое обращение к единственной разрешённой модели."""
     if not key.isascii() or not key.isprintable() or " " in key:
         raise CloudError("Укажи сам Key Secret без пробелов и без слова Bearer.")
 

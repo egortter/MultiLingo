@@ -2,8 +2,14 @@ import sqlite3 as sq3
 from datetime import datetime, timedelta
 import requests
 
-# Запрос    
+from cloud_ru import CloudError, ask, is_configured
+
+
 def ask_qwen(prompt):
+    # Сохраняем существующие вызовы и локальный Qwen без настроенного доступа.
+    if is_configured():
+        return ask(prompt)
+
     url = "http://localhost:11434/api/generate"
     payload = {
         "model": "qwen3:0.6b",
@@ -26,7 +32,13 @@ def get_frequency(word):
     )
 
     ans = ask_qwen(prompt)
-    return float(ans.split()[0].strip(".,"))
+    try:
+        value = float(ans.split()[0].strip(".,").replace(",", "."))
+        if 0 <= value <= 8:
+            return value
+    except (ValueError, IndexError):
+        pass
+    raise CloudError("Модель не вернула оценку частоты от 0 до 8. Попробуй ещё раз.")
 
 # создаем БД
 def init():
@@ -56,7 +68,11 @@ def init():
         f"Write down the 10 most frequently used English words."
         f"Return them as a comma-separated list, nothing else."
     )
-    ans = ask_qwen(prompt)
+    try:
+        ans = ask_qwen(prompt)
+    except CloudError as error:
+        print(error)
+        ans = ""
     words = [w.strip().lower() for w in ans.split(",") if w.strip()]
     arr = list(dict.fromkeys(words))
 
@@ -71,10 +87,14 @@ def get_related(word):
     result = []
     
     for param in ["rel_syn", "rel_ant", "rel_trg"]:
-        resp = requests.get("https://api.datamuse.com/words", params={param: word, "max": 3})
-        
-        for item in resp.json():
-            result.append(item["word"])
+        try:
+            resp = requests.get("https://api.datamuse.com/words",
+                                params={param: word, "max": 3}, timeout=5)
+            resp.raise_for_status()
+            for item in resp.json():
+                result.append(item["word"])
+        except (requests.RequestException, ValueError):
+            break  # Перевод можно сохранить и без связанных слов.
             
     return result
 
@@ -88,15 +108,17 @@ def add_word(word):
         conn.close()
         return
         
+    conn.close()
     meaning = get_meaning(word)
     freq = get_frequency(word)
+    cand = get_related(word)
+    conn = sq3.connect("dictionary.db")
     conn.execute("INSERT INTO cards (word, meaning, frequency_rank) VALUES (?, ?, ?)", (word, meaning, freq))    
 
     res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (word, )).fetchone()
     if res:
         conn.execute("DELETE FROM relatives WHERE word = ?", (word, ))
 
-    cand = get_related(word)
     for new_word in cand:
         res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (new_word, )).fetchone()
         if not res:
@@ -205,13 +227,14 @@ def show_table():
 def push_new():
     conn = sq3.connect("dictionary.db")
     
-    for i in range(3):
-        row = conn.execute("SELECT * FROM relatives ORDER BY RANDOM() LIMIT 1").fetchone()
-        if not row:
-            break
-        add_word(row[1])
-
-    conn.close()
+    try:
+        for i in range(3):
+            row = conn.execute("SELECT * FROM relatives ORDER BY RANDOM() LIMIT 1").fetchone()
+            if not row:
+                break
+            add_word(row[1])
+    finally:
+        conn.close()
 # взаимодействиие пользователя, пока тупое
 
 def main():
@@ -227,21 +250,25 @@ def main():
     
     conn.close()
     
-    if (count < 3):
-        push_new()
+    if count < 3:
+        try:
+            push_new()
+        except CloudError as error:
+            print(error)
 
     while True:
         print("Проверка себя: 1; Добавить слово: 2")
         x = int(input())
     
-        if x == 1:
-            check_myself()
-        elif x == 2:
-            new_word = input()
-    
-            add_word(new_word)
-        else:
-            show_table()
+        try:
+            if x == 1:
+                check_myself()
+            elif x == 2:
+                add_word(input())
+            else:
+                show_table()
+        except CloudError as error:
+            print(error)
 
 if __name__ == "__main__":
     main()
