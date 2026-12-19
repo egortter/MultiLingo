@@ -84,6 +84,28 @@ def words(user_id: int = Depends(current_user)):
     return vocabulary.get_words(user_id)
 
 
+def audio_response(text: str):
+    try:
+        return Response(
+            voice.synthesize(text),
+            media_type="audio/wav",
+            headers={"Cache-Control": "private, no-store"},
+        )
+    except RuntimeError:
+        raise HTTPException(503, "Озвучка недоступна. Проверь установку моделей.") from None
+
+
+@app.get("/api/vocabulary/audio")
+def pronounce(word: str, user_id: int = Depends(current_user)):
+    # Озвучиваем только слова из словаря текущего ученика.
+    groups = vocabulary.get_words(user_id)
+    for group in ("learned", "upcoming"):
+        for entry in groups[group]:
+            if entry["word"] == word:
+                return audio_response(entry["word"])
+    raise HTTPException(404, "Слова нет в словаре.")
+
+
 @app.get("/api/speaking")
 def speech(user_id: int = Depends(current_user)):
     return speaking.get_prompt(user_id)
@@ -93,10 +115,7 @@ def speech(user_id: int = Depends(current_user)):
 def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(current_user)):
     # Только готовые реплики задания. Текст и имена файлов от клиента не принимаем.
     text = "station" if clip == "station" else speaking.get_prompt(user_id)[clip]
-    try:
-        return Response(voice.synthesize(text), media_type="audio/wav")
-    except RuntimeError:
-        raise HTTPException(503, "Озвучка недоступна. Проверь установку моделей.") from None
+    return audio_response(text)
 
 
 @app.post("/api/speaking/transcribe")

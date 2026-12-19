@@ -1,0 +1,63 @@
+"""Озвучка словаря. Тесты работают без установки голосовых моделей."""
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+from fastapi.testclient import TestClient
+
+from app import app, voice
+
+
+class VocabularyAudioTests(unittest.TestCase):
+    def setUp(self):
+        self.student = TestClient(app)
+        self.addCleanup(self.student.close)
+
+    def listen(self, word):
+        return self.student.get("/api/vocabulary/audio", params={"word": word})
+
+    @patch("app.voice.synthesize", return_value=b"RIFF-test-WAVE")
+    def test_both_groups(self, synthesize):
+        words = self.student.get("/api/vocabulary").json()
+        for group in ("learned", "upcoming"):
+            word = words[group][0]["word"]
+            with self.subTest(word=word):
+                result = self.listen(word)
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(result.headers["content-type"], "audio/wav")
+                self.assertEqual(result.content, synthesize.return_value)
+                synthesize.assert_called_once_with(word)
+                synthesize.reset_mock()
+        self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
+
+    @patch("app.voice.synthesize")
+    def test_only_current_dictionary(self, synthesize):
+        with patch("app.vocabulary.get_words", return_value={"learned": [], "upcoming": []}):
+            self.assertEqual(self.listen("station").status_code, 404)
+        self.assertEqual(self.listen("../output.wav").status_code, 404)
+        self.assertEqual(self.student.get("/api/vocabulary/audio").status_code, 422)
+        synthesize.assert_not_called()
+
+    @patch("app.voice.synthesize", side_effect=RuntimeError())
+    def test_word_list_works_without_voice(self, synthesize):
+        self.assertEqual(self.listen("station").status_code, 503)
+        self.assertEqual(self.student.get("/api/vocabulary").status_code, 200)
+
+    @patch("parts.voice._check_models")
+    def test_uses_returned_path_and_cleans_up(self, check_models):
+        def generate(text, output_filename):
+            # У функции может быть своё имя для результата.
+            path = Path(output_filename).with_name("result.wav")
+            path.write_bytes(b"RIFF-test-WAVE")
+            return str(path)
+
+        tts = Mock(side_effect=generate)
+        voice.synthesize.cache_clear()
+        self.addCleanup(voice.synthesize.cache_clear)
+        with patch.dict(sys.modules, {"Audio.script_tts": Mock(text_to_speech=tts)}):
+            for _ in range(2):
+                self.assertEqual(self.listen("station").content, b"RIFF-test-WAVE")
+        tts.assert_called_once()
+        self.assertEqual(tts.call_args.args, ("station",))
+        self.assertFalse(Path(tts.call_args.kwargs["output_filename"]).parent.exists())

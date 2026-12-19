@@ -24,15 +24,29 @@ python3 -m venv .venv
 
 Пока Python запущен, открой [урок](http://127.0.0.1:8000/lesson.html). Для повторного запуска достаточно последней команды. Остановка — Ctrl+C. При открытии HTML с диска запросы к API не работают.
 
-## Speaking с локальным аудио
+## Словарь и Speaking с локальным аудио
 
-Для голоса нужны соседние папки `Audio` и `web_demo` из одной версии репозитория. Проверено с Python 3.12. Если файлы ONNX занимают около 130 байт, это указатели. В корне проекта с установленным Git LFS получи модели VITS, Whisper и Zipformer.
+Для голоса нужны соседние папки `Audio` и `web_demo` из одной версии репозитория. Проверено с Python 3.12. Если файлы ONNX занимают около 130 байт, это указатели. Установи Git LFS и в корне репозитория выполни одну из команд.
+
+Для [словаря](http://127.0.0.1:8000/vocabulary.html) достаточно VITS.
+
+```bash
+git lfs pull --include="Audio/vits-ljs/vits-ljs.onnx"
+```
+
+Для словаря и Speaking вместе нужны VITS, Whisper и Zipformer.
 
 ```bash
 git lfs pull --include="Audio/vits-ljs/*.onnx,Audio/sherpa-onnx-whisper-tiny/*.onnx,Audio/sherpa-onnx-zipformer-en-2023-06-26/*.onnx"
 ```
 
 Перейди в `web_demo` и в командах запуска выше замени `requirements.txt` на `requirements-audio.txt`. Если сервер уже запущен, перезапусти его после установки.
+
+### Словарь
+
+Нажми на динамик рядом со словом. Повторное нажатие остановит звук. В [vocabulary.js](static/src/vocabulary.js) кнопка запрашивает, например, `GET /api/vocabulary/audio?word=bridge`. Сервер ищет слово в обеих группах `get_words(user_id)`. При первом запросе [voice.py](parts/voice.py) вызывает `text_to_speech` из [Audio/script_tts.py](../Audio/script_tts.py), читает WAV по возвращённому пути и удаляет временный файл. В браузер приходит сам звук. Недавние записи остаются в памяти сервера.
+
+### Speaking
 
 1. В [Speaking](http://127.0.0.1:8000/speaking.html) нажми на реплику прохожего, пример ответа или слово *station*. Флажок «Медленнее» замедляет воспроизведение.
 2. «Попробовать без микрофона» воспроизводит синтезированный пример и передаёт этот же WAV распознавателю. Полученный текст может отличаться от оригинала.
@@ -64,7 +78,7 @@ git lfs pull --include="Audio/vits-ljs/*.onnx,Audio/sherpa-onnx-whisper-tiny/*.o
 | Курс и проверка | `course.py` — `get_lesson`, `check_answer` | `GET /api/lesson`, `POST /api/attempts` | `home.js`, `lesson.js` |
 | Анкета | `data.py` — `get_profile`, `save_profile` | `GET /api/me`, `PUT /api/me` | `start.js` |
 | История | `data.py` — `save_attempt`, `get_progress` | `POST /api/attempts`, `GET /api/me/progress` | `lesson.js`, `home.js` |
-| Словарь | `vocabulary.py` — `get_words` | `GET /api/vocabulary` | `vocabulary.js` |
+| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
 | Speaking | `speaking.py` — `get_prompt` | `GET /api/speaking` | `speaking.js` |
 | Игры | `games.py` — `get_round` | `GET /api/games/round` | `games.js` |
 
