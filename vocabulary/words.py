@@ -13,7 +13,6 @@ def get_related(word):
             
     return result
 
-# функция для добавления нового слова
 def add_word(word):
     conn = sq3.connect("dictionary.db")
     
