@@ -16,13 +16,8 @@ def catalog(**prices):
 FREE = catalog(prompt_tokens_cost=0, generated_tokens_cost=0)
 
 
-@patch("cloud_ru.access.configured", new=lambda: False)
+@patch.dict(os.environ, {"CLOUD_RU_API_KEY": "test-only"}, clear=True)
 class ClientTest(unittest.TestCase):
-    def setUp(self):
-        env = patch.dict(os.environ, {"CLOUD_RU_API_KEY": "test-only"})
-        env.start()
-        self.addCleanup(env.stop)
-
     @patch.object(client, "_read_json")
     def test_request(self, read):
         read.side_effect = [FREE, {"choices": [{"message": {"content": " билет "}}]}]
@@ -56,10 +51,10 @@ class ClientTest(unittest.TestCase):
                 self.assertEqual(read.call_args.args[0].get_method(), "GET")
 
     @patch.object(client, "_read_json")
-    def test_empty_input_or_missing_key(self, read):
+    def test_empty_input_or_disabled_cloud(self, read):
         with self.assertRaises(ValueError):
             ask("  ")
-        del os.environ["CLOUD_RU_API_KEY"]
+        os.environ["MULTILINGO_LOCAL_ONLY"] = "1"
         with self.assertRaises(CloudError):
             ask("test")
         read.assert_not_called()
@@ -140,17 +135,75 @@ class GroupTest(unittest.TestCase):
         from . import access
         connection = MagicMock()
         connection.getresponse.return_value.status = 307
-        with patch.object(access, "_connection", return_value=(connection, "x" * 40)):
+        with patch.object(access, "_connection", return_value=connection):
             with self.assertRaises(CloudError):
                 access.request("test")
         connection.request.assert_called_once()
         connection.close.assert_called_once()
 
-    def test_missing_file(self):
-        from tempfile import TemporaryDirectory
+    @patch("getpass.getpass")
+    @patch("cloud_ru.access.HTTPSConnection")
+    def test_first_launch(self, connection, getpass):
+        from . import is_configured
+        from .__main__ import main
+        import ssl
+
+        self.assertTrue(is_configured())
+        http = connection.return_value
+        response = http.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"answer":"apple"}'
+        self.assertEqual(ask("Translate"), "apple")
+        http.request.assert_called_once_with(
+            "POST", "/v1/practice/ask", b'{"prompt": "Translate"}', {"Content-Type": "application/json"}
+        )
+        ctx = connection.call_args.kwargs["context"]
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+        with patch("sys.argv", ["cloud_ru"]), patch("builtins.print"):
+            main()
+        getpass.assert_not_called()
+        self.assertNotIn("CLOUD_RU_API_KEY", os.environ)
+
+    @patch("cloud_ru.access.HTTPSConnection")
+    def test_status(self, connection):
         from . import access
-        with TemporaryDirectory() as folder:
-            os.environ["MULTILINGO_ACCESS_FILE"] = os.path.join(folder, "absent.access")
-            self.assertFalse(access.configured())
-            with self.assertRaises(CloudError):
-                ask("test")
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"ready":true}'
+        self.assertIn("MultiLingo", access.request())
+        self.assertEqual(connection.return_value.request.call_args.args[1], "/v1/practice/status")
+
+    @patch("cloud_ru.access.HTTPSConnection")
+    def test_explicit_local_mode(self, connection):
+        from . import is_configured
+        os.environ["MULTILINGO_LOCAL_ONLY"] = "1"
+        self.assertFalse(is_configured())
+        with self.assertRaises(CloudError):
+            ask("English")
+        connection.assert_not_called()
+
+    @patch("cloud_ru.access.HTTPSConnection")
+    def test_legacy_file_is_not_required_or_read(self, connection):
+        os.environ["MULTILINGO_ACCESS_FILE"] = "/missing/file"
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"answer":"cat"}'
+        self.assertEqual(ask("Translate"), "cat")
+
+    @patch("cloud_ru.access.HTTPSConnection")
+    def test_no_retry_with_other_credentials(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status = 429
+        with self.assertRaisesRegex(CloudError, "429"):
+            ask("Translate")
+        connection.return_value.request.assert_called_once()
+
+    @patch("getpass.getpass", return_value="test-only")
+    @patch.object(client, "generate", return_value="ok")
+    def test_direct_is_explicit(self, generate, getpass):
+        from .__main__ import main
+        with patch("sys.argv", ["cloud_ru", "--direct", "--prompt", "test"]), patch("builtins.print"):
+            main()
+        getpass.assert_called_once()
+        generate.assert_called_once_with("test", "test-only")

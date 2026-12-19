@@ -3,3 +3,5 @@ __pycache__/
 # Файлы доступа группы нельзя публиковать.
 *.access
 *.access.*
+MultiLingo-Access*.zip
+MultiLingo-Start*.zip

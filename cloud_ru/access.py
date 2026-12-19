@@ -1,67 +1,50 @@
-"""Доступ к учебному серверу. В файле группы нет ключа Cloud.ru."""
+"""Соединение с учебным API. Для запросов не требуется файл доступа."""
 import json
 import os
-import re
 import ssl
 from http.client import HTTPException, HTTPSConnection
-from pathlib import Path
+
+from .endpoint import CA_CERT, HOST, PORT
 
 
 class CloudError(RuntimeError):
     """Проблема с настройкой, сетью или ответом модели."""
 
 
-PROFILE = Path(__file__).with_name("multilingo.access")
-
-
-def profile_path():
-    value = os.getenv("MULTILINGO_ACCESS_FILE")
-    return Path(value).expanduser() if value else PROFILE
-
-
 def configured():
-    return profile_path().is_file()
+    """В локальном режиме словарь может по-прежнему использовать Qwen."""
+    return os.getenv("MULTILINGO_LOCAL_ONLY") != "1"
 
 
 def _connection():
-    try:
-        data = json.loads(profile_path().read_text(encoding="utf-8"))
-        host, port = data["host"], data["port"]
-        token, certificate = data["token"], data["certificate"]
-        if not (re.fullmatch(r"[a-zA-Z0-9.-]{1,253}", host)
-                and type(port) is int and 1 <= port <= 65535
-                and re.fullmatch(r"[a-zA-Z0-9_-]{32,128}", token)
-                and isinstance(certificate, str) and "BEGIN CERTIFICATE" in certificate):
-            raise ValueError
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        context.minimum_version = ssl.TLSVersion.TLSv1_2
-        context.load_verify_locations(cadata=certificate)
-        return HTTPSConnection(host, port, context=context, timeout=100), token
-    except (OSError, ValueError, TypeError, KeyError) as exc:
-        if isinstance(exc, FileNotFoundError):
-            raise CloudError("Положи файл группы multilingo.access в папку cloud_ru.") from None
-        raise CloudError("Проверь файл группы multilingo.access.") from None
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_verify_locations(cadata=CA_CERT)
+    return HTTPSConnection(HOST, PORT, context=context, timeout=100)
 
 
 def request(prompt=None):
-    """Отправляет только текст задания. Без аргумента проверяет доступ без генерации."""
-    connection, token = _connection()
-    path = "/v1/status" if prompt is None else "/v1/ask"
+    """Без аргумента проверяет связь с сервером без обращения к модели."""
+    if not configured():
+        raise CloudError("Выбран локальный режим MULTILINGO_LOCAL_ONLY=1.")
+    method = "status" if prompt is None else "ask"
     body = {} if prompt is None else {"prompt": prompt}
+    connection = None
     try:
-        connection.request("POST", path, json.dumps(body, ensure_ascii=False).encode(), {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + token,
-        })
+        connection = _connection()
+        connection.request(
+            "POST", "/v1/practice/" + method,
+            json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
         response = connection.getresponse()
         if response.status != 200:
             hint = {
-                401: "Нужен действующий файл доступа группы.",
                 413: "Сократи запрос до 3000 символов.",
                 422: "Ожидается непустое задание длиной до 3000 символов.",
-                429: "Достигнут лимит запросов группы. Попробуй позже.",
-                502: "Проверь доступность модели и её цену.",
-                503: "Попробуй позже.",
+                429: "Достигнут лимит учебных запросов. Попробуй позже.",
+                502: "Генерация временно недоступна.",
+                503: "Учебный режим сейчас недоступен. Спроси преподавателя.",
             }.get(response.status, "Проверь подключение.")
             raise CloudError(f"MultiLingo вернул HTTP {response.status}. {hint}")
         result = json.loads(response.read(65536))
@@ -72,8 +55,9 @@ def request(prompt=None):
             raise ValueError
         return answer.strip()
     except ssl.SSLCertVerificationError:
-        raise CloudError("Сертификат сервера не прошёл проверку. Проверь файл доступа.") from None
+        raise CloudError("Не удалось подтвердить сертификат сервера. Проверь дату и версию проекта.") from None
     except (OSError, HTTPException, ValueError, AttributeError):
         raise CloudError("Нет ответа сервера MultiLingo. Проверь сеть или запусти --demo.") from None
     finally:
-        connection.close()
+        if connection is not None:
+            connection.close()
