@@ -1,0 +1,32 @@
+import sqlite3 as sq3
+
+def init():
+    conn = sq3.connect("dictionary.db")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS cards (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word TEXT UNIQUE NOT NULL,
+            meaning TEXT,
+            frequency_rank REAL,
+            easy_factor REAL DEFAULT 2.5    ,
+            repetitions INTEGER DEFAULT 0,
+            interval INTEGER DEFAULT 0,
+            reviewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            next_due_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS relatives (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word TEXT UNIQUE NOT NULL
+        )
+    """)
+
+    basic_word = ["time", "person", "hand", "apple", "banana", "way", "day", "thing", "man", "woman", "world", "life"]
+
+    for word in basic_word:
+        conn.execute("INSERT OR IGNORE INTO relatives (word) VALUES (?)", (word, ))
+    
+    conn.commit()
+    conn.close()
