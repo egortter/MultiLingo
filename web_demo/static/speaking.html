@@ -24,17 +24,39 @@
       <div class="sheet" id="speaking" hidden>
         <h2 id="situation"></h2>
         <p id="instruction"></p>
-        <blockquote id="line" lang="en"></blockquote>
-        <details>
-          <summary>Пример ответа</summary>
-          <p id="example" lang="en"></p>
-        </details>
-        <div class="record">
-          <button type="button" class="primary" disabled>
-            <img class="icon" src="assets/icons/mic.svg" alt="">Записать ответ
+        <div class="dialogue">
+          <button type="button" class="clip" data-clip="line" aria-pressed="false" disabled>
+            <span class="play-icon" aria-hidden="true"></span>
+            <span><small>Прохожий</small><span id="line" lang="en"></span></span>
           </button>
-          <small>Макет. Микрофон выключен.</small>
+          <button type="button" class="clip reply" data-clip="example" aria-pressed="false" disabled>
+            <span class="play-icon" aria-hidden="true"></span>
+            <span><small>Пример ответа</small><span id="example" lang="en"></span></span>
+          </button>
         </div>
+        <div class="listen-options">
+          <button type="button" class="word-audio" data-clip="station" aria-pressed="false" disabled>
+            <img class="icon" src="assets/icons/audio-lines.svg" alt="">
+            <span lang="en">station</span> <small>вокзал</small>
+          </button>
+          <label><input id="slow" type="checkbox"> Медленнее</label>
+        </div>
+
+        <div class="record">
+          <button type="button" id="record" class="primary">
+            <img class="icon" src="assets/icons/mic.svg" alt=""><span>Записать ответ</span>
+          </button>
+          <button type="button" id="demo" class="try-demo" disabled>Попробовать без микрофона</button>
+        </div>
+        <div class="record-note">
+          <small id="notice" role="status">Готовим озвучку…</small>
+          <small id="support" hidden></small>
+        </div>
+        <section class="transcript" id="result" aria-live="polite" hidden>
+          <small id="caption"></small>
+          <p id="heard" lang="en"></p>
+          <audio id="preview" controls preload="metadata" aria-label="Прослушать запись"></audio>
+        </section>
       </div>
     </section>
   </main>
