@@ -1,0 +1,42 @@
+[Unit]
+Description=MultiLingo classroom API
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/multilingo-gateway
+ExecStart=/opt/multilingo-gateway/venv/bin/python -E -s -B -m cloud_ru.gateway
+LoadCredentialEncrypted=multilingo-cloud:/etc/credstore.encrypted/multilingo-cloud
+LoadCredentialEncrypted=multilingo-access:/etc/multilingo-gateway/group.cred
+LoadCredentialEncrypted=multilingo-tls:/etc/multilingo-gateway/tls.cred
+LoadCredential=multilingo-cert:/etc/multilingo-gateway/server.crt
+StateDirectory=multilingo-gateway
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=10
+MemoryMax=230M
+CPUQuota=50%
+TasksMax=32
+LimitCORE=0
+LimitNOFILE=512
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target
