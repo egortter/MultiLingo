@@ -1,32 +1,21 @@
 import sqlite3 as sq3
 from datetime import datetime, timedelta
 import requests
+from cloud_ru import ask
 
 # Запрос    
-def ask_qwen(prompt):
-    url = "http://localhost:11434/api/generate"
-    payload = {
-        "model": "qwen3:0.6b",
-        "prompt": prompt + " /no_think",
-        "stream": False,
-        "think": False,
-        "options": {"temperature": 0}
-    }
-    resp = requests.post(url, json=payload, timeout=60)
-    return resp.json().get("response", "").strip()
-
-def get_meaning(word):
-    prompt = f"Translate the English word '{word}' to Russian. Return only the Russian translation, nothing else."
-    return ask_qwen(prompt)
 
 def get_frequency(word):
-    prompt = (
-        f"Output a single number representing the frequency of use for the English word '{word}' "
-        f"on a scale from 0 to 8, where 8 means very common. Return ONLY the number, nothing else."
-    )
+    ans = ask(f"Оцени простоту слова {word!r} от 0 до 8 где 8 означает очень просто, а 0 очень сложно. Выведи это число и ничего более")
 
-    ans = ask_qwen(prompt)
-    return float(ans.split()[0].strip(".,"))
+    try:
+        return float(ans.split()[0].strip(".,"))
+    except (ValueError, IndexError):
+        return 0.0
+    
+def get_meaning(word):
+    ans = ask(f"Переведи английское слово {word!r} на русский в самом популярном значении. Верни только перевод, ничего больше.")
+    return ans.strip()
 
 # создаем БД
 def init():
@@ -35,7 +24,7 @@ def init():
         CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             word TEXT UNIQUE NOT NULL,
-            meaning TEXT NOT NULL,
+            meaning TEXT,
             frequency_rank REAL,
             easy_factor REAL DEFAULT 2.5    ,
             repetitions INTEGER DEFAULT 0,
@@ -52,15 +41,9 @@ def init():
         )
     """)
 
-    prompt = (
-        f"Write down the 10 most frequently used English words."
-        f"Return them as a comma-separated list, nothing else."
-    )
-    ans = ask_qwen(prompt)
-    words = [w.strip().lower() for w in ans.split(",") if w.strip()]
-    arr = list(dict.fromkeys(words))
+    basic_word = ["time", "person", "hand", "apple", "banana", "way", "day", "thing", "man", "woman", "world", "life"]
 
-    for word in arr:
+    for word in basic_word:
         conn.execute("INSERT OR IGNORE INTO relatives (word) VALUES (?)", (word, ))
     
     conn.commit()
@@ -88,9 +71,9 @@ def add_word(word):
         conn.close()
         return
         
-    meaning = get_meaning(word)
     freq = get_frequency(word)
-    conn.execute("INSERT INTO cards (word, meaning, frequency_rank) VALUES (?, ?, ?)", (word, meaning, freq))    
+    meaning = get_meaning(word)
+    conn.execute("INSERT INTO cards (word, frequency_rank, meaning) VALUES (?, ?, ?)", (word, freq, meaning))    
 
     res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (word, )).fetchone()
     if res:
@@ -99,6 +82,7 @@ def add_word(word):
     cand = get_related(word)
     for new_word in cand:
         res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (new_word, )).fetchone()
+        
         if not res:
             conn.execute("INSERT INTO relatives (word) VALUES (?)", (new_word, ))
 
@@ -147,15 +131,9 @@ def update_word(word, last_res):
 
 # получить предложение из слова
 def get_sentence(word):
-    en = ask_qwen(
-        f"Write one simple English sentence using the word '{word}'. "
-        f"Return ONLY the sentence, nothing else."
-    )
-    ru = ask_qwen(
-        f"Translate this English sentence to Russian: '{en}'. "
-        f"Return ONLY the Russian translation, nothing else."
-    )
-    return en, ru
+    ans = ask(f"Напиши только одно простое предложение со словом {word!r} и в следующей строке его перевод, ничего кроме этого писать не надо")
+    
+    return ans
 
 # проверка знаний
 def check_myself():
@@ -174,15 +152,25 @@ def check_myself():
         return
 
     for cur in arr:
-        sent = get_sentence(cur[0])
+        raw = get_sentence(cur[0])
     
-        print(sent[0])
+        lines = [l.strip() for l in raw.strip().split("\n") if l.strip()]
+        en = lines[0]
+        if en and en[0].isdigit():
+            en = en.split(".", 1)[1].strip()
+            
+        ru = lines[1] if len(lines) > 1 else ""  
+        print(en)
         print("Нажимте ENTER для того чтобы увидет перевод!")
         temp = input()
-
-        print(sent[1])
+    
+        print(ru)
         print("Введите легкость от 1 до 4!")
-        level = int(input())
+        try:
+            level = int(input())
+        except ValueError:
+            level = 3
+    
         update_word(cur[0], level)
 
     print("На сегодня все")
@@ -202,16 +190,18 @@ def show_table():
     for row in rows_rel:
         print(row)
 
-def push_new():
+def push_new(n=3):
     conn = sq3.connect("dictionary.db")
-    
-    for i in range(3):
-        row = conn.execute("SELECT * FROM relatives ORDER BY RANDOM() LIMIT 1").fetchone()
-        if not row:
-            break
-        add_word(row[1])
-
+    rows = conn.execute(
+        "SELECT r.word FROM relatives r "
+        "LEFT JOIN cards c ON r.word = c.word "
+        "WHERE c.word IS NULL "
+        "ORDER BY RANDOM() LIMIT ?", (n,)
+    ).fetchall()
     conn.close()
+
+    for (word,) in rows:
+        add_word(word)
 # взаимодействиие пользователя, пока тупое
 
 def main():
