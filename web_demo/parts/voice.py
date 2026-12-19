@@ -25,15 +25,14 @@ def _check_models(*paths):
 @lru_cache(maxsize=8)
 def synthesize(text: str) -> bytes:
     with _lock:
-        _check_models("vits-ljs/vits-ljs.onnx")
+        _check_models("vits-ljs/vits-ljs.onnx", "vits-ljs/lexicon.txt", "vits-ljs/tokens.txt")
         try:
             from Audio.script_tts import text_to_speech
 
             with TemporaryDirectory() as folder:
-                target = Path(folder) / "clip.wav"
-                text_to_speech(text, output_filename=str(target))
-                return target.read_bytes()
-        except (ImportError, OSError, TypeError) as exc:
+                path = text_to_speech(text, output_filename=str(Path(folder) / "clip.wav"))
+                return Path(path).read_bytes()
+        except (ImportError, OSError, TypeError, ValueError) as exc:
             raise RuntimeError("Не удалось запустить озвучку") from exc
 
 

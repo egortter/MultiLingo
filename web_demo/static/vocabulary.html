@@ -29,6 +29,20 @@
       </div>
     </section>
   </main>
+  <template id="word-row">
+    <div>
+      <dt>
+        <button type="button" class="pronounce" aria-pressed="false">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
+          </svg>
+        </button>
+        <span lang="en"></span>
+      </dt>
+      <dd><span></span><small role="status"></small></dd>
+    </div>
+  </template>
   <script src="src/api.js"></script>
   <script src="src/vocabulary.js"></script>
 </body>
