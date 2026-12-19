@@ -211,6 +211,7 @@ def push_new():
             break
         add_word(row[1])
 
+    conn.close()
 # взаимодействиие пользователя, пока тупое
 
 def main():
