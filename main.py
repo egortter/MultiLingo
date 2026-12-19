@@ -68,13 +68,15 @@ def init():
 
 
 def get_related(word):
-    prompt = (
-        f"List English words related to '{word}': synonyms, antonyms, and words that often appear together. "
-        f"Return them as a comma-separated list, nothing else. Maximum 10 words."
-    )
-    ans = ask_qwen(prompt)
-    words = [w.strip().lower() for w in ans.split(",") if w.strip()]
-    return [w for w in dict.fromkeys(words) if w != word.lower()]
+    result = []
+    
+    for param in ["rel_syn", "rel_ant", "rel_trg"]:
+        resp = requests.get("https://api.datamuse.com/words", params={param: word, "max": 3})
+        
+        for item in resp.json():
+            result.append(item["word"])
+            
+    return result
 
 # функция для добавления нового слова
 def add_word(word):
