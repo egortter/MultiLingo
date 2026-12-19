@@ -5,8 +5,13 @@ from ai import get_frequency, get_meaning
 def get_related(word):
     result = []
     
-    for param in ["rel_syn", "rel_ant", "rel_trg"]:
-        resp = requests.get("https://api.datamuse.com/words", params={param: word, "max": 3})
+    for param in ["rel_ant", "rel_trg"]:
+        cnt = 1
+        
+        if param == "rel_trg":
+            cnt = 3
+        
+        resp = requests.get("https://api.datamuse.com/words", params={param: word, "max": cnt})
         
         for item in resp.json():
             result.append(item["word"])
@@ -35,7 +40,8 @@ def add_word(word):
         res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (new_word, )).fetchone()
         
         if not res:
-            conn.execute("INSERT INTO relatives (word) VALUES (?)", (new_word, ))
+            freq = get_frequency(new_word)
+            conn.execute("INSERT INTO relatives (word, frequency_rank) VALUES (?, ?)", (new_word, freq))
 
     conn.commit()
     conn.close()

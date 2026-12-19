@@ -68,7 +68,8 @@ def push_new(n=3):
         "SELECT r.word FROM relatives r "
         "LEFT JOIN cards c ON r.word = c.word "
         "WHERE c.word IS NULL "
-        "ORDER BY RANDOM() LIMIT ?", (n,)
+        "ORDER BY r.frequency_rank DESC "
+        "LIMIT ?", (n,)
     ).fetchall()
     conn.close()
 
