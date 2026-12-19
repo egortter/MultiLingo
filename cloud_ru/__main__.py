@@ -5,7 +5,7 @@ import json
 import os
 import warnings
 
-from . import CloudError, ask, check_price, examples
+from . import CloudError, ask, check_price, examples, access
 from .client import MODEL
 
 
@@ -24,6 +24,7 @@ EXAMPLES = {
 def main():
     parser = argparse.ArgumentParser(description="GigaChat 708B через Cloud.ru")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--status", action="store_true", help="проверить доступ группы без генерации")
     group.add_argument("--price", action="store_true", help="проверить цены без ключа")
     group.add_argument("--demo", action="store_true", help="пример без сети и ключа")
     group.add_argument("--example", choices=EXAMPLES, help="запустить один пример")
@@ -36,12 +37,15 @@ def main():
         for choice in task["choices"]:
             print(choice, "→", examples.check_answer(task, choice)[1])
         return
+    if args.status:
+        print(access.request())
+        return
     if args.price:
         check_price()
         print(MODEL, "— вход и выход по нулевой цене в публичном каталоге.")
         return
 
-    if not os.getenv("CLOUD_RU_API_KEY"):
+    if not os.getenv("CLOUD_RU_API_KEY", "").strip() and not access.configured():
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
