@@ -63,6 +63,18 @@ try:
         check(len(data) > 80 and b"<html" not in data.lower())
     print("OK HTML 6 + root, CSS, JS", flush=True)
 
+    step = "mode"
+    health = get("/healthz")
+    if health.get("accounts") is True:
+        try:
+            get("/api/auth/session")
+        except HTTPError as error:
+            check(error.code == 401)
+            print("OK accounts active, anonymous access denied. No writes attempted.")
+            sys.exit(0)
+        raise ValueError("unexpected anonymous session")
+    check(health.get("accounts") is False)
+
     step = "profile"
     profile = dict(goal="travel", occupation="school", interests=["music"], hobbies="demo")
     check(get("/api/me") == {} and get("/api/me", client=1) == {})

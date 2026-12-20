@@ -6,6 +6,9 @@ StartLimitBurst=5
 
 [Service]
 DynamicUser=yes
+StateDirectory=multilingo-web
+StateDirectoryMode=0700
+Environment=MULTILINGO_DB_PATH=/var/lib/multilingo-web/site.sqlite3
 WorkingDirectory=/opt/multilingo-web/current/web_demo
 ExecStart=/opt/multilingo-web/venv/bin/python -I -B /opt/multilingo-web/host.py
 Restart=on-failure

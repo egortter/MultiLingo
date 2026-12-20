@@ -8,15 +8,38 @@ from pathlib import Path
 from secrets import token_urlsafe
 import sys
 import time
+from tempfile import TemporaryDirectory
 
 import uvicorn
 from fastapi import Request, Response
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import FileResponse, JSONResponse, RedirectResponse
 
 PUBLIC_HOST = os.environ.get("PUBLIC_HOST")
 HERE = Path.cwd()
+# Decide the database location before importing application code. Older releases
+# can still start as guests during rollback even if site.env has already changed.
+CHECK = __name__ == "__main__" and "--check" in sys.argv
+ENABLED = os.environ.get("MULTILINGO_AUTH_ENABLED") == "1"
+AUTH = ENABLED if CHECK else (HERE.parent / ".auth-enabled").is_file()
+if AUTH and not ENABLED:
+    raise RuntimeError("Account release requires explicit approval")
+if CHECK or not AUTH:
+    scratch = TemporaryDirectory()
+    os.environ["MULTILINGO_DB_PATH"] = str(Path(scratch.name) / "demo.sqlite3")
+elif os.environ.get("MULTILINGO_DB_PATH") != "/var/lib/multilingo-web/site.sqlite3":
+    raise RuntimeError("Account storage is not configured")
+
 sys.path.insert(0, str(HERE))
 import app as demo
+
+# Optional, read-only sample while the checkout has no account screen.
+# The shared api.js of the current course must stay untouched.
+preview = {}
+if not AUTH and not (HERE / "static/auth.html").exists():
+    folder = Path(__file__).parent / "auth-preview"
+    if folder.is_dir():
+        preview = {"/auth.html": folder / "auth.html", "/src/preview-api.js": folder / "api.js",
+                   "/src/auth.css": folder / "auth.css", "/src/auth.js": folder / "auth.js"}
 
 sessions = OrderedDict()
 ids = itertools.count(1)
@@ -47,7 +70,18 @@ async def visitor(request: Request, response: Response):
     return uid
 
 
-demo.app.dependency_overrides[demo.current_user] = visitor
+# FastAPI may keep APIRouter routes nested. Inspect published paths and also
+# check the actual responses during the isolated preflight.
+routes = demo.app.openapi()["paths"]
+if AUTH:
+    for name in ("register", "login", "logout", "session"):
+        method = "get" if name == "session" else "post"
+        if method not in routes.get("/api/auth/" + name, {}):
+            raise RuntimeError("Incomplete account API")
+else:
+    if any(path.startswith("/api/auth/") for path in routes):
+        raise RuntimeError("Review the account API before enabling it")
+    demo.app.dependency_overrides[demo.current_user] = visitor
 
 
 def prepare_audio():
@@ -74,8 +108,10 @@ async def site(scope, receive, send):
         if scope["query_string"]:
             dest += "?" + scope["query_string"].decode("ascii")
         return await RedirectResponse(dest, status_code=308)(scope, receive, send)
+    if not AUTH and path.startswith("/api/auth/"):
+        return await reply(404, "Вход пока не подключён")
     if path == "/healthz":
-        return await JSONResponse({"revision": HERE.parent.name},
+        return await JSONResponse({"revision": HERE.parent.name, "accounts": AUTH},
                                   headers={"Cache-Control": "no-store"})(scope, receive, send)
     if path in {"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}:
         return await reply(404, "Страница не найдена")
@@ -97,6 +133,9 @@ async def site(scope, receive, send):
             ])
             event["headers"] = headers
         await send(event)
+
+    if path in preview and scope["method"] in {"GET", "HEAD"}:
+        return await FileResponse(preview[path])(scope, receive, secure_send)
 
     voice = path.rstrip("/") == "/api/speaking/transcribe"
     source = receive
@@ -145,8 +184,37 @@ async def site(scope, receive, send):
     await demo.app(scope, source, secure_send)
 
 
+def check_accounts(client):
+    """Test only inside the private temporary database created for --check."""
+    def expect(path, status, method="GET", **kwargs):
+        response = client.request(method, path, follow_redirects=False, **kwargs)
+        if response.status_code not in status:
+            raise RuntimeError(f"{path}: {response.status_code}")
+        return response
+
+    expect("/api/auth/session", {401})
+    expect("/api/me", {401})
+    expect("/api/me/progress", {401})
+    expect("/api/vocabulary", {401})
+    expect("/auth.html", {200})
+    expect("/src/auth.js", {200})
+    account = {"login": "test" + os.urandom(4).hex(), "password": token_urlsafe(24)}
+    for action, codes in (("register", {200, 201}), ("login", {200})):
+        result = expect("/api/auth/" + action, codes, "POST", json=account)
+        cookie = result.headers.get("set-cookie", "").lower()
+        flags = {item.strip() for item in cookie.split(";")[1:]}
+        if not {"secure", "httponly", "samesite=strict", "path=/"} <= flags:
+            raise RuntimeError("Session cookie flags")
+        if expect("/api/auth/session", {200}).json().get("login") != account["login"]:
+            raise RuntimeError("Wrong account")
+        if action == "register":
+            old = client.get("/api/me").request.headers["cookie"]
+            expect("/api/auth/logout", {204}, "POST")
+            expect("/api/auth/session", {401}, headers={"Cookie": old})
+
+
 if __name__ == "__main__":
-    if "--check" in sys.argv:
+    if CHECK:
         from fastapi.testclient import TestClient
         PUBLIC_HOST = "testserver"
         with TestClient(site, base_url="https://testserver") as client:
@@ -155,6 +223,10 @@ if __name__ == "__main__":
                                   follow_redirects=False)
             if redirect.status_code != 308 or redirect.headers["location"] != "https://testserver/speaking.html?x=1":
                 raise RuntimeError("https redirect")
+            if AUTH:
+                check_accounts(client)
+            elif client.get("/api/auth/session").status_code != 404:
+                raise RuntimeError("Unexpected account API in guest mode")
             for path in ("/", "/speaking.html", "/src/speaking.js", "/api/lesson",
                          "/api/me", "/api/vocabulary", "/api/speaking", "/api/games/round"):
                 if client.get(path).status_code != 200:

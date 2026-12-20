@@ -10,6 +10,7 @@ import stat
 import subprocess
 import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.request import build_opener, ProxyHandler
 
 ROOT = Path("/opt/multilingo-web")
@@ -20,6 +21,7 @@ SERVICE = "multilingo-web.service"
 REV = re.compile("[0-9a-f]{40}")
 PYTHON = ROOT / "venv/bin/python"
 LOCAL = build_opener(ProxyHandler({}))
+SITE_ENV = Path("/etc/multilingo-web/site.env")
 
 
 def run(*args):
@@ -73,11 +75,17 @@ def snapshot(dest):
 
 
 def test(dest):
+    # Pass one boolean to the test process. Never source site.env.
+    enabled = SITE_ENV.is_file() and "MULTILINGO_AUTH_ENABLED=1" in SITE_ENV.read_text().splitlines()
     props = ["DynamicUser=yes", "PrivateNetwork=yes", "MemoryMax=450M", "RuntimeMaxSec=90",
              "RestrictAddressFamilies=AF_UNIX AF_INET", f"WorkingDirectory={dest}/web_demo",
-             "Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1"]
+             "InaccessiblePaths=-/etc/multilingo-web -/var/lib/multilingo-web -/var/lib/private",
+             "Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "
+             f"MULTILINGO_AUTH_ENABLED={int(enabled)} MULTILINGO_DB_PATH=/tmp/test.sqlite3"]
     isolated(props, PYTHON, "-B", "-m", "unittest", "discover", "-q")
     isolated(props, PYTHON, "-I", "-B", ROOT / "host.py", "--check")
+    if enabled:
+        (dest / ".auth-enabled").touch(exist_ok=False)
 
 
 def activate(revision):
@@ -86,12 +94,23 @@ def activate(revision):
     link.symlink_to(RELEASES / revision)
     link.replace(LIVE)
     run("systemctl", "restart", SERVICE)
+    accounts = (LIVE / ".auth-enabled").is_file()
     for _ in range(30):
         time.sleep(0.5)
         try:
             with LOCAL.open("http://127.0.0.1:8080/healthz", timeout=2) as res:
-                if json.load(res)["revision"] != revision:
+                health = json.load(res)
+                if health["revision"] != revision or health["accounts"] != accounts:
                     continue
+            if accounts:
+                # The public service must reject an anonymous session probe.
+                try:
+                    LOCAL.open("http://127.0.0.1:8080/api/auth/session", timeout=2).close()
+                except HTTPError as exc:
+                    exc.close()
+                    if exc.code == 401:
+                        return
+                continue
             with LOCAL.open("http://127.0.0.1:8080/api/lesson", timeout=2) as res:
                 if res.status == 200 and json.load(res):
                     return
@@ -104,7 +123,7 @@ def identical(a, b):
     # A merge for another part of the project need not clear the demo sessions.
     def names(folder):
         return {p.relative_to(folder) for p in folder.rglob("*")
-                if p.is_file() and p.suffix.lower() != ".md"}
+                if p.is_file() and p != folder / ".auth-enabled" and p.suffix.lower() != ".md"}
     paths = names(a)
     return paths == names(b) and all(filecmp.cmp(a / p, b / p, shallow=False) for p in paths)
 
