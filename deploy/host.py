@@ -1,6 +1,7 @@
 """HTTPS deployment wrapper, invoked with cwd=<release>/web_demo and python -I."""
 import asyncio
 import itertools
+import os
 from collections import OrderedDict, deque
 from functools import partial
 from pathlib import Path
@@ -10,8 +11,9 @@ import time
 
 import uvicorn
 from fastapi import Request, Response
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 
+PUBLIC_HOST = os.environ.get("PUBLIC_HOST")
 HERE = Path.cwd()
 sys.path.insert(0, str(HERE))
 import app as demo
@@ -66,6 +68,12 @@ async def site(scope, receive, send):
                            headers={"Cache-Control": "no-store"})(scope, receive, send)
 
     path = scope["path"]
+    # The HTTPS proxy owns X-Forwarded-Proto. Use a configured host, never the incoming Host.
+    if PUBLIC_HOST and dict(scope["headers"]).get(b"x-forwarded-proto") == b"http":
+        dest = "https://" + PUBLIC_HOST + scope["raw_path"].decode("ascii")
+        if scope["query_string"]:
+            dest += "?" + scope["query_string"].decode("ascii")
+        return await RedirectResponse(dest, status_code=308)(scope, receive, send)
     if path == "/healthz":
         return await JSONResponse({"revision": HERE.parent.name},
                                   headers={"Cache-Control": "no-store"})(scope, receive, send)
@@ -140,7 +148,13 @@ async def site(scope, receive, send):
 if __name__ == "__main__":
     if "--check" in sys.argv:
         from fastapi.testclient import TestClient
+        PUBLIC_HOST = "testserver"
         with TestClient(site, base_url="https://testserver") as client:
+            redirect = client.get("/speaking.html?x=1", headers={"x-forwarded-proto": "http",
+                                                                  "host": "other.invalid"},
+                                  follow_redirects=False)
+            if redirect.status_code != 308 or redirect.headers["location"] != "https://testserver/speaking.html?x=1":
+                raise RuntimeError("https redirect")
             for path in ("/", "/speaking.html", "/src/speaking.js", "/api/lesson",
                          "/api/me", "/api/vocabulary", "/api/speaking", "/api/games/round"):
                 if client.get(path).status_code != 200:
