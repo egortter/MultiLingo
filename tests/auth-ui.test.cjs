@@ -1,0 +1,202 @@
+// Node 24 + jsdom. Все запросы и переходы обрабатываются внутри теста.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const { runInContext } = require("node:vm");
+const { JSDOM, VirtualConsole } = require("jsdom");
+
+const dir = process.env.MULTILINGO_STATIC || path.join(__dirname, "../web_demo/static");
+const source = name => readFileSync(path.join(dir, name), "utf8");
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const login = "violet_42";
+const password = "  Space between words  ";
+
+async function page(t, { url = "auth.html#login", initial = 401, after = 200,
+                         profile = {}, profileStatus, post = 200, user = login } = {}) {
+  const virtualConsole = new VirtualConsole();
+  const errors = [];
+  virtualConsole.on("jsdomError", error => errors.push(error.message));
+  const dom = new JSDOM(source(url.split("#")[0]), {
+    url: "https://multilingo.test/" + url, runScripts: "outside-only", virtualConsole,
+  });
+  const w = dom.window;
+  const $ = id => w.document.getElementById(id);
+  const calls = [], routes = [];
+  let session = initial;
+  t.after(() => {
+    assert.equal(w.localStorage.length, 0);
+    assert.equal(w.sessionStorage.length, 0);
+    assert.deepEqual(errors, []);
+    w.close();
+  });
+
+  w.fetch = async (input, options = {}) => {
+    const target = new URL(input, w.location.href);
+    const request = (options.method || "GET") + " " + target.pathname;
+    calls.push({ request, body: options.body });
+    if (target.origin !== w.location.origin || target.search) errors.push("Неверный адрес запроса");
+    function reply(status, data = {}) {
+      return new Response(status === 204 ? null : JSON.stringify(data), {
+        status, headers: { "Content-Type": "application/json" },
+      });
+    }
+    switch (request) {
+      case "GET /api/auth/session": return reply(session, session === 200 ? { login: user } : {});
+      case "GET /api/me": return reply(profileStatus ?? session, profile);
+      case "POST /api/auth/register":
+      case "POST /api/auth/login":
+        if (post >= 400) return reply(post, { detail: "private-server-error" });
+        session = after;
+        return reply(post, { login: user });
+      case "POST /api/auth/logout":
+        session = 401;
+        return reply(204);
+      default:
+        errors.push(request);
+        return reply(500);
+    }
+  };
+
+  function script(name) {
+    runInContext(source("src/" + name + ".js"), dom.getInternalVMContext(), { filename: name + ".js" });
+  }
+  script("api");
+  w.goToPage = target => routes.push(target.replace(/^\//, ""));
+  script(url.startsWith("auth") ? "auth" : "header");
+  await tick();
+
+  async function submit(confirm = password) {
+    $("login").value = login;
+    $("password").value = password;
+    if (url.endsWith("#register")) $("confirm-password").value = confirm;
+    $("submit-auth").click();
+    await tick();
+  }
+  return { w, $, calls, routes, submit, posts: () => calls.filter(c => c.request.startsWith("POST ")) };
+}
+
+for (const initial of [404, 405, 503]) {
+  test("Без доступного входа форма не отправляет пароль, статус " + initial, async t => {
+    const { w, $, posts } = await page(t, { initial });
+    assert.ok($("login").matches(":disabled"));
+    assert.ok($("password").matches(":disabled"));
+    $("auth-form").dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+    await tick();
+    assert.equal(posts().length, 0);
+  });
+}
+
+test("Пароль можно показать и снова скрыть", async t => {
+  const { $ } = await page(t);
+  $("password").value = password;
+  for (const type of ["text", "password"]) {
+    $("toggle-password").click();
+    assert.equal($("password").type, type);
+    assert.equal($("password").value, password);
+  }
+});
+
+for (const [mode, profile, next] of [
+  ["register", {}, "start.html"], ["login", {}, "start.html"], ["login", { goal: "study" }, "index.html"],
+]) {
+  test(mode + " → " + next, async t => {
+    const { submit, posts, calls, routes } = await page(t, {
+      url: "auth.html#" + mode, profile, post: mode === "register" ? 201 : 200,
+    });
+    await submit();
+    assert.equal(posts().length, 1);
+    assert.equal(posts()[0].request, "POST /api/auth/" + mode);
+    assert.deepEqual(JSON.parse(posts()[0].body), { login, password });
+    const after = calls.slice(calls.indexOf(posts()[0]) + 1);
+    assert.ok(after.some(c => c.request === "GET /api/auth/session"));
+    if (mode === "login") assert.ok(after.some(c => c.request === "GET /api/me"));
+    assert.deepEqual(routes, [next]);
+  });
+}
+
+test("Несовпадение паролей и занятый логин позволяют повторить ввод", async t => {
+  const { $, submit, posts, routes } = await page(t, { url: "auth.html#register", post: 409 });
+  await submit("Different password");
+  assert.equal(posts().length, 0);
+  await submit();
+  assert.equal(posts().length, 1);
+  assert.ok($("auth-message").textContent.trim());
+  assert.doesNotMatch($("auth-message").textContent, /private-server-error/);
+  assert.ok(!$("submit-auth").matches(":disabled"));
+  assert.deepEqual(routes, []);
+});
+
+test("Без подтверждения сеанса не переходим к курсу", async t => {
+  const { $, submit, posts, routes } = await page(t, { after: 401 });
+  await submit();
+  assert.equal(posts().length, 1);
+  assert.ok($("auth-message").textContent.trim());
+  assert.deepEqual(routes, []);
+});
+
+test("Логин выводится текстом, выход обрабатывает 204", async t => {
+  const user = "<img id=injected>";
+  const { $, routes, posts } = await page(t, { url: "index.html", initial: 200, user });
+  assert.equal($("injected"), null);
+  assert.ok($("greeting").textContent.includes(user));
+  $("logout").click();
+  await tick();
+  assert.deepEqual(posts().map(c => c.request), ["POST /api/auth/logout"]);
+  assert.match(routes[0], /^auth\.html(?:#login)?$/);
+});
+
+test("Истёкший сеанс при обращении к анкете ведёт ко входу", async t => {
+  const { w, routes } = await page(t, { url: "index.html", initial: 200, profileStatus: 401 });
+  assert.deepEqual(routes, []);
+  await assert.rejects(w.api("/api/me"));
+  assert.deepEqual(routes, ["auth.html#login"]);
+});
+
+test("Гость переключается между анкетой и курсом без ввода данных", async t => {
+  const { w, $, posts } = await page(t, { initial: 404 });
+  assert.equal($("guest-link").hidden, false);
+  assert.equal($("guest-link").getAttribute("href"), "index.html");
+  w.document.querySelector('[href="#register"]').click();
+  assert.equal($("guest-link").getAttribute("href"), "start.html");
+  assert.equal($("confirmation").hidden, false);
+  assert.equal($("confirm-password").disabled, true);
+  assert.equal($("submit-auth").hidden, true);
+  assert.equal(posts().length, 0);
+});
+
+test("Ошибка проверки не превращается в гостевой режим", async t => {
+  const { $, posts } = await page(t, { initial: 503 });
+  assert.equal($("guest-link").hidden, true);
+  assert.equal($("retry-auth").hidden, false);
+  assert.equal(posts().length, 0);
+});
+
+test("Смена формы очищает пароль и меняет подсказку менеджеру паролей", async t => {
+  const { w, $ } = await page(t);
+  $("password").value = password;
+  $("toggle-password").click();
+  w.document.querySelector('[href="#register"]').click();
+  assert.equal($("password").value, "");
+  assert.equal($("password").type, "password");
+  assert.equal($("password").autocomplete, "new-password");
+  assert.equal($("confirm-password").required, true);
+  w.document.querySelector('[href="#login"]').click();
+  assert.equal($("confirm-password").disabled, true);
+  assert.equal($("password").autocomplete, "current-password");
+});
+
+test("Неверный пароль не оставляет секрет в форме", async t => {
+  const { $, submit, routes } = await page(t, { post: 401 });
+  await submit();
+  assert.match($("auth-message").textContent, /Неверный логин или пароль/);
+  assert.equal($("password").value, "");
+  assert.equal($("submit-auth").disabled, false);
+  assert.deepEqual(routes, []);
+});
+
+test("Проверка активного сеанса пропускает ненужную форму", async t => {
+  const { posts, routes } = await page(t, { initial: 200, profile: { goal: "travel" } });
+  assert.deepEqual(routes, ["index.html"]);
+  assert.equal(posts().length, 0);
+});

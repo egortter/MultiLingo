@@ -1,0 +1,110 @@
+/* Разворот открытки и форма используют те же цвета и иллюстрацию, что и курс. */
+#course-link { gap: 8px; font-size: 15px; font-weight: 600; }
+#course-link:hover { text-decoration: underline; }
+.access {
+  max-width: 1032px;
+  margin-block: clamp(24px, 6vh, 68px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 12px 34px #40321108;
+}
+.postcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--yellow);
+  padding: clamp(30px, 4vw, 48px) 0 0;
+}
+.postcard > :not(img) { margin-inline: 8%; }
+.postcard .badge img { border-radius: 2px; }
+.hello {
+  margin-block: 22px 10px;
+  font-size: clamp(38px, 4.65vw, 62px);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+  font-weight: 800;
+}
+.postcard-copy { font-size: 18px; line-height: 1.45; max-width: 340px; text-wrap: pretty; }
+.postcard-art { width: 100%; margin-top: auto; padding-top: 16px; }
+.account { align-self: center; padding: 38px clamp(36px, 5vw, 64px) 42px; min-width: 0; }
+.modes { display: flex; padding: 5px; background: #f3f3ef; border-radius: 16px; gap: 4px; }
+.modes a {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  color: #565651;
+  padding: 10px 0;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.modes a[aria-current] { background: white; color: var(--ink); box-shadow: 0 2px 6px #0001; }
+.modes a:hover { color: var(--ink); }
+.modes a[aria-disabled] { pointer-events: none; }
+.account h1 { font-size: clamp(28px, 2.8vw, 34px); margin-block: 30px 24px; }
+.account label { display: block; font-size: 15px; font-weight: 600; margin: 18px 0 7px; }
+.account input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 15px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid #d3d2cb;
+  background: white;
+  font-size: 16px;
+}
+.account input:focus { border-color: var(--ink); }
+.account input:disabled { opacity: 1; background: #f8f8f6; color: var(--muted); }
+.account input::placeholder { color: #757572; }
+.account input[aria-invalid=true] { border-color: #b13725; }
+.secret { position: relative; }
+.secret input { padding-right: 52px; }
+#toggle-password {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 11px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+}
+#toggle-password:not(:disabled):hover { background: var(--canvas); color: var(--ink); }
+#toggle-password:disabled { cursor: default; }
+#toggle-password[aria-pressed=false] .slash { display: none; }
+#auth-message { font-size: 14px; color: var(--muted); margin: 16px 0 0; text-wrap: pretty; }
+#auth-message:empty { display: none; }
+#auth-message.problem { color: #a12616; }
+#auth-message.preview {
+  border-radius: 13px;
+  padding: 12px 14px;
+  color: #413557;
+  background: #f2eeff;
+}
+.account .primary { display: flex; width: 100%; margin-top: 24px; }
+@media (max-width: 850px) {
+  .access { max-width: 510px; grid-template-columns: 1fr; }
+  .postcard { position: relative; padding: 28px 0; }
+  .postcard > :not(img) { margin-inline: 6%; }
+  .postcard-art { position: absolute; width: 36%; bottom: 0; right: 0; padding: 0; }
+  .postcard-copy { display: none; }
+  .hello { font-size: clamp(24px, 6.6vw, 38px); margin-block: 12px 0; }
+  .account { padding: 26px 6% 30px; }
+  .account h1 { margin-block: 22px 18px; }
+}
+@media (max-width: 480px) {
+  .access { margin-block: 16px 30px; }
+  .postcard { padding-block: 20px; }
+  .postcard .badge { font-size: 12px; padding: 5px 10px; }
+  .account { padding-top: 20px; }
+  .account h1 { font-size: 26px; }
+  .modes a { font-size: 14px; }
+  #course-link { font-size: 14px; gap: 4px; }
+  #course-link .icon { width: 16px; }
+}
