@@ -2,45 +2,93 @@
 
 Запусти сайт на своём ноутбуке, пройди урок, послушай произношение слов и попробуй разговорное задание. Один процесс Python обслуживает и страницы, и API. Для демо не нужны ключи, отдельная база или доступ к серверу команды.
 
-## 1. Скачай проект
+## Первый запуск
 
-Понадобятся [Git](https://git-scm.com/downloads), [Git LFS](https://git-lfs.com/) и [Python 3.12](https://www.python.org/downloads/) для твоей системы. Для Windows выбирай 64-битный Python с командой `py`. После установки открой новое окно PowerShell на Windows или Терминала на macOS.
+Выбери свою систему и раскрой **одну** инструкцию. Запускай команды по порядку. Если видишь ошибку, остановись и проверь [подсказки](#если-что-то-пошло-не-так).
 
-В терминале перейди в папку, где будешь хранить проект. Если уже работаешь в MultiLingo, открой терминал на папку выше. Команды создадут отдельную копию `MultiLingo-demo`. Для озвучки и распознавания скачается около 287 МБ моделей.
+Для новой копии открой терминал в папке, где будет лежать `MultiLingo-demo`. Git скачает сайт и около 287 МБ моделей. Если папка уже есть, перейди к разделу [Как запускать потом](#как-запускать-потом).
+
+<details>
+<summary><strong>macOS · Терминал или iTerm (zsh)</strong></summary>
+
+Проверь инструменты.
 
 ```sh
-git clone --branch codex/2026-12-20-multilingo-start --single-branch --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
+git --version
+git lfs version
+python3.12 --version
+```
+
+Если Git LFS или Python 3.12 отсутствуют и у тебя есть [Homebrew](https://brew.sh/), выполни `brew install git-lfs python@3.12`. Можно установить [Git LFS](https://git-lfs.com/) и [Python 3.12](https://www.python.org/downloads/) отдельно. После установки повтори проверку.
+
+```sh
+git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
 git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
 cd web_demo
-```
-
-Дождись завершения каждой команды. Теперь в текущей папке должны быть `app.py` и `requirements-audio.txt`.
-
-## 2. Запусти сайт
-
-Выбери один блок для своей системы. Первые две команды создают окружение внутри `web_demo` и ставят зависимости. Последняя запускает сайт.
-
-**Windows · PowerShell**
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
-.\.venv\Scripts\python.exe app.py
-```
-
-**macOS или Linux · Терминал**
-
-```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
 .venv/bin/python app.py
 ```
 
+</details>
+
+<details>
+<summary><strong>Windows · PowerShell</strong></summary>
+
+Установи [Git для Windows](https://git-scm.com/downloads/win) с Git LFS и [Python 3.12](https://www.python.org/downloads/) для Windows x64 с командой `py`. Открой новое окно PowerShell и проверь версии.
+
+```powershell
+git --version
+git lfs version
+py -3.12 --version
+```
+
+Если все три команды показали версии, запусти проект.
+
+```powershell
+git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
+cd MultiLingo-demo
+git lfs install --local
+git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
+cd web_demo
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+</details>
+
+<details>
+<summary><strong>Linux · Терминал</strong></summary>
+
+Установи Git, [Git LFS](https://git-lfs.com/) и Python 3.12 с поддержкой `venv` через менеджер пакетов своего дистрибутива. Проверь версии.
+
+```sh
+git --version
+git lfs version
+python3.12 --version
+```
+
+Если все три команды показали версии, запусти проект.
+
+```sh
+git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
+cd MultiLingo-demo
+git lfs install --local
+git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
+cd web_demo
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-audio.txt
+.venv/bin/python app.py
+```
+
+</details>
+
 Когда увидишь `Uvicorn running`, открой **[MultiLingo на своём ноутбуке](http://127.0.0.1:8000/)**. Оставь терминал открытым. Для остановки нажми Ctrl+C.
 
-## 3. Проверь за минуту
+## Проверь за минуту
 
 1. В [уроке](http://127.0.0.1:8000/lesson.html) выбери ответ и нажми «Проверить». Под заданием можно посмотреть, какие данные получила функция Python.
 2. В [словаре](http://127.0.0.1:8000/vocabulary.html) нажми на динамик у слова *bridge*. В первый раз модели нужно время на загрузку.
@@ -50,23 +98,24 @@ python3.12 -m venv .venv
 
 ## Как запускать потом
 
-Открой терминал в папке `MultiLingo-demo/web_demo`. Достаточно одной команды.
+Открой терминал в папке `MultiLingo-demo/web_demo`. Если окружение `.venv` уже создано, достаточно одной команды. При первом запуске из скачанной папки начни с создания окружения в инструкции для своей системы.
 
 | Система | Команда |
 | --- | --- |
 | Windows | `.\.venv\Scripts\python.exe app.py` |
 | macOS или Linux | `.venv/bin/python app.py` |
 
-Чтобы получить обновления этой ветки, останови сайт, в той же папке выполни `git pull --ff-only` и повтори установку зависимостей и запуск из шага 2.
+Чтобы обновить демо из `main`, останови сайт и в той же папке выполни `git pull --ff-only origin main`. Повтори две последние команды из инструкции для своей системы. Если ты разрабатываешь модуль в собственной ветке, обновляй демо в отдельной копии.
 
 ## Если что-то пошло не так
 
-- **В своей копии не вижу `web_demo`.** Скачай ветку из шага 1 в отдельную папку. В ней уже собраны урок, словарь и Speaking.
+- **`zsh: command not found: py` или `python.exe`.** На Mac используй блок macOS. Если открыта папка `web_demo`, начни с `python3.12 -m venv .venv`.
+- **`git: 'lfs' is not a git command`.** Сначала установи Git LFS и проверь `git lfs version`. Если проект уже скачан, выполни команды восстановления звука ниже.
 - **Сайт открылся, но голоса нет.** Если файл `Audio/vits-ljs/vits-ljs.onnx` занимает около 130 байт, Git скачал только указатель. Останови сайт, в папке `MultiLingo-demo` выполни команды ниже и снова запусти сайт из `web_demo`.
 
   ```sh
   git lfs install --local
   git lfs pull --include="Audio/vits-ljs/vits-ljs.onnx,Audio/sherpa-onnx-whisper-tiny/*.onnx,Audio/sherpa-onnx-zipformer-en-2023-06-26/*.onnx"
   ```
-- **Хочу попробовать без голосовых моделей.** В шаге 1 после `cd MultiLingo-demo` выполни только `git sparse-checkout set web_demo` и `cd web_demo`. В шаге 2 замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
+- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
 - **Порт 8000 занят.** Останови ранее запущенный экземпляр через Ctrl+C. Или в последней команде замени `app.py` на `-m uvicorn app:app --host 127.0.0.1 --port 8001` и открой [порт 8001](http://127.0.0.1:8001/).
