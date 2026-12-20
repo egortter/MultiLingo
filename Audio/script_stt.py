@@ -31,15 +31,25 @@ _ERROR_MSG = (
     "или в файле используется другой язык (требуется чистый английский)."
 )
 
-def _load_audio_16k_mono(audio_path: str) -> list[float]:
+def _load_audio_16k_mono(source, *, max_seconds=None, container_format=None) -> list[float]:
     samples = []
     resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
-    with av.open(audio_path) as container:
+
+    def append_frames(frames):
+        for frame in frames:
+            if max_seconds and len(samples) + frame.samples > max_seconds * SAMPLE_RATE:
+                raise ValueError("Слишком длинная запись")
+            # В конце буфера могут быть байты выравнивания.
+            samples.extend(struct.unpack_from(f"<{frame.samples}f", frame.planes[0]))
+
+    with av.open(source, format=container_format) as container:
+        if not container.streams.audio:
+            raise ValueError("Нет звуковой дорожки")
         for frame in container.decode(audio=0):
-            for rf in resampler.resample(frame):
-                raw = bytes(rf.planes[0])
-                samples.extend(struct.unpack(f"<{len(raw)//4}f", raw))
+            append_frames(resampler.resample(frame))
+        append_frames(resampler.resample(None))
     return samples
+
 
 def _fail() -> dict:
     return {"verdict": "ERROR", "text": "", "message": _ERROR_MSG}
@@ -49,7 +59,12 @@ def speech_to_text(audio_path: str) -> dict:
     if not os.path.exists(audio_path):
         raise FileNotFoundError(f"Файл не найден: {audio_path}")
 
-    samples = _load_audio_16k_mono(audio_path)
+    return recognize(audio_path)
+
+
+def recognize(source, *, max_seconds=None, container_format=None) -> dict:
+    """Распознать файл или поток в памяти без сохранения записи ученика."""
+    samples = _load_audio_16k_mono(source, max_seconds=max_seconds, container_format=container_format)
     if not samples:
         return _fail()
 
