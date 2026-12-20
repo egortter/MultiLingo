@@ -1,0 +1,18 @@
+[Unit]
+Description=Check MultiLingo main and deploy tested changes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /opt/multilingo-web/update.py
+TimeoutStartSec=14min
+Nice=10
+MemoryMax=260M
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/multilingo-web /var/lib/multilingo-sync
+RestrictAddressFamilies=AF_UNIX AF_INET
+NoNewPrivileges=yes
+LimitCORE=0
