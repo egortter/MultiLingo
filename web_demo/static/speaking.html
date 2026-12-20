@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaking · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="speaking">
+  <header id="site-header"></header>
+  <main class="wrap narrow">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <section class="paper speech">
+      <div class="lesson-band lilac">
+        <div>
+          <p class="eyebrow">Урок 1 · A day in London</p>
+          <h1 lang="en">Speaking</h1>
+        </div>
+        <img src="assets/mic.svg" alt="">
+      </div>
+      <p class="sheet" id="status">Загружаем задание…</p>
+      <div class="sheet" id="speaking" hidden>
+        <h2 id="situation"></h2>
+        <p id="instruction"></p>
+        <div class="dialogue">
+          <button type="button" class="clip" data-clip="line" aria-pressed="false" disabled>
+            <span class="play-icon" aria-hidden="true"></span>
+            <span><small>Прохожий</small><span id="line" lang="en"></span></span>
+          </button>
+          <button type="button" class="clip reply" data-clip="example" aria-pressed="false" disabled>
+            <span class="play-icon" aria-hidden="true"></span>
+            <span><small>Пример ответа</small><span id="example" lang="en"></span></span>
+          </button>
+        </div>
+        <div class="listen-options">
+          <button type="button" class="word-audio" data-clip="station" aria-pressed="false" disabled>
+            <img class="icon" src="assets/icons/audio-lines.svg" alt="">
+            <span lang="en">station</span> <small>вокзал</small>
+          </button>
+          <label><input id="slow" type="checkbox"> Медленнее</label>
+        </div>
+
+        <div class="record">
+          <button type="button" id="record" class="primary">
+            <img class="icon" src="assets/icons/mic.svg" alt=""><span>Записать ответ</span>
+          </button>
+          <button type="button" id="demo" class="try-demo" disabled>Попробовать без микрофона</button>
+        </div>
+        <div class="record-note">
+          <small id="notice" role="status">Готовим озвучку…</small>
+          <small id="support" hidden></small>
+        </div>
+        <section class="transcript" id="result" aria-live="polite" hidden>
+          <small id="caption"></small>
+          <p id="heard" lang="en"></p>
+          <audio id="preview" controls preload="metadata" aria-label="Прослушать запись"></audio>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/speaking.js"></script>
+</body>
+</html>

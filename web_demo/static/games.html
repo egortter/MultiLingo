@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Игры · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="games">
+  <header id="site-header"></header>
+  <main class="wrap games">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <div class="games-heading">
+      <h1>Игры</h1>
+      <p>Макеты без игровой логики</p>
+    </div>
+    <p id="status">Загружаем раунд…</p>
+    <div class="pair" id="games" hidden>
+      <section class="paper">
+        <div class="game-title peach">
+          <h2 lang="en">Vocbuster</h2>
+          <p>Подбери по одной букве для каждого пропуска.</p>
+        </div>
+        <div class="board">
+          <ol class="gaps" id="pairs"></ol>
+          <div class="tiles" id="letters" lang="en" aria-label="Буквы на выбор"></div>
+        </div>
+      </section>
+      <section class="paper">
+        <div class="game-title mint">
+          <h2>Змейка</h2>
+          <p>Собери слово по порядку. Ошибёшься буквой — проиграешь.</p>
+        </div>
+        <div class="board snake">
+          <p id="clue" lang="en"></p>
+          <div class="tiles" lang="en"><span>C</span><span>_</span><span>_</span></div>
+          <img src="assets/snake.svg" width="720" height="432" alt="Змейка уже съела C и тянется к яблоку с буквой A. На поле ещё есть T, M, O и R.">
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/games.js"></script>
+</body>
+</html>

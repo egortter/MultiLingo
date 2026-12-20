@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Словарь · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="vocabulary">
+  <header id="site-header"></header>
+  <main class="wrap narrow">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <section class="paper vocabulary">
+      <div class="lesson-band mint">
+        <div>
+          <p class="eyebrow">Урок 1 · A day in London</p>
+          <h1>Словарь</h1>
+        </div>
+        <img src="assets/cards.svg" alt="">
+      </div>
+      <p class="sheet" id="status">Загружаем словарь…</p>
+      <div class="sheet" id="vocabulary" hidden>
+        <h2>Уже изучены</h2>
+        <dl class="words" id="learned"></dl>
+        <h2>Впереди</h2>
+        <dl class="words" id="upcoming"></dl>
+      </div>
+    </section>
+  </main>
+  <template id="word-row">
+    <div>
+      <dt>
+        <button type="button" class="pronounce" aria-pressed="false">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
+          </svg>
+        </button>
+        <span lang="en"></span>
+      </dt>
+      <dd><span></span><small role="status"></small></dd>
+    </div>
+  </template>
+  <script src="src/api.js"></script>
+  <script src="src/vocabulary.js"></script>
+</body>
+</html>

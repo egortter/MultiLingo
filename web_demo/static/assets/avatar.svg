@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <clipPath id="frame"><circle cx="50" cy="50" r="50"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)" stroke="#20201f" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="50" cy="50" r="50" fill="#d9cbff" stroke="none"/>
+    <!-- Hood -->
+    <path fill="#ffdb4c" d="M22 84C11 73 21 65 34 66L67 67Q85 69 77 84Q86 89 89 106H11Q10 94 22 84Z"/>
+    <path fill="#ffb632" stroke="none" d="M20 74Q23 70 33 70L66 68L76 74Q71 83 63 89L56 97Q51 88 39 85Q25 82 20 74Z"/>
+    <path fill="none" d="M25 82Q40 81 53 94M72 82Q64 85 60 91"/>
+    <path fill="#ffba89" d="M40 69L42 82L55 93L65 82L64 69Z"/>
+    <path d="M44 76L59 79L45 82Z" fill="#20201f"/>
+    <path d="M43 94V103M67 93V103" fill="none" stroke-width="2.8"/>
+    <!-- Hair and headband -->
+    <path fill="#2f2c31" d="M31 72C20 74 16 62 18 55C7 43 13 32 19 29C15 16 28 11 35 14C37 6 50 5 56 10C65 4 76 12 75 20C85 20 89 33 82 39C86 47 81 62 75 66L54 76Z"/>
+    <path d="M18 51C11 27 33 4 58 11Q28 11 25 51Z" fill="#fffdf3" stroke-width="2.6"/>
+    <ellipse cx="78" cy="54" rx="8" ry="13" fill="#fffdf3"/>
+    <path fill="#ffcb9c" d="M29 51L34 31L65 24L76 34C77 43 82 55 77 66C72 79 54 83 41 75Q31 69 29 51Z"/>
+    <path fill="#ffae7e" stroke="none" d="M32 46L38 38Q35 68 56 77Q35 77 32 55Z"/>
+    <!-- Fringe -->
+    <path fill="#2f2c31" d="M26 50Q28 36 36 31Q39 20 53 22C58 12 72 15 73 24C88 23 90 44 76 41Q69 40 66 32C63 40 52 43 48 36Q43 44 37 42Q37 53 29 55Z"/>
+    <path fill="#2f2c31" stroke="none" d="M26 44Q31 22 49 16Q63 12 71 23L61 29Z"/>
+    <path fill="none" stroke="#595057" stroke-width="3.3" d="M38 27Q41 21 48 21M54 19Q59 15 64 18"/>
+    <!-- Face -->
+    <path d="M43 46Q47 43 51 45M65 44Q68 42 71 44" fill="none" stroke-width="2.6"/>
+    <g fill="#20201f" stroke="none">
+      <ellipse cx="48" cy="53.5" rx="2.7" ry="4.6"/>
+      <ellipse cx="68.5" cy="52.5" rx="2.7" ry="4.6"/>
+    </g>
+    <path d="M59 54L61 58L58 59" stroke-width="2" fill="none"/>
+    <path d="M51 64Q58 72 65 63" fill="none" stroke-width="3"/>
+    <path d="M41 62L46 61M70 60L74 59" stroke="#ff8f78" stroke-width="4.7"/>
+    <!-- Headphone -->
+    <g transform="rotate(-12 24 55)">
+      <rect x="14" y="40" width="21" height="30" rx="10" fill="#20201f"/>
+      <rect x="11" y="40" width="18" height="30" rx="9" fill="#fffdf5"/>
+      <rect x="16.5" y="47" width="7" height="16" rx="3.5" stroke="none" fill="#bcb2e9"/>
+    </g>
+  </g>
+</svg>
