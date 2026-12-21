@@ -261,6 +261,10 @@ if __name__ == "__main__":
                 raise RuntimeError("session")
             if client.post("/api/attempts", content=b"a" * 8193).status_code != 413:
                 raise RuntimeError("body limit")
+            if "/api/speaking/interviews" in routes:
+                catalog = client.get("/api/speaking/interviews")
+                if catalog.status_code != 200 or not catalog.json():
+                    raise RuntimeError("Missing speaking interviews")
             if hasattr(demo.voice, "MAX_SECONDS"):
                 check_audio(client)
     else:

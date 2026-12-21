@@ -24,6 +24,8 @@ for folder, names in (
 ):
     AUDIO.update(f"Audio/{folder}/{file}" for file in names.split())
 MB = 1024 * 1024
+INTERVIEWS = "Audio/Speaking/task_41/"
+QUESTION = re.compile(r"[1-9][0-9]*_[1-5]\.txt")
 LISTENING = ("task_1", "task_2", "tasks_3_9")
 CLIP = re.compile(r"([0-9]+)(?:\.mp3|(?:_ans)?\.txt)")
 
@@ -46,6 +48,8 @@ def git(*args, stdin=b"", timeout=100):
 
 
 def selected(name):
+    if name.startswith(INTERVIEWS):
+        return bool(QUESTION.fullmatch(name[len(INTERVIEWS):]))
     parts = name.split("/")
     if parts[0] == "eng_1_9":
         return len(parts) == 3 and parts[1] in LISTENING and (
@@ -90,7 +94,7 @@ def files(repo, sha):
     fetch = ("-C", str(repo), "fetch", "--no-tags", "--no-recurse-submodules",
              "--no-write-fetch-head", "--filter=blob:none")
     git(*fetch, "--depth=1", "origin", sha)
-    blobs = tree_files(repo, sha, "web_demo/", *sorted(AUDIO))
+    blobs = tree_files(repo, sha, "web_demo/", INTERVIEWS, *sorted(AUDIO))
     with_listening = "web_demo/parts/listening_bank.py" in blobs
     if with_listening:
         blobs.update(listening_files(repo, sha))
@@ -103,6 +107,8 @@ def files(repo, sha):
     sizes = {k: int(v) for k, v in (row.split() for row in sizes.splitlines())}
     check(sum(sizes[x] for x in blobs.values()) <= 160 * MB, "source size")
     for path, oid in blobs.items():
+        if path.startswith(INTERVIEWS):
+            check(0 < sizes[oid] <= 64 * 1024, "invalid interview file size " + path)
         if path.startswith("eng_1_9/"):
             limit = 32 * MB if path.endswith(".mp3") else 64 * 1024
             check(0 < sizes[oid] <= limit, "invalid listening file size " + path)

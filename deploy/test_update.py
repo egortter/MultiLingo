@@ -88,6 +88,31 @@ class ReleaseTest(unittest.TestCase):
             self.assertFalse(fetch_site.selected(path))
 
 
+class InterviewFilesTest(unittest.TestCase):
+    def test_select_only_interview_questions(self):
+        for number in range(1, 6):
+            self.assertTrue(fetch_site.selected(f"Audio/Speaking/task_41/10723_{number}.txt"))
+        for path in ("0_2.txt", "10723_6.txt", "10723_0.txt", "10723_1.wav", "10723_2.txt.py",
+                     "10723_1_ans.txt", "../10723_3.txt", "nested/10723_4.txt"):
+            self.assertFalse(fetch_site.selected("Audio/Speaking/task_41/" + path), path)
+        self.assertFalse(fetch_site.selected("Audio/Speaking/task_42/10723_1.txt"))
+
+    def test_fetch_questions_alongside_site(self):
+        site = {name: b"app" for name in fetch_site.AUDIO}
+        question = "Audio/Speaking/task_41/10723_3.txt"
+        site.update({"web_demo/app.py": b"app", "web_demo/static/index.html": b"app", question: b"q"})
+        for size in (220, 0, 65537):
+            sizes = f"app 10\nq {size}\n".encode()
+            with patch.object(fetch_site, "tree_files", return_value=site) as tree, \
+                    patch.object(fetch_site, "git", side_effect=[b"", b"", sizes]):
+                if size == 220:
+                    self.assertIn(question, fetch_site.files(Path("repo"), "a" * 40))
+                    self.assertIn("Audio/Speaking/task_41/", tree.call_args.args)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "interview file size"):
+                        fetch_site.files(Path("repo"), "a" * 40)
+
+
 class ListeningFilesTest(unittest.TestCase):
     def setUp(self):
         self.site = {name: b"app" for name in fetch_site.AUDIO}
