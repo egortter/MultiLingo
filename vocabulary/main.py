@@ -9,11 +9,11 @@ from ai import get_sentence
 from words import add_word
 from repetition import update_word
 
-def show_table():
+def show_table(user_id):
     conn = get_conn()
 
-    rows = conn.execute("SELECT * FROM cards").fetchall()
-    rows_rel = conn.execute("SELECT * FROM relatives").fetchall()
+    rows = conn.execute("SELECT * FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    rows_rel = conn.execute("SELECT * FROM relatives WHERE user_id = ?", (user_id, )).fetchall()
     conn.close()
 
     for row in rows:
@@ -22,13 +22,13 @@ def show_table():
     for row in rows_rel:
         print(row)
 
-def check_myself():
+def check_myself(user_id):
     conn = get_conn()
 
     now = datetime.now().isoformat()
 
     arr = conn.execute(
-        "SELECT word, meaning, next_due_at FROM cards WHERE next_due_at <= ? ", (now, )
+        "SELECT word, meaning, next_due_at FROM cards WHERE next_due_at <= ? AND user_id = ?", (now, user_id)
     ).fetchall()
 
     conn.close()
@@ -48,7 +48,7 @@ def check_myself():
         ru = lines[1] if len(lines) > 1 else ""  
         print(en)
         print("Нажимте ENTER для того чтобы увидет перевод!")
-        temp = input()
+        input()
     
         print(ru)
         print("Введите легкость от 1 до 4!")
@@ -57,54 +57,56 @@ def check_myself():
         except ValueError:
             level = 3
     
-        update_word(cur[0], level)
+        update_word(cur[0], level, user_id)
 
     print("На сегодня все")
     
-def push_new(n=3):
+def push_new(user_id, n=3):
     conn = get_conn()
     rows = conn.execute(
         "SELECT r.word FROM relatives r "
-        "LEFT JOIN cards c ON r.word = c.word "
-        "WHERE c.word IS NULL "
+        "LEFT JOIN cards c ON r.word = c.word AND r.user_id = c.user_id "
+        "WHERE r.user_id = ? AND c.word IS NULL "
         "ORDER BY r.frequency_rank DESC "
-        "LIMIT ?", (n,)
+        "LIMIT ?", (user_id, n,)
     ).fetchall()
     conn.close()
 
     for (word,) in rows:
-        add_word(word)
+        add_word(word, user_id)
 
 def main():
-    init()
+    user_id = 1
+
+    init(user_id)
     
     conn = get_conn()
     today = datetime.now().date().isoformat()
     
     count = conn.execute(
-        "SELECT COUNT(*) FROM cards WHERE DATE(reviewed_at) = ?",
-        (today,)
+        "SELECT COUNT(*) FROM cards WHERE DATE(reviewed_at) = ? AND user_id = ?",
+        (today, user_id)
     ).fetchone()[0]
     
     conn.close()
     
     if (count < 3):
-        push_new()
+        push_new(user_id)
 
     while True:
         print("Проверка себя: 1; Добавить слово: 2; Мне надоело: 3")
         x = int(input())
     
         if x == 1:
-            check_myself()
+            check_myself(user_id)
         elif x == 2:
             new_word = input()
     
-            add_word(new_word)
+            add_word(new_word, user_id)
         elif x == 3:
             return
         else:
-            show_table()
+            show_table(user_id)
 
 if __name__ == "__main__":
     main()

@@ -18,10 +18,10 @@ def get_related(word):
             
     return result
 
-def add_word(word):
+def add_word(word, user_id):
     conn = get_conn()
     
-    res = conn.execute("SELECT 1 FROM cards WHERE word = ?", (word, )).fetchone()
+    res = conn.execute("SELECT 1 FROM cards WHERE word = ? AND user_id = ?", (word, user_id)).fetchone()
 
     if res:
         conn.close()
@@ -29,19 +29,19 @@ def add_word(word):
         
     freq = get_frequency(word)
     meaning = get_meaning(word)
-    conn.execute("INSERT INTO cards (word, frequency_rank, meaning) VALUES (?, ?, ?)", (word, freq, meaning))    
+    conn.execute("INSERT INTO cards (word, frequency_rank, meaning, user_id) VALUES (?, ?, ?, ?)", (word, freq, meaning, user_id))    
 
-    res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (word, )).fetchone()
+    res = conn.execute("SELECT 1 FROM relatives WHERE word = ? AND user_id = ?", (word, user_id)).fetchone()
     if res:
-        conn.execute("DELETE FROM relatives WHERE word = ?", (word, ))
+        conn.execute("DELETE FROM relatives WHERE word = ? AND user_id = ?", (word, user_id))
 
     cand = get_related(word)
     for new_word in cand:
-        res = conn.execute("SELECT 1 FROM relatives WHERE word = ?", (new_word, )).fetchone()
+        res = conn.execute("SELECT 1 FROM relatives WHERE word = ? AND user_id = ?", (new_word, user_id)).fetchone()
         
         if not res:
             freq = get_frequency(new_word)
-            conn.execute("INSERT INTO relatives (word, frequency_rank) VALUES (?, ?)", (new_word, freq))
+            conn.execute("INSERT INTO relatives (user_id, word, frequency_rank) VALUES (?, ?, ?)", (user_id, new_word, freq))
 
     conn.commit()
     conn.close()
