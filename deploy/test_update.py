@@ -136,6 +136,42 @@ class ListeningFilesTest(unittest.TestCase):
         del self.site["web_demo/parts/listening_bank.py"]
         self.assertEqual(self.files(), self.site)
 
+    def test_moved_bank_keeps_reader_paths(self):
+        old = self.bank
+        self.bank = {path.replace("eng_1_9/", "Audio/Listening/"): oid for path, oid in old.items()}
+        self.assertTrue(all(fetch_site.selected(name) for name in self.bank))
+        self.assertEqual(self.files(), self.site | old)
+        self.assertFalse(fetch_site.selected("Audio/Listening/task_1/extra.py"))
+        self.assertFalse(fetch_site.selected("web_demo/static/Audio/Listening/task_1/1.txt"))
+        del self.bank["Audio/Listening/task_2/92345_ans.txt"]
+        with self.assertRaisesRegex(RuntimeError, "incomplete listening"):
+            self.files()
+
+    def test_hosted_sections_request_the_bank_before_overlay(self):
+        del self.site["web_demo/parts/listening_bank.py"]
+        with patch.object(fetch_site, "LIVE_SECTIONS") as sections:
+            sections.is_file.return_value = True
+            self.assertEqual(self.files(), self.site | self.bank)
+
+    @patch.object(fetch_site, "git")
+    @patch.object(fetch_site, "LIVE_SECTIONS")
+    def test_overlay_checks_ownership_and_stops_on_conflict(self, overlay, git):
+        site = Path("site")
+        overlay.is_file.return_value = False
+        fetch_site.retain_live_sections(site)
+        overlay.is_file.return_value = True
+        overlay.is_symlink.return_value = False
+        info = overlay.lstat.return_value
+        for info.st_uid, info.st_mode in ((1, 0o644), (0, 0o666)):
+            with self.assertRaisesRegex(RuntimeError, "untrusted"):
+                fetch_site.retain_live_sections(site)
+        git.assert_not_called()
+        info.st_uid, info.st_mode = 0, 0o644
+        git.side_effect = RuntimeError("patch conflict")
+        with self.assertRaisesRegex(RuntimeError, "patch conflict"):
+            fetch_site.retain_live_sections(site)
+        git.assert_called_once_with("-C", "site", "apply", "--include=web_demo/*", str(overlay))
+
     def test_forbidden_paths(self):
         for name in ("eng_1_9/task_2/head_task_1.txt", "eng_1_9/task_3/123.mp3",
                      "eng_1_9/task_1/../123.txt", "eng_1_9/task_2/test_ans.txt",
@@ -166,6 +202,18 @@ class AccountDeploymentTest(unittest.TestCase):
                               RELEASES=self.root)
         swap.start()
         self.addCleanup(swap.stop)
+
+    def test_dictionary_socket_only_for_host_preflight(self):
+        (self.root / "live-sections.patch").touch()
+        (self.site / "web_demo").mkdir()
+        (self.site / "web_demo/dictionary_service.py").touch()
+        with patch.object(update, "isolated") as isolate:
+            update.test(self.site)
+        unit_tests, preflight = isolate.call_args_list
+        self.assertNotIn("User=multilingo-web", unit_tests.args[0])
+        self.assertIn("User=multilingo-web", preflight.args[0])
+        self.assertIn("Environment=MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock",
+                      preflight.args[0])
 
     def test_flag_is_separate_from_private_configuration(self):
         self.env.write_text("OTHER=private-value\nMULTILINGO_AUTH_ENABLED=1\n")

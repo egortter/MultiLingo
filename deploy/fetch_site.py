@@ -26,6 +26,9 @@ for folder, names in (
 MB = 1024 * 1024
 INTERVIEWS = "Audio/Speaking/task_41/"
 QUESTION = re.compile(r"[1-9][0-9]*_[1-5]\.txt")
+# Temporary, administrator-installed changes already live but not yet in main.
+# Never use a patch supplied by the repository or the writable download cache.
+LIVE_SECTIONS = Path(__file__).with_name("live-sections.patch")
 LISTENING = ("task_1", "task_2", "tasks_3_9")
 CLIP = re.compile(r"([0-9]+)(?:\.mp3|(?:_ans)?\.txt)")
 
@@ -50,11 +53,13 @@ def git(*args, stdin=b"", timeout=100):
 def selected(name):
     if name.startswith(INTERVIEWS):
         return bool(QUESTION.fullmatch(name[len(INTERVIEWS):]))
+    if name.startswith("Audio/Listening/"):
+        name = "eng_1_9/" + name.removeprefix("Audio/Listening/")
     parts = name.split("/")
     if parts[0] == "eng_1_9":
         return len(parts) == 3 and parts[1] in LISTENING and (
             parts[2] == f"head_{parts[1]}.txt" or bool(CLIP.fullmatch(parts[2])))
-    if name.startswith("web_demo/static/") and ("eng_1_9" in parts or name.endswith("_ans.txt")):
+    if name.startswith("web_demo/static/") and ("eng_1_9" in parts or "Listening" in parts or name.endswith("_ans.txt")):
         return False
     return name in AUDIO or (
         parts[0] == "web_demo" and Path(name).suffix[1:].lower() in TYPES
@@ -78,7 +83,11 @@ def tree_files(repo, sha, *paths):
 
 
 def listening_files(repo, sha):
-    clips = tree_files(repo, sha, *(f"eng_1_9/{folder}/" for folder in LISTENING))
+    clips = tree_files(repo, sha, "Audio/Listening/", "eng_1_9/")
+    # Keep the location expected by the currently deployed listening reader.
+    if any(path.startswith("Audio/Listening/") for path in clips):
+        clips = {"eng_1_9/" + path.removeprefix("Audio/Listening/"): oid
+                 for path, oid in clips.items() if path.startswith("Audio/Listening/")}
     for folder in LISTENING:
         prefix = f"eng_1_9/{folder}/"
         numbers = {m[1] for path in clips if path.startswith(prefix)
@@ -95,7 +104,7 @@ def files(repo, sha):
              "--no-write-fetch-head", "--filter=blob:none")
     git(*fetch, "--depth=1", "origin", sha)
     blobs = tree_files(repo, sha, "web_demo/", INTERVIEWS, *sorted(AUDIO))
-    with_listening = "web_demo/parts/listening_bank.py" in blobs
+    with_listening = "web_demo/parts/listening_bank.py" in blobs or LIVE_SECTIONS.is_file()
     if with_listening:
         blobs.update(listening_files(repo, sha))
     check(AUDIO | {"web_demo/app.py", "web_demo/static/index.html"} <= blobs.keys(), "missing files")
@@ -144,6 +153,19 @@ def model(sha, name, pointer, output, temp):
     if not cached:
         shutil.copyfile(output, temp)
         os.replace(temp, saved)
+
+
+def retain_live_sections(site):
+    if not LIVE_SECTIONS.is_file():
+        return
+    info = LIVE_SECTIONS.lstat()
+    check(info.st_uid == 0 and not info.st_mode & 0o022 and not LIVE_SECTIONS.is_symlink(),
+          "untrusted live sections")
+    # Apply as the isolated fetch user, only within the new copy. A conflict
+    # stops this release before the running site or its sessions are touched.
+    git("-C", str(site), "apply", "--include=web_demo/*", str(LIVE_SECTIONS))
+    for name in ("parts/listening_bank.py", "dictionary_service.py", "static/src/selection.js"):
+        check((site / "web_demo" / name).is_file(), "missing live section " + name)
 
 
 def publish(site, ready, sha):
@@ -198,6 +220,7 @@ def main():
             total += output.stat().st_size
             check(total <= 600 * MB, "release size")
             output.chmod(0o644)
+        retain_live_sections(site)
         publish(site, cache / "ready", sha)
 
 

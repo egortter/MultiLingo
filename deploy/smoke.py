@@ -127,18 +127,25 @@ try:
 
     step = "dictionary"
     words = get("/api/vocabulary")
-    check(words["learned"] and words["upcoming"])
+    if "cards" in words:
+        check(isinstance(words["cards"], list))
+        get("/api/selection/audio", {"text": "station"}, kind="wav")
+    else:
+        check(words["learned"] and words["upcoming"])
+        get("/api/vocabulary/audio?word=station", kind="wav")
     step = "games"
     game = get("/api/games/round")
     check(len(game["pairs"]) == len(game["letters"]) == 5)
     step = "speaking"
-    prompt = get("/api/speaking")
-    check(prompt["example"] and prompt["line"])
-    step = "word-audio"
-    get("/api/vocabulary/audio?word=station", kind="wav")
-    step = "example-audio"
-    clip = get("/api/speaking/audio/example", kind="wav")
-    print("OK dictionary, games, speaking, WAV synthesis", flush=True)
+    page = get("/speaking.html", kind="html")
+    check(b'id="interview"' in page and b"mode=london" not in page and b'id="demo"' not in page)
+    check(b"/api/speaking/interviews" in get("/src/speaking.js", kind="javascript"))
+    get("/src/speaking.css", kind="css")
+    interviews = get("/api/speaking/interviews")
+    check(interviews and all(len(row["questions"]) == 5 and row["title"] for row in interviews))
+    step = "interview-audio"
+    clip = get(f"/api/speaking/interviews/{interviews[0]['id']}/audio/1", kind="wav")
+    print("OK dictionary, games, %d interviews, WAV synthesis" % len(interviews), flush=True)
     step = "transcription"
     text = get("/api/speaking/transcribe", clip)["text"]
     check(isinstance(text, str) and len(text.strip().split()) >= 3)
