@@ -132,8 +132,6 @@ def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_connection() as connection:
         _create_tables(connection)
-        _migrate_legacy_schema(connection)
-        # Re-create indexes after a possible table rebuild.
         connection.executescript(
             """
             CREATE UNIQUE INDEX IF NOT EXISTS ux_attempts_id_user ON attempts(id, user_id);
