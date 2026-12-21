@@ -61,18 +61,18 @@ def get_topic(user_id):
     
     table_words = "\n".join(str(row) for row in rows)
     
-    # with get_connection() as conn2:
-    #     rows = conn2.execute(
-    #         "SELECT name, priority FROM interests WHERE user_id = ?",
-    #         (user_id,)
-    #     ).fetchall()
-    #     table_interests = "\n".join(str(row) for row in rows) or "пока пусто"
+    with get_connection() as conn2:
+        rows = conn2.execute(
+            "SELECT name, priority FROM interests WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_interests = "\n".join(str(row) for row in rows) or "пока пусто"
 
-    #     rows = conn2.execute(
-    #         "SELECT display, next_review_at, status FROM goals WHERE user_id = ?",
-    #         (user_id,)
-    #     ).fetchall()
-    #     table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
+        rows = conn2.execute(
+            "SELECT display, next_review_at, status FROM goals WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
     
     table_goals = table_interests = "пока пусто"
     
