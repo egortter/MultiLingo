@@ -18,6 +18,15 @@ class InterviewTests(unittest.TestCase):
         self.student = TestClient(app)
         self.addCleanup(self.student.close)
 
+    def test_speaking_always_opens_interviews(self):
+        for path in ("/speaking.html", "/speaking.html?mode=london"):
+            html = self.student.get(path).text
+            self.assertIn('id="interview"', html)
+            self.assertNotIn('id="london"', html)
+            self.assertNotIn('id="demo"', html)
+        self.assertIn('href="speaking.html"', self.student.get("/lesson.html").text)
+        self.assertNotIn("mode=london", self.student.get("/src/speaking.js").text)
+
     def test_questions_match_every_source_file(self):
         files = list(BANK.glob("*_*.txt"))
         self.assertTrue(files)

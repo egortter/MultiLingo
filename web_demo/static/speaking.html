@@ -14,16 +14,10 @@
 <body data-page="speaking">
   <header id="site-header"></header>
   <main class="wrap speech">
-    <div class="speech-heading">
-      <h1 lang="en">Speaking</h1>
-      <div class="modes" role="group" aria-label="Вид тренировки">
-        <a id="interview-link" href="speaking.html">Интервью ЕГЭ</a>
-        <a id="london-link" href="speaking.html?mode=london">Диалог в Лондоне</a>
-      </div>
-    </div>
+    <h1 class="speech-heading" lang="en">Speaking</h1>
     <p id="status" role="status">Загружаем задание…</p>
     <div id="speaking" hidden>
-      <aside class="topic lilac" id="topics" hidden>
+      <aside class="topic lilac" id="topics">
         <img src="assets/mic.svg" width="146" height="128" alt="">
         <div>
           <p class="eyebrow">ЕГЭ · Задание 41</p>
@@ -41,22 +35,15 @@
       </aside>
 
       <section class="paper">
-        <div id="london-header" class="lesson-band lilac" hidden>
-          <div>
-            <p class="eyebrow">Урок 1 · A day in London</p>
-            <h2 id="situation"></h2>
-          </div>
-          <img src="assets/mic.svg" alt="">
-        </div>
         <div class="sheet" id="exercise">
-          <section id="interview" hidden>
+          <section id="interview">
             <div class="step-row">
               <h2 id="step" tabindex="-1"></h2>
               <div id="steps" role="group" aria-label="Вопросы интервью"></div>
             </div>
             <div class="prompt">
               <div class="prompt-bar">
-                <button type="button" class="clip" data-clip="question" aria-pressed="false" disabled>
+                <button type="button" id="listen" class="clip" data-clip="question" aria-pressed="false" disabled>
                   <span class="play-icon" aria-hidden="true"></span>
                   <span id="play-label">Слушать вопрос</span>
                 </button>
@@ -66,24 +53,7 @@
               <p id="listen-hint" hidden>Прослушай вопрос и ответь вслух.</p>
             </div>
           </section>
-          <div id="london" hidden>
-            <p id="instruction"></p>
-            <div class="dialogue">
-              <button type="button" class="clip" data-clip="line" aria-pressed="false" disabled>
-                <span class="play-icon" aria-hidden="true"></span>
-                <span><small>Прохожий</small><span id="line" lang="en"></span></span>
-              </button>
-              <button type="button" class="clip reply" data-clip="example" aria-pressed="false" disabled>
-                <span class="play-icon" aria-hidden="true"></span>
-                <span><small>Пример ответа</small><span id="example" lang="en"></span></span>
-              </button>
-            </div>
-          </div>
           <div class="listen-options">
-            <button type="button" class="word-audio" data-clip="station" aria-pressed="false" disabled hidden>
-              <img class="icon" src="assets/icons/audio-lines.svg" alt="">
-              <span lang="en">station</span> <small>вокзал</small>
-            </button>
             <small id="sound" role="status"></small>
             <label><input id="slow" type="checkbox"> Медленнее</label>
           </div>
@@ -92,11 +62,10 @@
             <button type="button" id="record" class="primary">
               <img class="icon" src="assets/icons/mic.svg" alt=""><span id="record-label">Записать ответ</span>
             </button>
-            <div id="clock" hidden>
+            <div id="clock">
               <div class="time"><span id="elapsed">0:00</span><small>· ЕГЭ 0:40</small></div>
               <div class="meter"><div id="fill"></div></div>
             </div>
-            <button type="button" id="demo" class="try-demo" disabled hidden>Попробовать без микрофона</button>
           </div>
           <div class="record-note">
             <small id="timing" role="status"></small>
@@ -107,7 +76,7 @@
             <p id="heard" lang="en"></p>
             <audio id="preview" controls preload="metadata" aria-label="Прослушать запись"></audio>
           </section>
-          <div class="advance" id="advance" hidden>
+          <div class="advance" id="advance">
             <button type="button" class="quiet" id="summary">Мои ответы</button>
             <button type="button" id="next">
               <span id="next-label">Пропустить</span>

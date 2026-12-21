@@ -1,20 +1,17 @@
 const byId = id => document.getElementById(id);
-const london = new URLSearchParams(location.search).get("mode") === "london";
-const clips = [...document.querySelectorAll("[data-clip]")].filter(button =>
-  london ? button.dataset.clip !== "question" : button.dataset.clip === "question");
+const listen = byId("listen");
 const examSeconds = 40;
 const record = byId("record");
 const preview = byId("preview");
 const variant = byId("variant");
-const demo = byId("demo");
 const player = new Audio();
-const audio = new Map();
+let clipUrl;
 const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 let catalog = [];
 let task;
 let index = 0;
 let answers = [];
-let current = null;
+let playing = false;
 let loading;
 let recorder = null;
 let stoppedAt = null;
@@ -32,78 +29,72 @@ function controls(locked = false) {
   busy = locked;
   const block = busy || !!recorder;
   record.disabled = !canRecord || busy;
-  demo.disabled = block || !audio.has("example");
-  for (const button of clips) button.disabled = block || !audio.has(button.dataset.clip);
+  listen.disabled = block || !clipUrl;
   for (const button of byId("steps").children) button.disabled = block;
   for (const field of [variant, byId("next"), byId("summary")]) field.disabled = block;
   byId("shuffle").disabled = byId("another").disabled = block || catalog.length < 2;
 }
 
 function stopClip() {
+  playing = false;
   player.pause();
-  if (current) {
-    current.setAttribute("aria-pressed", "false");
-    current.style.removeProperty("--played");
-    current = null;
-  }
+  listen.setAttribute("aria-pressed", "false");
+  listen.style.removeProperty("--played");
   byId("play-label").textContent = "Слушать вопрос";
 }
 
-function playClip(button) {
-  const repeat = current === button;
-  stopClip();
-  if (repeat) return;
+listen.onclick = () => {
+  if (playing) return stopClip();
   preview.pause();
-  current = button;
-  current.setAttribute("aria-pressed", "true");
+  playing = true;
+  listen.setAttribute("aria-pressed", "true");
   byId("play-label").textContent = "Остановить";
-  player.src = audio.get(button.dataset.clip).url;
+  const url = clipUrl;
+  player.src = url;
   player.playbackRate = byId("slow").checked ? 0.8 : 1;
-  player.play().catch(() => {
-    if (current !== button) return;
+  player.play().catch(error => {
+    if (!playing || url !== clipUrl || error.name === "AbortError") return;
     stopClip();
     byId("sound").textContent = "Не удалось воспроизвести звук.";
   });
-}
+};
 
 player.addEventListener("ended", stopClip);
 player.addEventListener("timeupdate", () => {
-  if (current && player.duration) {
-    current.style.setProperty("--played", (100 * player.currentTime / player.duration) + "%");
+  if (playing && player.duration) {
+    listen.style.setProperty("--played", (100 * player.currentTime / player.duration) + "%");
   }
 });
 preview.addEventListener("play", stopClip);
 byId("slow").onchange = () => { player.playbackRate = byId("slow").checked ? 0.8 : 1; };
-for (const button of clips) button.onclick = () => playClip(button);
 
-function clearClips() {
+function clearClip() {
   loading?.abort();
   stopClip();
   preview.pause();
-  for (const clip of audio.values()) URL.revokeObjectURL(clip.url);
-  audio.clear();
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = null;
 }
 
-async function loadClips() {
+async function loadClip() {
   const request = new AbortController();
   loading = request;
   byId("sound").textContent = "Готовим озвучку…";
   controls();
-  const results = await Promise.allSettled(clips.map(async button => {
-    const id = button.dataset.clip;
-    const url = london ? "/api/speaking/audio/" + id
-      : "/api/speaking/interviews/" + task.id + "/audio/" + (index + 1);
+  try {
+    const url = "/api/speaking/interviews/" + task.id + "/audio/" + (index + 1);
     const response = await fetch(url, { signal: request.signal });
     if (!response.ok) throw new Error("Нет озвучки");
     const blob = await response.blob();
     if (request.signal.aborted) return;
-    audio.set(id, { blob, url: URL.createObjectURL(blob) });
+    clipUrl = URL.createObjectURL(blob);
+    byId("sound").textContent = "";
     controls(busy);
-  }));
-  if (request.signal.aborted) return;
-  const failed = results.some(result => result.status === "rejected");
-  byId("sound").textContent = failed ? "Озвучка недоступна. Можно читать текст." : "";
-  if (failed && !london) showText(true);
+  } catch {
+    if (request.signal.aborted) return;
+    byId("sound").textContent = "Озвучка недоступна. Можно читать текст.";
+    showText(true);
+  }
 }
 
 function showText(visible) {
@@ -135,8 +126,7 @@ function renderAnswer() {
   byId("record-label").textContent = answer ? "Записать ещё раз" : "Записать ответ";
   byId("result").hidden = !answer;
   byId("heard").textContent = answer?.text || "";
-  byId("caption").textContent = answer?.example ? "Что услышал MultiLingo в примере"
-    : answer?.error || answer?.request ? "Твоя запись" : "Что услышал MultiLingo";
+  byId("caption").textContent = answer?.error || answer?.request ? "Твоя запись" : "Что услышал MultiLingo";
   if (answer) {
     if (preview.src !== answer.url) preview.src = answer.url;
   } else {
@@ -144,25 +134,20 @@ function renderAnswer() {
     preview.load();
   }
   updateClock(answer?.seconds || 0);
-  if (!london) {
-    byId("timing").textContent = timingNote(answer?.seconds || 0);
-    const last = index === task.questions.length - 1;
-    byId("next-label").textContent = last ? "К итогам" : answer ? "Дальше" : "Пропустить";
-    byId("summary").textContent = "Мои ответы · " + answers.filter(Boolean).length + " из " + task.questions.length;
-    Array.from(byId("steps").children).forEach((button, i) => {
-      button.classList.toggle("answered", !!answers[i]);
-      button.setAttribute("aria-current", i === index ? "step" : "false");
-      button.setAttribute("aria-label", "Вопрос " + (i + 1) + (answers[i] ? ", есть запись" : ""));
-    });
-  }
+  byId("timing").textContent = timingNote(answer?.seconds || 0);
+  const last = index === task.questions.length - 1;
+  byId("next-label").textContent = last ? "К итогам" : answer ? "Дальше" : "Пропустить";
+  byId("summary").textContent = "Мои ответы · " + answers.filter(Boolean).length + " из " + task.questions.length;
+  Array.from(byId("steps").children).forEach((button, i) => {
+    button.classList.toggle("answered", !!answers[i]);
+    button.setAttribute("aria-current", i === index ? "step" : "false");
+    button.setAttribute("aria-label", "Вопрос " + (i + 1) + (answers[i] ? ", есть запись" : ""));
+  });
   if (answer?.request) message("Распознаём речь…");
   else if (answer?.error) message(answer.error, true);
-  else if (answer?.example) message("Это пример. Микрофон не использовался.");
   else if (answer) message("Сравни текст с записью. Если нужно, запиши ещё раз.");
-  else if (!canRecord) message(london ? "Микрофон недоступен. Попробуй пример." :
-    "Микрофон недоступен. Можно слушать вопросы и отвечать вслух без записи.");
-  else message(london ? "Говори по-английски. Закончи запись кнопкой «Остановить»." :
-    "Таймер начнётся вместе с записью. Останови её, когда закончишь.");
+  else if (!canRecord) message("Микрофон недоступен. Можно слушать вопросы и отвечать вслух без записи.");
+  else message("Таймер начнётся вместе с записью. Останови её, когда закончишь.");
 }
 
 function discard(answer) {
@@ -176,16 +161,15 @@ function summaryText(element, answer) {
   element.textContent = answer.request ? "Распознаём речь…" : answer.text || "Без расшифровки";
 }
 
-async function transcribe(blob, seconds, example = false) {
+async function transcribe(blob, seconds) {
   preview.pause();
   const number = index;
   discard(answers[number]);
   const request = new AbortController();
-  const answer = { url: URL.createObjectURL(blob), seconds, example, request };
+  const answer = { url: URL.createObjectURL(blob), seconds, request };
   answers[number] = answer;
   renderAnswer();
   controls();
-  if (example) preview.play().catch(() => {});
   try {
     const response = await fetch("/api/speaking/transcribe", {
       method: "POST", body: blob, signal: request.signal,
@@ -205,11 +189,6 @@ async function transcribe(blob, seconds, example = false) {
     renderAnswer();
   }
 }
-
-demo.onclick = () => {
-  stopClip();
-  transcribe(audio.get("example").blob, 0, true);
-};
 
 function releaseMic(device) {
   clearInterval(timer);
@@ -264,12 +243,12 @@ async function startRecording() {
     byId("result").hidden = true;
     record.classList.add("recording");
     message("Говори по-английски. Когда закончишь, нажми «Остановить».");
+    byId("record-label").textContent = "Остановить";
     let overTime = false;
     function tick() {
       const seconds = Math.floor((performance.now() - started) / 1000);
-      byId("record-label").textContent = london ? "Остановить · " + duration(seconds) : "Остановить";
       updateClock(seconds);
-      if (!london && seconds >= examSeconds && !overTime) {
+      if (seconds >= examSeconds && !overTime) {
         overTime = true;
         message(examSeconds + " секунд прошли. Запись продолжается.");
       }
@@ -296,19 +275,19 @@ record.onclick = () => {
 };
 
 function showQuestion(number, focus = true) {
-  clearClips();
+  clearClip();
   index = number;
   byId("review").hidden = true;
   byId("exercise").hidden = false;
   byId("step").textContent = "Вопрос " + (index + 1) + " из " + task.questions.length;
   byId("question").textContent = task.questions[index];
   renderAnswer();
-  loadClips();
+  loadClip();
   if (focus) byId("step").focus();
 }
 
 function review() {
-  clearClips();
+  clearClip();
   byId("exercise").hidden = true;
   byId("review").hidden = false;
   byId("total").textContent = "Записано ответов · " + answers.filter(Boolean).length + " из " + task.questions.length;
@@ -374,37 +353,23 @@ window.addEventListener("pagehide", () => {
   leftPage = true;
   pendingMic = null;
   if (recorder) releaseMic(recorder);
-  clearClips();
+  clearClip();
   clearAnswers();
 });
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
 async function loadSpeaking() {
-  byId(london ? "london-link" : "interview-link").setAttribute("aria-current", "page");
   try {
-    if (london) {
-      task = await api("/api/speaking");
-      if (leftPage) return;
-      for (const key of ["situation", "instruction", "line", "example"]) byId(key).textContent = task[key];
-      byId("speaking").classList.add("narrow");
-      byId("london").hidden = byId("london-header").hidden = demo.hidden = false;
-      document.querySelector('[data-clip="station"]').hidden = false;
-      renderAnswer();
-      loadClips();
-    } else {
-      catalog = await api("/api/speaking/interviews");
-      if (leftPage) return;
-      if (!catalog.length) throw new Error("Нет вариантов");
-      for (const item of catalog) variant.add(new Option(item.title + " · № " + item.id, item.id));
-      for (const id of ["interview", "topics", "advance", "clock"]) byId(id).hidden = false;
-      choose(catalog[0]);
-    }
+    catalog = await api("/api/speaking/interviews");
+    if (leftPage) return;
+    if (!catalog.length) throw new Error("Нет вариантов");
+    for (const item of catalog) variant.add(new Option(item.title + " · № " + item.id, item.id));
+    choose(catalog[0]);
     byId("status").hidden = true;
     byId("speaking").hidden = false;
   } catch {
     byId("status").setAttribute("role", "alert");
-    byId("status").textContent = london ? "Не удалось загрузить диалог. Обнови страницу."
-      : "Интервью недоступны. Проверь папку Audio/Speaking/task_41 или открой диалог в Лондоне.";
+    byId("status").textContent = "Не удалось загрузить интервью. Обнови страницу или попробуй позже.";
   }
 }
 loadSpeaking();

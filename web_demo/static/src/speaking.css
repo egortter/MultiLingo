@@ -1,4 +1,4 @@
-.speech-heading, .step-row, .prompt-bar, .advance, .time {
+.step-row, .prompt-bar, .advance, .time {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6,19 +6,7 @@
   gap: 12px;
 }
 .speech-heading { margin-bottom: 24px; }
-.modes { display: flex; padding: 5px; background: #eeeee9; border-radius: 30px; }
-.modes a {
-  padding: 9px 18px;
-  font-size: 15px;
-  font-weight: 580;
-  border-radius: 26px;
-  color: #565651;
-  text-align: center;
-}
-.modes a:hover { color: var(--ink); }
-.modes a[aria-current] { background: white; color: var(--ink); box-shadow: 0 1px 5px #29282315; }
-#speaking.narrow { margin-inline: auto; }
-#speaking:not(.narrow) {
+#speaking {
   display: grid;
   grid-template-columns: minmax(290px, 31%) minmax(0, 1fr);
   align-items: start;
@@ -71,7 +59,7 @@
 #shuffle { margin: 8px auto 0; display: flex; }
 #shuffle svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-#speaking:not(.narrow) .sheet { padding: clamp(22px, 3vw, 36px); }
+#speaking .sheet { padding: clamp(22px, 3vw, 36px); }
 #steps { display: flex; gap: 7px; }
 #steps button {
   width: 38px;
@@ -106,7 +94,7 @@
 .prompt #listen-hint { font-size: 19px; font-weight: 500; color: #5b5577; }
 #sound:empty { margin-right: auto; }
 .listen-options label { min-height: 36px; }
-.speech #speaking:not(.narrow) .record { gap: 24px; flex-direction: row; align-items: center; }
+.speech #speaking .record { gap: 24px; flex-direction: row; align-items: center; }
 #clock { flex: 1 1 120px; max-width: 215px; font-variant-numeric: tabular-nums; }
 .time { justify-content: flex-start; align-items: baseline; gap: 5px; font-weight: 650; }
 .meter { height: 6px; border-radius: 4px; background: #eeeae2; margin-top: 5px; overflow: hidden; }
@@ -145,7 +133,7 @@
 #review > small { display: block; margin-bottom: 16px; }
 
 @media (max-width: 900px) {
-  #speaking:not(.narrow) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #speaking { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .topic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 40%); gap: 20px; align-items: center; }
   .topic > img { display: none; }
   .topic h2 + p { margin: 6px 0 0; font-size: 15px; }
@@ -153,10 +141,7 @@
   .picker { padding: 0; border: 0; }
 }
 @media (max-width: 620px) {
-  .speech-heading { margin-bottom: 16px; }
-  .speech-heading h1 { font-size: 29px; }
-  .modes { width: 100%; }
-  .modes a { flex: 1 1 auto; padding: 8px 4px; font-size: 14px; }
+  .speech-heading { font-size: 29px; margin-bottom: 16px; }
   .topic { grid-template-columns: minmax(0, 1fr) 76px; gap: 12px; padding: 16px 18px; }
   .topic > img { display: block; grid-column: 2; grid-row: 1; width: 100%; height: auto; margin: 0; }
   .topic h2 { display: inline; font-size: 17px; }
@@ -165,7 +150,7 @@
   .picker { display: flex; grid-column: 1 / -1; gap: 6px; }
   .picker label { display: none; }
   #shuffle { font-size: 0; background: #ffffffb3; padding: 0 13px; gap: 0; border-radius: 14px; margin: 0; }
-  #speaking:not(.narrow) .sheet { padding: 18px; }
+  #speaking .sheet { padding: 18px; }
   .step-row h2 { font-size: 18px; }
   #steps { gap: 4px; }
   #steps button { width: 33px; height: 33px; }
@@ -174,7 +159,7 @@
   .prompt .clip { font-size: 14px; gap: 6px; }
   .prompt .clip::after { left: 42px; }
   .prompt p { margin-top: 12px; font-size: 21px; }
-  .speech #speaking:not(.narrow) .record { margin-top: 10px; padding-top: 16px; gap: 14px; }
+  .speech #speaking .record { margin-top: 10px; padding-top: 16px; gap: 14px; }
   #record { padding-inline: 15px; }
   #clock { flex-basis: 84px; max-width: none; }
   .advance { margin-top: 16px; gap: 6px; }
