@@ -303,10 +303,10 @@ def _new_mastery(previous: float | None, is_correct: bool) -> float:
 
 
 def _status_for(mastery: float, attempts_count: int, is_correct: bool) -> str:
-    if attempts_count >= 3 and mastery >= 80:
-        return "mastered"
     if not is_correct:
         return "needs_review"
+    if attempts_count >= 3 and mastery >= 80:
+        return "mastered"
     return "learning"
 
 
