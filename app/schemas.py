@@ -59,7 +59,10 @@ class InterestInput(BaseModel):
     @field_validator("name")
     @classmethod
     def strip_name(cls, value: str) -> str:
-        return value.strip()
+        value = value.strip()
+        if not value:
+            raise ValueError("Interest name cannot be empty")
+        return value
 
 
 class InterestsReplace(BaseModel):
@@ -72,6 +75,14 @@ class ObservationInput(BaseModel):
     display: str = Field(min_length=1, max_length=300)
     is_correct: bool
 
+    @field_validator("key", "display")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be empty")
+        return value
+
 
 class AttemptCreate(BaseModel):
     activity_type: str = Field(min_length=1, max_length=60)
@@ -80,6 +91,14 @@ class AttemptCreate(BaseModel):
     duration_seconds: int = Field(default=0, ge=0)
     observations: list[ObservationInput] = Field(default_factory=list, max_length=500)
 
+    @field_validator("activity_type")
+    @classmethod
+    def strip_activity_type(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Activity type cannot be empty")
+        return value
+    
     @model_validator(mode="after")
     def score_does_not_exceed_max(self):
         if self.score is not None and self.max_score is not None and self.score > self.max_score:

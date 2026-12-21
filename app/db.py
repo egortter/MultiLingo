@@ -21,6 +21,7 @@ def get_connection() -> Iterator[sqlite3.Connection]:
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA busy_timeout = 30000")
+    connection.execute("PRAGMA journal_mode = WAL")
     try:
         yield connection
         connection.commit()
@@ -29,24 +30,6 @@ def get_connection() -> Iterator[sqlite3.Connection]:
         raise
     finally:
         connection.close()
-
-
-def row_to_dict(row: sqlite3.Row | None) -> dict | None:
-    return dict(row) if row is not None else None
-
-
-def _table_exists(connection: sqlite3.Connection, table_name: str) -> bool:
-    row = connection.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-        (table_name,),
-    ).fetchone()
-    return row is not None
-
-
-def _columns(connection: sqlite3.Connection, table_name: str) -> set[str]:
-    if not _table_exists(connection, table_name):
-        return set()
-    return {row["name"] for row in connection.execute(f'PRAGMA table_info("{table_name}")')}
 
 
 def _create_tables(connection: sqlite3.Connection) -> None:
@@ -128,20 +111,33 @@ def _create_tables(connection: sqlite3.Connection) -> None:
         """
     )
 
+
 def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
     with get_connection() as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
         _create_tables(connection)
-        _migrate_legacy_schema(connection)
-        # Re-create indexes after a possible table rebuild.
+
         connection.executescript(
             """
-            CREATE UNIQUE INDEX IF NOT EXISTS ux_attempts_id_user ON attempts(id, user_id);
-            CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
-            CREATE INDEX IF NOT EXISTS idx_attempts_user_created ON attempts(user_id, created_at);
-            CREATE INDEX IF NOT EXISTS idx_observations_user_attempt ON observations(user_id, attempt_id);
-            CREATE INDEX IF NOT EXISTS idx_interests_user_priority ON interests(user_id, priority DESC);
-            CREATE INDEX IF NOT EXISTS idx_goals_user_status ON goals(user_id, status);
-            CREATE INDEX IF NOT EXISTS idx_goals_user_review ON goals(user_id, next_review_at);
+            CREATE INDEX IF NOT EXISTS idx_sessions_user
+                ON sessions(user_id);
+
+            CREATE INDEX IF NOT EXISTS idx_attempts_user_created
+                ON attempts(user_id, created_at);
+
+            CREATE INDEX IF NOT EXISTS idx_observations_user_attempt
+                ON observations(user_id, attempt_id);
+
+            CREATE INDEX IF NOT EXISTS idx_interests_user_priority
+                ON interests(user_id, priority DESC);
+
+            CREATE INDEX IF NOT EXISTS idx_goals_user_status
+                ON goals(user_id, status);
+
+            CREATE INDEX IF NOT EXISTS idx_goals_user_review
+                ON goals(user_id, next_review_at);
             """
         )
+
