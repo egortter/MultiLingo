@@ -1,7 +1,11 @@
 import sqlite3 as sq3
+import os
+
+def get_conn():
+    return sq3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dictionary.db"))
 
 def init():
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
     conn.execute("""
         CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

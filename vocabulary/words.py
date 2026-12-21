@@ -1,5 +1,5 @@
-import sqlite3 as sq3
 import requests
+from db import get_conn
 from ai import get_frequency, get_meaning
 
 def get_related(word):
@@ -19,7 +19,7 @@ def get_related(word):
     return result
 
 def add_word(word):
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
     
     res = conn.execute("SELECT 1 FROM cards WHERE word = ?", (word, )).fetchone()
 

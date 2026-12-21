@@ -1,17 +1,16 @@
-import sqlite3 as sq3
 from datetime import datetime
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datetime import datetime
-from db import init
+from db import init, get_conn
 from ai import get_sentence
 from words import add_word
 from repetition import update_word
 
 def show_table():
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
 
     rows = conn.execute("SELECT * FROM cards").fetchall()
     rows_rel = conn.execute("SELECT * FROM relatives").fetchall()
@@ -24,7 +23,7 @@ def show_table():
         print(row)
 
 def check_myself():
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
 
     now = datetime.now().isoformat()
 
@@ -63,7 +62,7 @@ def check_myself():
     print("На сегодня все")
     
 def push_new(n=3):
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
     rows = conn.execute(
         "SELECT r.word FROM relatives r "
         "LEFT JOIN cards c ON r.word = c.word "
@@ -79,7 +78,7 @@ def push_new(n=3):
 def main():
     init()
     
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
     today = datetime.now().date().isoformat()
     
     count = conn.execute(

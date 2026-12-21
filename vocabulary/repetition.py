@@ -1,8 +1,8 @@
-import sqlite3 as sq3
+from db import get_conn
 from datetime import datetime, timedelta
 
 def update_word(word, last_res):
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
 
     row = conn.execute(
         "SELECT frequency_rank, easy_factor, repetitions, interval, next_due_at FROM cards WHERE word = ?", (word, )
@@ -44,7 +44,7 @@ def update_word(word, last_res):
     conn.close()
     
 def update_easy_factor(word, last_res, type="тут тип игры"):
-    conn = sq3.connect("dictionary.db")
+    conn = get_conn()
 
     row = conn.execute(
         "SELECT frequency_rank, easy_factor, repetitions, interval, next_due_at FROM cards WHERE word = ?", (word, )
