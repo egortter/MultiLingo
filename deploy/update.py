@@ -83,6 +83,11 @@ def test(dest):
              "Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 "
              f"MULTILINGO_AUTH_ENABLED={int(enabled)} MULTILINGO_DB_PATH=/tmp/test.sqlite3"]
     isolated(props, PYTHON, "-B", "-m", "unittest", "discover", "-q")
+    # The guest dictionary accepts only the web service UID on its Unix socket.
+    # Run unit tests separately as above, without access to the worker.
+    if (dest / "web_demo/dictionary_service.py").is_file() and (ROOT / "live-sections.patch").is_file():
+        props = [*props, "User=multilingo-web",
+                 "Environment=MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock"]
     isolated(props, PYTHON, "-I", "-B", ROOT / "host.py", "--check")
     if enabled:
         (dest / ".auth-enabled").touch(exist_ok=False)
