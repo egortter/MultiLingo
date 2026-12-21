@@ -74,7 +74,7 @@ class ReleaseTest(unittest.TestCase):
 
     def test_speaking_release_files(self):
         folder = "Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12"
-        paths = {"Audio/script_zipgs.py", f"{folder}/tokens.txt", f"{folder}/test_wavs/1221-135766-0002.wav"}
+        paths = {"Audio/stt_by_path.py", "Audio/script_zipgs.py", f"{folder}/tokens.txt", f"{folder}/test_wavs/1221-135766-0002.wav"}
         paths.update(f"{folder}/{p}-epoch-30-avg-1.int8.onnx" for p in ("encoder", "decoder", "joiner"))
         self.assertTrue(paths <= fetch_site.AUDIO)
         self.assertTrue(fetch_site.selected("Audio/script_tts.py"))

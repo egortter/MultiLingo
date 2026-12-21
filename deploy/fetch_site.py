@@ -16,7 +16,7 @@ import urllib.request
 REPO = "https://github.com/egortter/MultiLingo.git"
 MEDIA = "https://media.githubusercontent.com/media/egortter/MultiLingo"
 TYPES = set("txt md py js css html svg woff2 json jpg webp png ico gif wav mp3".split())
-AUDIO = {"Audio/script_zipgs.py", "Audio/script_tts.py"}
+AUDIO = {"Audio/stt_by_path.py", "Audio/script_zipgs.py", "Audio/script_tts.py"}
 for folder, names in (
     ("vits-ljs", "tokens.txt lexicon.txt vits-ljs.onnx"),
     ("sherpa-onnx-zipformer-gigaspeech-2023-12-12", "tokens.txt test_wavs/1221-135766-0002.wav " + " ".join(

@@ -261,7 +261,7 @@ if __name__ == "__main__":
                 raise RuntimeError("session")
             if client.post("/api/attempts", content=b"a" * 8193).status_code != 413:
                 raise RuntimeError("body limit")
-            if (HERE.parent / "Audio/script_zipgs.py").is_file():
+            if hasattr(demo.voice, "MAX_SECONDS"):
                 check_audio(client)
     else:
         uvicorn.run(site, host="127.0.0.1", port=8080, access_log=False, proxy_headers=False,
