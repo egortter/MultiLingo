@@ -16,12 +16,11 @@ import urllib.request
 REPO = "https://github.com/egortter/MultiLingo.git"
 MEDIA = "https://media.githubusercontent.com/media/egortter/MultiLingo"
 TYPES = set("txt md py js css html svg woff2 json jpg webp png ico gif wav mp3".split())
-AUDIO = {"Audio/script_stt.py", "Audio/script_tts.py"}
+AUDIO = {"Audio/script_zipgs.py", "Audio/script_tts.py"}
 for folder, names in (
     ("vits-ljs", "tokens.txt lexicon.txt vits-ljs.onnx"),
-    ("sherpa-onnx-whisper-tiny", "tiny-tokens.txt tiny-encoder.int8.onnx tiny-decoder.int8.onnx"),
-    ("sherpa-onnx-zipformer-en-2023-06-26", "tokens.txt " + " ".join(
-        f"{part}-epoch-99-avg-1.int8.onnx" for part in ("encoder", "decoder", "joiner"))),
+    ("sherpa-onnx-zipformer-gigaspeech-2023-12-12", "tokens.txt test_wavs/1221-135766-0002.wav " + " ".join(
+        f"{part}-epoch-30-avg-1.int8.onnx" for part in ("encoder", "decoder", "joiner"))),
 ):
     AUDIO.update(f"Audio/{folder}/{file}" for file in names.split())
 MB = 1024 * 1024
