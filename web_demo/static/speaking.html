@@ -6,61 +6,125 @@
   <title>Speaking · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/speaking.css">
   <script defer src="src/header.js"></script>
+  <script defer src="src/api.js"></script>
+  <script defer src="src/speaking.js"></script>
 </head>
 <body data-page="speaking">
   <header id="site-header"></header>
-  <main class="wrap narrow">
-    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
-    <section class="paper speech">
-      <div class="lesson-band lilac">
+  <main class="wrap speech">
+    <div class="speech-heading">
+      <h1 lang="en">Speaking</h1>
+      <div class="modes" role="group" aria-label="Вид тренировки">
+        <a id="interview-link" href="speaking.html">Интервью ЕГЭ</a>
+        <a id="london-link" href="speaking.html?mode=london">Диалог в Лондоне</a>
+      </div>
+    </div>
+    <p id="status" role="status">Загружаем задание…</p>
+    <div id="speaking" hidden>
+      <aside class="topic lilac" id="topics" hidden>
+        <img src="assets/mic.svg" width="146" height="128" alt="">
         <div>
-          <p class="eyebrow">Урок 1 · A day in London</p>
-          <h1 lang="en">Speaking</h1>
+          <p class="eyebrow">ЕГЭ · Задание 41</p>
+          <h2>Интервью</h2>
+          <p>Ответь на пять вопросов по-английски. На каждый дай 2–3 предложения за 40 секунд.</p>
         </div>
-        <img src="assets/mic.svg" alt="">
-      </div>
-      <p class="sheet" id="status">Загружаем задание…</p>
-      <div class="sheet" id="speaking" hidden>
-        <h2 id="situation"></h2>
-        <p id="instruction"></p>
-        <div class="dialogue">
-          <button type="button" class="clip" data-clip="line" aria-pressed="false" disabled>
-            <span class="play-icon" aria-hidden="true"></span>
-            <span><small>Прохожий</small><span id="line" lang="en"></span></span>
-          </button>
-          <button type="button" class="clip reply" data-clip="example" aria-pressed="false" disabled>
-            <span class="play-icon" aria-hidden="true"></span>
-            <span><small>Пример ответа</small><span id="example" lang="en"></span></span>
+        <div class="picker">
+          <label for="variant">Тема интервью</label>
+          <select id="variant" aria-label="Тема и номер варианта"></select>
+          <button type="button" class="quiet" id="shuffle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3m5-6C16 7 17 6 19 6h2m-3-3 3 3-3 3"/></svg>
+            Случайная тема
           </button>
         </div>
-        <div class="listen-options">
-          <button type="button" class="word-audio" data-clip="station" aria-pressed="false" disabled>
-            <img class="icon" src="assets/icons/audio-lines.svg" alt="">
-            <span lang="en">station</span> <small>вокзал</small>
-          </button>
-          <label><input id="slow" type="checkbox"> Медленнее</label>
-        </div>
+      </aside>
 
-        <div class="record">
-          <button type="button" id="record" class="primary">
-            <img class="icon" src="assets/icons/mic.svg" alt=""><span>Записать ответ</span>
+      <section class="paper">
+        <div id="london-header" class="lesson-band lilac" hidden>
+          <div>
+            <p class="eyebrow">Урок 1 · A day in London</p>
+            <h2 id="situation"></h2>
+          </div>
+          <img src="assets/mic.svg" alt="">
+        </div>
+        <div class="sheet" id="exercise">
+          <section id="interview" hidden>
+            <div class="step-row">
+              <h2 id="step" tabindex="-1"></h2>
+              <div id="steps" role="group" aria-label="Вопросы интервью"></div>
+            </div>
+            <div class="prompt">
+              <div class="prompt-bar">
+                <button type="button" class="clip" data-clip="question" aria-pressed="false" disabled>
+                  <span class="play-icon" aria-hidden="true"></span>
+                  <span id="play-label">Слушать вопрос</span>
+                </button>
+                <button type="button" id="show-text" class="quiet" aria-expanded="true" aria-controls="question">Скрыть текст</button>
+              </div>
+              <p id="question" lang="en"></p>
+              <p id="listen-hint" hidden>Прослушай вопрос и ответь вслух.</p>
+            </div>
+          </section>
+          <div id="london" hidden>
+            <p id="instruction"></p>
+            <div class="dialogue">
+              <button type="button" class="clip" data-clip="line" aria-pressed="false" disabled>
+                <span class="play-icon" aria-hidden="true"></span>
+                <span><small>Прохожий</small><span id="line" lang="en"></span></span>
+              </button>
+              <button type="button" class="clip reply" data-clip="example" aria-pressed="false" disabled>
+                <span class="play-icon" aria-hidden="true"></span>
+                <span><small>Пример ответа</small><span id="example" lang="en"></span></span>
+              </button>
+            </div>
+          </div>
+          <div class="listen-options">
+            <button type="button" class="word-audio" data-clip="station" aria-pressed="false" disabled hidden>
+              <img class="icon" src="assets/icons/audio-lines.svg" alt="">
+              <span lang="en">station</span> <small>вокзал</small>
+            </button>
+            <small id="sound" role="status"></small>
+            <label><input id="slow" type="checkbox"> Медленнее</label>
+          </div>
+
+          <div class="record">
+            <button type="button" id="record" class="primary">
+              <img class="icon" src="assets/icons/mic.svg" alt=""><span id="record-label">Записать ответ</span>
+            </button>
+            <div id="clock" hidden>
+              <div class="time"><span id="elapsed">0:00</span><small>/ 0:40</small></div>
+              <div class="meter"><div id="fill"></div></div>
+            </div>
+            <button type="button" id="demo" class="try-demo" disabled hidden>Попробовать без микрофона</button>
+          </div>
+          <div class="record-note">
+            <small id="notice" role="status"></small>
+          </div>
+          <section class="transcript" id="result" aria-live="polite" hidden>
+            <small id="caption"></small>
+            <p id="heard" lang="en"></p>
+            <audio id="preview" controls preload="metadata" aria-label="Прослушать запись"></audio>
+          </section>
+          <div class="advance" id="advance" hidden>
+            <button type="button" class="quiet" id="summary">Мои ответы</button>
+            <button type="button" id="next">
+              <span id="next-label">Пропустить</span>
+              <img class="icon" src="assets/icons/arrow-right.svg" alt="">
+            </button>
+          </div>
+        </div>
+        <section class="sheet" id="review" hidden>
+          <h2 id="total" tabindex="-1"></h2>
+          <p>Переслушай свои ответы. Ты ответил на все части вопроса и привёл подробности?</p>
+          <div id="answers"></div>
+          <small>Записи доступны до смены варианта или выхода со страницы. Баллы за интервью не выставляются.</small>
+          <button type="button" class="primary" id="another">Другое интервью
+            <img class="icon" src="assets/icons/arrow-right.svg" alt="">
           </button>
-          <button type="button" id="demo" class="try-demo" disabled>Попробовать без микрофона</button>
-        </div>
-        <div class="record-note">
-          <small id="notice" role="status">Готовим озвучку…</small>
-          <small id="support" hidden></small>
-        </div>
-        <section class="transcript" id="result" aria-live="polite" hidden>
-          <small id="caption"></small>
-          <p id="heard" lang="en"></p>
-          <audio id="preview" controls preload="metadata" aria-label="Прослушать запись"></audio>
         </section>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
-  <script src="src/api.js"></script>
-  <script src="src/speaking.js"></script>
 </body>
 </html>

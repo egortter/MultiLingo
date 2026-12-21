@@ -112,6 +112,19 @@ def speech(user_id: int = Depends(current_user)):
     return speaking.get_prompt(user_id)
 
 
+@app.get("/api/speaking/interviews")
+def interviews(user_id: int = Depends(current_user)):
+    return list(speaking.interviews().values())
+
+
+@app.get("/api/speaking/interviews/{variant_id}/audio/{number}")
+def interview_question(variant_id: int, number: int, user_id: int = Depends(current_user)):
+    variant = speaking.interviews().get(variant_id)
+    if not variant or not 1 <= number <= len(variant["questions"]):
+        raise HTTPException(404, "Вопрос не найден.")
+    return audio_response(speaking.for_voice(variant["questions"][number - 1]))
+
+
 @app.get("/api/speaking/audio/{clip}")
 def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(current_user)):
     # Только готовые реплики задания. Текст и имена файлов от клиента не принимаем.
