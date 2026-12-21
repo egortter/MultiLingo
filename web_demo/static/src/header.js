@@ -1,4 +1,4 @@
-// Общая шапка. Данные профиля вставляем только как текст.
+// Общая шапка курса.
 const sections = [
   ["index", "Мой курс", "graduation-cap"],
   ["speaking", "Speaking", "audio-lines"],
@@ -50,11 +50,6 @@ async function setupAccount() {
   }
   if (session.mode !== "signed") return;
 
-  const name = document.querySelector(".profile span");
-  name.textContent = session.login;
-  name.parentElement.setAttribute("aria-label", "Анкета · " + session.login);
-  const greeting = document.querySelector("#greeting");
-  if (greeting) greeting.textContent = "Привет, " + session.login + "!";
   document.querySelector("#signin").hidden = true;
   const logout = document.querySelector("#logout");
   logout.hidden = false;

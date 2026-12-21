@@ -42,8 +42,8 @@ async function api(path, { method = "GET", body } = {}) {
 async function getSession() {
   try {
     const session = await api("/api/auth/session");
-    if (typeof session?.login !== "string" || !session.login.trim()) throw new Error("Некорректный сеанс");
-    return { mode: "signed", login: session.login };
+    if (session?.authenticated !== true) throw new Error("Некорректный сеанс");
+    return { mode: "signed" };
   } catch (error) {
     if (error.status === 401) return { mode: "anonymous" };
     if (error.status === 404 || error.status === 405) return { mode: "guest" };

@@ -13,7 +13,7 @@ const login = "violet_42";
 const password = "  Space between words  ";
 
 async function page(t, { url = "auth.html#login", initial = 401, after = 200,
-                         profile = {}, profileStatus, post = 200, user = login } = {}) {
+                         profile = {}, profileStatus, post = 200, sessionBody = { authenticated: true } } = {}) {
   const virtualConsole = new VirtualConsole();
   const errors = [];
   virtualConsole.on("jsdomError", error => errors.push(error.message));
@@ -42,13 +42,13 @@ async function page(t, { url = "auth.html#login", initial = 401, after = 200,
       });
     }
     switch (request) {
-      case "GET /api/auth/session": return reply(session, session === 200 ? { login: user } : {});
+      case "GET /api/auth/session": return reply(session, session === 200 ? sessionBody : {});
       case "GET /api/me": return reply(profileStatus ?? session, profile);
       case "POST /api/auth/register":
       case "POST /api/auth/login":
         if (post >= 400) return reply(post, { detail: "private-server-error" });
         session = after;
-        return reply(post, { login: user });
+        return reply(post, { authenticated: true });
       case "POST /api/auth/logout":
         session = 401;
         return reply(204);
@@ -135,15 +135,25 @@ test("Без подтверждения сеанса не переходим к 
   assert.deepEqual(routes, []);
 });
 
-test("Логин выводится текстом, выход обрабатывает 204", async t => {
-  const user = "<img id=injected>";
-  const { $, routes, posts } = await page(t, { url: "index.html", initial: 200, user });
-  assert.equal($("injected"), null);
-  assert.ok($("greeting").textContent.includes(user));
+test("После входа видны приветствие без имени, анкета и кнопка выхода", async t => {
+  const { w, $, routes, posts } = await page(t, { url: "index.html", initial: 200 });
+  assert.equal($("greeting").textContent, "Привет!");
+  assert.equal(w.document.querySelector(".profile span").textContent, "Анкета");
+  assert.equal($("signin").hidden, true);
+  assert.equal($("logout").hidden, false);
   $("logout").click();
   await tick();
   assert.deepEqual(posts().map(c => c.request), ["POST /api/auth/logout"]);
   assert.match(routes[0], /^auth\.html(?:#login)?$/);
+});
+
+test("Одного логина или строкового флага недостаточно для подтверждения входа", async t => {
+  for (const sessionBody of [{ login }, { authenticated: "true" }, { authenticated: false }]) {
+    const { $, routes, calls } = await page(t, { initial: 200, sessionBody });
+    assert.equal($("retry-auth").hidden, false);
+    assert.deepEqual(routes, []);
+    assert.deepEqual(calls.map(c => c.request), ["GET /api/auth/session"]);
+  }
 });
 
 test("Истёкший сеанс при обращении к анкете ведёт ко входу", async t => {
