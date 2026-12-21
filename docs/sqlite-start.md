@@ -49,6 +49,13 @@ def init_db():
                 learning_goal TEXT NOT NULL
             )
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY NOT NULL,
+                user_id INTEGER NOT NULL REFERENCES learners(id),
+                expires_at INTEGER NOT NULL
+            )
+        """)
         db.commit()
 ```
 
@@ -70,6 +77,49 @@ async def lifespan(app):
 
 app = FastAPI(title="MultiLingo · учебный пример", lifespan=lifespan)
 ```
+
+## Как сайт узнаёт ученика
+
+**Аккаунт создаётся один раз, сеанс — при каждом входе.** Допустим, у `panda7` номер 42. Если ученик вошёл на ноутбуке и телефоне, в `learners` будет одна запись, в `sessions` две, а цель у них общая.
+
+| Где храним | Пример | Что это значит |
+| --- | --- | --- |
+| `learners` | `id=42`, `login=panda7`, `password_hash` | Постоянный номер и уникальный псевдоним. Для [хеширования паролей](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) используйте библиотеку с Argon2id. |
+| `sessions` | Хеш токена ноутбука → 42, срок действия | Первый вход |
+| `sessions` | Хеш другого токена → 42, свой срок действия | Второй вход |
+| `profile` | `learner_id=42`, `learning_goal=travel` | Цель ученика с обоих устройств |
+
+**Аяз** после регистрации или проверки пароля создаёт для каждого входа новый случайный токен, например через `secrets.token_urlsafe(32)`. Сам токен получает браузер в cookie `multilingo_session` с параметрами `HttpOnly`, `Secure`, `SameSite=Strict` и `Path=/` по HTTPS. Гостевую cookie для этого не используем. В базу передаём только хеш токена. Пароли и токены не записываем в журналы. [Правила работы с сеансами](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+**Тимофей** сохраняет связь с учеником через `save_session(token_hash, user_id, expires_at)`. В таблице `sessions` `user_id` соответствует `learners.id`. Срок действия и текущее время передаём в секундах Unix. Уникален хеш токена, один ученик может войти несколько раз.
+
+### Что происходит при GET /api/me
+
+1. Браузер автоматически прикладывает cookie. Снова вводить логин и пароль не нужно.
+2. FastAPI вызывает [`current_user`](../web_demo/app.py#L18-L26) через [`Depends(current_user)`](../web_demo/app.py#L72-L79). Аяз читает токен из cookie, вычисляет его хеш и вызывает `session_user(token_hash, now)`.
+3. Функция Тимофея ищет действующий сеанс. Параметры запроса ниже — хеш токена и текущее время. Если cookie отсутствует или запрос не нашёл строку, `current_user` возвращает ошибку `401`, без создания гостя.
+
+```sql
+SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?;
+```
+
+4. Для действующего сеанса FastAPI передаёт обработчику `user_id=42`. Функция `get_profile(42)` читает анкету с `learner_id=42`. При сохранении анкеты действует то же правило. У карточек и попыток нужно [проверять владельца](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html) и при чтении, и при записи.
+
+Отдельный запрос `GET /api/auth/session` нужен интерфейсу для показа логина. Сервер обязан проверять каждый защищённый запрос, даже если этот запрос интерфейса пропущен.
+
+**Выход.** Аяз вызывает `delete_session(token_hash)` для текущего входа и удаляет cookie из браузера. Проверьте, что старая cookie телефона теперь даёт `401`, а ноутбук всё ещё видит цель `travel`. Для ученика с другим номером изменение этой цели недоступно.
+
+### Как фильтровать данные
+
+В обработчике уже используется `user_id: int = Depends(current_user)`. FastAPI вызывает функцию, и дальше работаем с числом `user_id`. В `get_profile(user_id)` при открытом соединении `db` можно написать так.
+
+```python
+row = db.execute(
+    "SELECT learning_goal FROM profile WHERE learner_id = ?", (user_id,)
+).fetchone()
+```
+
+В `profile` колонка называется `learner_id`, а в `sessions` — `user_id`. Обе ссылаются на `learners.id`. Для новой записи подставляйте владельца из сеанса. Для изменения существующей строки добавляйте условие владельца в сам запрос. Например, если таблица попыток содержит `id` и `learner_id`, запрос одной попытки должен включать `WHERE id = ? AND learner_id = ?` с параметрами `(attempt_id, user_id)`. Общий справочник слов можно читать всем. Отметку «я выучил слово» храним отдельно для каждого ученика.
 
 ## Что делать дальше
 
