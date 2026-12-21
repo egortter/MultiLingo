@@ -1,0 +1,503 @@
+from __future__ import annotations
+
+import os
+import secrets
+import sqlite3
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+import jwt
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from .db import DB_PATH, get_connection, init_db, row_to_dict
+from .schemas import (
+    AttemptCreate,
+    GoalPatch,
+    InterestsReplace,
+    LoginRequest,
+    ProfilePatch,
+    UserRegister,
+)
+from .security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    hash_token,
+    verify_password,
+)
+
+load_dotenv()
+ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("ACCESS_TOKEN_EXPIRE_DAYS", "7"))
+if ACCESS_TOKEN_EXPIRE_DAYS < 1 or ACCESS_TOKEN_EXPIRE_DAYS > 90:
+    raise RuntimeError("ACCESS_TOKEN_EXPIRE_DAYS must be between 1 and 90")
+
+MASTERY_ALPHA = 0.4
+REVIEW_INTERVALS_DAYS = (1, 3, 7, 14, 30)
+PRIORITY_BY_STATUS = {"needs_review": 1, "learning": 2, "mastered": 3}
+
+origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="English Learning API",
+    description="Public API with account authentication and per-user learning data.",
+    version="3.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _public_user(row: sqlite3.Row | dict) -> dict:
+    data = dict(row)
+    data.pop("password_hash", None)
+    data.pop("_session_id", None)
+    return data
+
+
+def _create_session(user_id: int) -> str:
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
+    # Insert a unique temporary value to obtain the database session ID first.
+    temporary_hash = "pending-" + secrets.token_hex(24)
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, ?)",
+            (user_id, temporary_hash, expires_at.isoformat()),
+        )
+        session_id = cursor.lastrowid
+        token = create_access_token(user_id, session_id, expires_at)
+        connection.execute(
+            "UPDATE sessions SET token_hash = ? WHERE id = ?",
+            (hash_token(token), session_id),
+        )
+    return token
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict:
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise unauthorized
+
+    token = credentials.credentials
+    try:
+        claims = decode_access_token(token)
+        user_id = int(claims["sub"])
+        session_id = int(claims["sid"])
+    except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
+        raise unauthorized
+
+    with get_connection() as connection:
+        row = connection.execute(
+            """SELECT users.*, sessions.id AS session_id, sessions.expires_at AS session_expires_at
+               FROM sessions
+               JOIN users ON users.id = sessions.user_id
+               WHERE sessions.id = ? AND sessions.user_id = ?
+                 AND sessions.token_hash = ? AND sessions.revoked_at IS NULL""",
+            (session_id, user_id, hash_token(token)),
+        ).fetchone()
+
+    if row is None:
+        raise unauthorized
+    try:
+        session_expiry = datetime.fromisoformat(row["session_expires_at"].replace("Z", "+00:00"))
+        if session_expiry <= datetime.now(timezone.utc):
+            raise unauthorized
+    except (ValueError, AttributeError):
+        raise unauthorized
+
+    user = dict(row)
+    user["_session_id"] = user.pop("session_id")
+    user.pop("session_expires_at", None)
+    return user
+
+
+def _profile_update(user_id: int, payload: ProfilePatch) -> dict:
+    updates = {
+        key: value
+        for key, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None
+    }
+    if not updates:
+        raise HTTPException(status_code=400, detail="No profile fields were provided")
+    updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    with get_connection() as connection:
+        connection.execute(
+            f"UPDATE users SET {assignments} WHERE id = ?",
+            (*updates.values(), user_id),
+        )
+        row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return _public_user(row)
+
+
+@app.get("/api/v1/health")
+def health():
+    return {"status": "ok", "database": "connected"}
+
+
+# Authentication -----------------------------------------------------------
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: UserRegister):
+    fields = payload.model_dump()
+    password = fields.pop("password")
+    fields["password_hash"] = hash_password(password)
+    columns = ", ".join(fields.keys())
+    placeholders = ", ".join("?" for _ in fields)
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                f"INSERT INTO users ({columns}) VALUES ({placeholders})",
+                tuple(fields.values()),
+            )
+            user_id = cursor.lastrowid
+            row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(status_code=409, detail="An account with this email already exists") from exc
+
+    token = _create_session(user_id)
+    return {"access_token": token, "token_type": "bearer", "user": _public_user(row)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
+            (payload.email,),
+        ).fetchone()
+    if row is None or not verify_password(payload.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    token = _create_session(row["id"])
+    return {"access_token": token, "token_type": "bearer", "user": _public_user(row)}
+
+
+@app.post("/api/v1/auth/logout")
+def logout(user: dict = Depends(get_current_user)):
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+            (datetime.now(timezone.utc).isoformat(), user["_session_id"], user["id"]),
+        )
+    return {"status": "logged_out"}
+
+
+@app.get("/api/v1/auth/me")
+def auth_me(user: dict = Depends(get_current_user)):
+    return _public_user(user)
+
+
+# Profile fields now live directly in users --------------------------------
+
+@app.get("/api/v1/profile")
+def get_profile(user: dict = Depends(get_current_user)):
+    return _public_user(user)
+
+
+@app.post("/api/v1/profile")
+def create_or_update_profile(payload: ProfilePatch, user: dict = Depends(get_current_user)):
+    # Kept for compatibility with a frontend that still sends POST /profile.
+    return _profile_update(user["id"], payload)
+
+
+@app.patch("/api/v1/profile")
+def update_profile(payload: ProfilePatch, user: dict = Depends(get_current_user)):
+    return _profile_update(user["id"], payload)
+
+
+# Interests -----------------------------------------------------------------
+
+@app.get("/api/v1/profile/interests")
+def get_interests(user: dict = Depends(get_current_user)):
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT id, name, priority, created_at FROM interests "
+            "WHERE user_id = ? ORDER BY priority DESC, name COLLATE NOCASE",
+            (user["id"],),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.put("/api/v1/profile/interests")
+def replace_interests(payload: InterestsReplace, user: dict = Depends(get_current_user)):
+    normalized: dict[str, tuple[str, int]] = {}
+    for item in payload.items:
+        name = item.name.strip()
+        if name:
+            normalized[name.casefold()] = (name, item.priority)
+    with get_connection() as connection:
+        connection.execute("DELETE FROM interests WHERE user_id = ?", (user["id"],))
+        for name, priority in normalized.values():
+            connection.execute(
+                "INSERT INTO interests (user_id, name, priority) VALUES (?, ?, ?)",
+                (user["id"], name, priority),
+            )
+        rows = connection.execute(
+            "SELECT id, name, priority, created_at FROM interests "
+            "WHERE user_id = ? ORDER BY priority DESC, name COLLATE NOCASE",
+            (user["id"],),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+# Learning progress --------------------------------------------------------
+
+def _next_review_iso(now: datetime, mastery: float, is_correct: bool) -> str:
+    if not is_correct:
+        days = REVIEW_INTERVALS_DAYS[0]
+    elif mastery >= 80:
+        days = REVIEW_INTERVALS_DAYS[-1]
+    elif mastery >= 60:
+        days = REVIEW_INTERVALS_DAYS[-2]
+    elif mastery >= 40:
+        days = REVIEW_INTERVALS_DAYS[-3]
+    else:
+        days = REVIEW_INTERVALS_DAYS[1]
+    return (now + timedelta(days=days)).isoformat()
+
+
+def _new_mastery(previous: float | None, is_correct: bool) -> float:
+    target = 100.0 if is_correct else 0.0
+    if previous is None:
+        return target
+    return round(previous * (1 - MASTERY_ALPHA) + target * MASTERY_ALPHA, 2)
+
+
+def _status_for(mastery: float, attempts_count: int, is_correct: bool) -> str:
+    if attempts_count >= 3 and mastery >= 80:
+        return "mastered"
+    if not is_correct:
+        return "needs_review"
+    return "learning"
+
+
+def _without_user_id(row: sqlite3.Row | dict) -> dict:
+    data = dict(row)
+    data.pop("user_id", None)
+    return data
+
+
+@app.post("/api/v1/attempts", status_code=201)
+def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user)):
+    now = datetime.now(timezone.utc)
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """INSERT INTO attempts
+               (user_id, activity_type, score, max_score, duration_seconds)
+               VALUES (?, ?, ?, ?, ?)""",
+            (user["id"], payload.activity_type, payload.score, payload.max_score, payload.duration_seconds),
+        )
+        attempt_id = cursor.lastrowid
+
+        for observation in payload.observations:
+            key = observation.key.strip()
+            display = observation.display.strip()
+            connection.execute(
+                """INSERT INTO observations
+                   (user_id, attempt_id, item_type, item_key, display, is_correct)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (user["id"], attempt_id, observation.item_type, key, display, int(observation.is_correct)),
+            )
+
+            existing = connection.execute(
+                "SELECT * FROM goals WHERE user_id = ? AND item_type = ? AND item_key = ?",
+                (user["id"], observation.item_type, key),
+            ).fetchone()
+
+            if existing is None:
+                attempts_count = 1
+                correct_count = int(observation.is_correct)
+                wrong_count = int(not observation.is_correct)
+                mastery = _new_mastery(None, observation.is_correct)
+            else:
+                attempts_count = existing["attempts_count"] + 1
+                correct_count = existing["correct_count"] + int(observation.is_correct)
+                wrong_count = existing["wrong_count"] + int(not observation.is_correct)
+                mastery = _new_mastery(existing["mastery_score"], observation.is_correct)
+
+            status_value = _status_for(mastery, attempts_count, observation.is_correct)
+            priority = PRIORITY_BY_STATUS[status_value]
+            next_review = _next_review_iso(now, mastery, observation.is_correct)
+
+            if existing is None:
+                connection.execute(
+                    """INSERT INTO goals
+                       (user_id, item_type, item_key, display, mastery_score, attempts_count,
+                        correct_count, wrong_count, priority, status, next_review_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (user["id"], observation.item_type, key, display, mastery, attempts_count,
+                     correct_count, wrong_count, priority, status_value, next_review),
+                )
+            else:
+                connection.execute(
+                    """UPDATE goals
+                       SET display = ?, mastery_score = ?, attempts_count = ?,
+                           correct_count = ?, wrong_count = ?, priority = ?,
+                           status = ?, next_review_at = ?,
+                           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                       WHERE id = ? AND user_id = ?""",
+                    (display, mastery, attempts_count, correct_count, wrong_count,
+                     priority, status_value, next_review, existing["id"], user["id"]),
+                )
+
+        attempt = connection.execute(
+            "SELECT * FROM attempts WHERE id = ? AND user_id = ?", (attempt_id, user["id"])
+        ).fetchone()
+        observations = connection.execute(
+            "SELECT * FROM observations WHERE attempt_id = ? AND user_id = ? ORDER BY id",
+            (attempt_id, user["id"]),
+        ).fetchall()
+
+    result = _without_user_id(attempt)
+    result["observations"] = [_without_user_id(row) for row in observations]
+    return result
+
+
+@app.get("/api/v1/attempts")
+def list_attempts(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    user: dict = Depends(get_current_user),
+):
+    with get_connection() as connection:
+        rows = connection.execute(
+            """SELECT * FROM attempts WHERE user_id = ?
+               ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?""",
+            (user["id"], limit, offset),
+        ).fetchall()
+    return [_without_user_id(row) for row in rows]
+
+
+@app.get("/api/v1/attempts/{attempt_id}")
+def get_attempt(attempt_id: int, user: dict = Depends(get_current_user)):
+    with get_connection() as connection:
+        attempt = connection.execute(
+            "SELECT * FROM attempts WHERE id = ? AND user_id = ?", (attempt_id, user["id"])
+        ).fetchone()
+        if attempt is None:
+            raise HTTPException(status_code=404, detail="Attempt not found")
+        observations = connection.execute(
+            "SELECT * FROM observations WHERE attempt_id = ? AND user_id = ? ORDER BY id",
+            (attempt_id, user["id"]),
+        ).fetchall()
+    result = _without_user_id(attempt)
+    result["observations"] = [_without_user_id(row) for row in observations]
+    return result
+
+
+@app.get("/api/v1/goals")
+def list_goals(
+    status_filter: Literal["learning", "needs_review", "mastered"] | None = Query(default=None, alias="status"),
+    item_type: Literal["word", "topic", "grammar", "phrase"] | None = None,
+    due_only: bool = False,
+    limit: int = Query(default=100, ge=1, le=500),
+    user: dict = Depends(get_current_user),
+):
+    conditions = ["user_id = ?"]
+    params: list = [user["id"]]
+    if status_filter:
+        conditions.append("status = ?")
+        params.append(status_filter)
+    if item_type:
+        conditions.append("item_type = ?")
+        params.append(item_type)
+    if due_only:
+        conditions.append("(next_review_at IS NULL OR next_review_at <= ?)")
+        params.append(datetime.now(timezone.utc).isoformat())
+    where = "WHERE " + " AND ".join(conditions)
+    params.append(limit)
+    with get_connection() as connection:
+        rows = connection.execute(
+            f"SELECT * FROM goals {where} ORDER BY priority ASC, next_review_at ASC LIMIT ?",
+            tuple(params),
+        ).fetchall()
+    return [_without_user_id(row) for row in rows]
+
+
+@app.patch("/api/v1/goals/{goal_id}")
+def update_goal(goal_id: int, payload: GoalPatch, user: dict = Depends(get_current_user)):
+    updates = {
+        key: value
+        for key, value in payload.model_dump(exclude_unset=True).items()
+        if value is not None
+    }
+    if not updates:
+        raise HTTPException(status_code=400, detail="No goal fields were provided")
+    if "next_review_at" in updates and isinstance(updates["next_review_at"], datetime):
+        updates["next_review_at"] = updates["next_review_at"].isoformat()
+    updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+    assignments = ", ".join(f"{key} = ?" for key in updates)
+    with get_connection() as connection:
+        cursor = connection.execute(
+            f"UPDATE goals SET {assignments} WHERE id = ? AND user_id = ?",
+            (*updates.values(), goal_id, user["id"]),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Goal not found")
+        row = connection.execute(
+            "SELECT * FROM goals WHERE id = ? AND user_id = ?", (goal_id, user["id"])
+        ).fetchone()
+    return _without_user_id(row)
+
+
+@app.get("/api/v1/dashboard")
+def dashboard(user: dict = Depends(get_current_user)):
+    with get_connection() as connection:
+        total_attempts = connection.execute(
+            "SELECT COUNT(*) AS count FROM attempts WHERE user_id = ?", (user["id"],)
+        ).fetchone()["count"]
+        average_score = connection.execute(
+            """SELECT AVG(score * 100.0 / max_score) AS average
+               FROM attempts
+               WHERE user_id = ? AND score IS NOT NULL AND max_score IS NOT NULL AND max_score > 0""",
+            (user["id"],),
+        ).fetchone()["average"]
+        goal_counts = connection.execute(
+            "SELECT status, COUNT(*) AS count FROM goals WHERE user_id = ? GROUP BY status",
+            (user["id"],),
+        ).fetchall()
+        due_items = connection.execute(
+            """SELECT COUNT(*) AS count FROM goals
+               WHERE user_id = ? AND (next_review_at IS NULL OR next_review_at <= ?)""",
+            (user["id"], datetime.now(timezone.utc).isoformat()),
+        ).fetchone()["count"]
+    return {
+        "profile": _public_user(user),
+        "total_attempts": total_attempts,
+        "average_score_percent": round(average_score, 2) if average_score is not None else None,
+        "goals": {row["status"]: row["count"] for row in goal_counts},
+        "due_items": due_items,
+    }
