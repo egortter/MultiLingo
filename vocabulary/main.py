@@ -3,6 +3,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from app.db import get_connection, init_db
 from datetime import datetime
 from db import init, get_conn
 from ai import get_sentence
@@ -15,12 +16,34 @@ def show_table(user_id):
     rows = conn.execute("SELECT * FROM cards WHERE user_id = ?", (user_id, )).fetchall()
     rows_rel = conn.execute("SELECT * FROM relatives WHERE user_id = ?", (user_id, )).fetchall()
     conn.close()
-
-    for row in rows:
-        print(row)
-
-    for row in rows_rel:
-        print(row)
+        
+    return {
+        "cards": [
+            {
+                "id": row[0],
+                "user_id": row[1],
+                "word": row[2],
+                "meaning": row[3],
+                "translation": row[4],
+                "frequency_rank": row[5],
+                "easy_factor": row[6],
+                "repetitions": row[7],
+                "interval": row[8],
+                "reviewed_at": row[9],
+                "next_due_at": row[10],
+            }
+            for row in rows
+        ],
+        "relatives": [
+            {
+                "id": row[0],
+                "user_id": row[1],
+                "word": row[2],
+                "frequency_rank": row[3],
+            }
+            for row in rows_rel
+        ]
+    }
 
 def check_myself(user_id):
     conn = get_conn()
@@ -32,10 +55,6 @@ def check_myself(user_id):
     ).fetchall()
 
     conn.close()
-
-    if len(arr) == 0:
-        print("Сегодня нету карточек")
-        return
 
     for cur in arr:
         raw = get_sentence(cur[0])
@@ -79,6 +98,7 @@ def main():
     user_id = 1
 
     init(user_id)
+    init_db()
     
     conn = get_conn()
     today = datetime.now().date().isoformat()
@@ -108,7 +128,7 @@ def main():
         elif x == 3:
             return
         else:
-            show_table(user_id)
+            print(show_table(user_id))
 
 if __name__ == "__main__":
     main()

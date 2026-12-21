@@ -26,7 +26,7 @@ def init(user_id):
         CREATE TABLE IF NOT EXISTS relatives (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL, 
-            word TEXT UNIQUE NOT NULL,
+            word TEXT NOT NULL,
             frequency_rank INEGER NOT NULL
         )
     """)
@@ -37,7 +37,7 @@ def init(user_id):
         have = conn.execute("SELECT 1 FROM relatives WHERE word = ? AND user_id = ?", (word, user_id)).fetchone()
         
         if have:
-            break
+            continue
         
         freq = 100
         conn.execute("INSERT OR IGNORE INTO relatives (user_id, word, frequency_rank) VALUES (?, ?, ?)", (user_id, word, freq))

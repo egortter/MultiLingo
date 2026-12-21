@@ -74,6 +74,6 @@ def get_topic(user_id):
         ).fetchall()
         table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
     
-    table_goals = table_interests = "пока пусто"
+    # table_goals = table_interests = "пока пусто"
     
     return topic(table_words, table_goals, table_interests)
