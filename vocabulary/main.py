@@ -7,7 +7,7 @@ from datetime import datetime
 from db import init, get_conn
 from ai import get_sentence
 from words import add_word
-from repetition import update_word
+from repetition import update_word, get_topic
 
 def show_table(user_id):
     conn = get_conn()
@@ -94,10 +94,12 @@ def main():
         push_new(user_id)
 
     while True:
-        print("Проверка себя: 1; Добавить слово: 2; Мне надоело: 3")
+        print("Получить тему основываясь на данных пользователя: 0; Проверка себя: 1; Добавить слово: 2; Мне надоело: 3")
         x = int(input())
     
-        if x == 1:
+        if x == 0:
+            print(get_topic(user_id))
+        elif x == 1:
             check_myself(user_id)
         elif x == 2:
             new_word = input()

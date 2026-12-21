@@ -1,5 +1,11 @@
 from db import get_conn
 from datetime import datetime, timedelta
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from app.db import get_connection
+
+
+from ai import topic
 
 def update_word(word, last_res, user_id):
     conn = get_conn()
@@ -45,3 +51,26 @@ def update_word(word, last_res, user_id):
     
 def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
     update_word(word, last_res, user_id)
+    
+def get_topic(user_id):
+    conn = get_conn()
+    
+    rows = conn.execute("SELECT word, frequency_rank, easy_factor, next_due_at, reviewed_at FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    
+    conn.close()
+    
+    table_words = "\n".join(str(row) for row in rows)
+    
+    conn = get_connection()
+    
+    rows = conn.execute("SELECT name, priority FROM interests WHERE user_id = ?", (user_id, )).fetchall()
+    
+    table_interests = "\n".join(str(row) for row in rows)
+    
+    rows = conn.execute("SELECT display, next_review_at, status FROM goals WHERE user_id = ?", (user_id, )).fetchall()
+    
+    table_goals = "\n".join(str(row) for row in rows)
+    
+    conn.close()
+    
+    return topic(table_words, table_goals, table_interests)
