@@ -71,9 +71,3 @@ headers: {
   "Content-Type": "application/json"
 }
 ```
-
-## Existing database warning
-
-Back up the current database before deploying this version. The startup migration can move a previous single-profile database to the only existing account. If old learning data has no `user_id` and multiple accounts already exist, startup deliberately stops rather than guessing who owns that data. For a completely new deployment, point `ENGLISH_APP_DB_PATH` to a new empty database file.
-
-SQLite is suitable as a simple first server database on a single backend instance with a persistent disk. For multiple backend instances or heavier concurrent writes, plan a migration to PostgreSQL.
