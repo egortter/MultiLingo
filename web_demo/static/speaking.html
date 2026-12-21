@@ -28,7 +28,7 @@
         <div>
           <p class="eyebrow">ЕГЭ · Задание 41</p>
           <h2>Интервью</h2>
-          <p>Ответь на пять вопросов по-английски. На каждый дай 2–3 предложения за 40 секунд.</p>
+          <p>Ответь на пять вопросов по-английски, по 2–3 предложения на каждый. На ЕГЭ дают 40 секунд на ответ. Здесь можно говорить дольше.</p>
         </div>
         <div class="picker">
           <label for="variant">Тема интервью</label>
@@ -93,12 +93,13 @@
               <img class="icon" src="assets/icons/mic.svg" alt=""><span id="record-label">Записать ответ</span>
             </button>
             <div id="clock" hidden>
-              <div class="time"><span id="elapsed">0:00</span><small>/ 0:40</small></div>
+              <div class="time"><span id="elapsed">0:00</span><small>· ЕГЭ 0:40</small></div>
               <div class="meter"><div id="fill"></div></div>
             </div>
             <button type="button" id="demo" class="try-demo" disabled hidden>Попробовать без микрофона</button>
           </div>
           <div class="record-note">
+            <small id="timing" role="status"></small>
             <small id="notice" role="status"></small>
           </div>
           <section class="transcript" id="result" aria-live="polite" hidden>

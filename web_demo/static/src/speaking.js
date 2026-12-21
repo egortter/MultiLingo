@@ -2,6 +2,7 @@ const byId = id => document.getElementById(id);
 const london = new URLSearchParams(location.search).get("mode") === "london";
 const clips = [...document.querySelectorAll("[data-clip]")].filter(button =>
   london ? button.dataset.clip !== "question" : button.dataset.clip === "question");
+const examSeconds = 40;
 const record = byId("record");
 const preview = byId("preview");
 const variant = byId("variant");
@@ -16,6 +17,7 @@ let answers = [];
 let current = null;
 let loading;
 let recorder = null;
+let stoppedAt = null;
 let pendingMic = null;
 let timer;
 let busy = false;
@@ -116,10 +118,16 @@ function duration(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+function timingNote(seconds) {
+  return seconds > examSeconds
+    ? "Не уложился в " + examSeconds + " секунд (+" + duration(seconds - examSeconds) + ")"
+    : "";
+}
+
 function updateClock(seconds) {
   byId("elapsed").textContent = duration(seconds);
-  byId("fill").style.width = Math.min(100, seconds / 40 * 100) + "%";
-  byId("clock").classList.toggle("overtime", seconds > 40);
+  byId("fill").style.width = Math.min(100, seconds / examSeconds * 100) + "%";
+  byId("clock").classList.toggle("overtime", seconds > examSeconds);
 }
 
 function renderAnswer() {
@@ -137,6 +145,7 @@ function renderAnswer() {
   }
   updateClock(answer?.seconds || 0);
   if (!london) {
+    byId("timing").textContent = timingNote(answer?.seconds || 0);
     const last = index === task.questions.length - 1;
     byId("next-label").textContent = last ? "К итогам" : answer ? "Дальше" : "Пропустить";
     byId("summary").textContent = "Мои ответы · " + answers.filter(Boolean).length + " из " + task.questions.length;
@@ -243,23 +252,26 @@ async function startRecording() {
         return;
       }
       const type = chunks[0].type || device.mimeType || "audio/webm";
-      transcribe(new Blob(chunks, { type }), elapsed());
+      // Задержка выдачи файла после нажатия «Остановить» не входит во время ответа.
+      const seconds = Math.ceil(((stoppedAt ?? performance.now()) - started) / 1000);
+      transcribe(new Blob(chunks, { type }), seconds);
     };
     device.start();
+    const started = performance.now();
+    stoppedAt = null;
     recorder = device;
+    byId("timing").textContent = "";
     byId("result").hidden = true;
     record.classList.add("recording");
     message("Говори по-английски. Когда закончишь, нажми «Остановить».");
-    const started = performance.now();
-    const elapsed = () => Math.floor((performance.now() - started) / 1000);
     let overTime = false;
     function tick() {
-      const seconds = elapsed();
+      const seconds = Math.floor((performance.now() - started) / 1000);
       byId("record-label").textContent = london ? "Остановить · " + duration(seconds) : "Остановить";
       updateClock(seconds);
-      if (!london && seconds >= 40 && !overTime) {
+      if (!london && seconds >= examSeconds && !overTime) {
         overTime = true;
-        message("40 секунд прошли. Запись продолжается.");
+        message(examSeconds + " секунд прошли. Запись продолжается.");
       }
     }
     tick();
@@ -277,6 +289,7 @@ async function startRecording() {
 record.onclick = () => {
   if (!recorder) return startRecording();
   if (recorder.state !== "recording") return;
+  stoppedAt = performance.now();
   clearInterval(timer);
   controls(true);
   recorder.stop();
@@ -305,7 +318,10 @@ function review() {
     const answer = answers[i];
     const button = document.createElement("button");
     const label = document.createElement("small");
-    label.textContent = "Вопрос " + (i + 1) + " · " + (answer ? duration(answer.seconds) + " · Открыть запись" : "Ответить");
+    const details = answer
+      ? [duration(answer.seconds), timingNote(answer.seconds), "Открыть запись"].filter(Boolean)
+      : ["Ответить"];
+    label.textContent = ["Вопрос " + (i + 1), ...details].join(" · ");
     const prompt = document.createElement("strong");
     prompt.lang = "en";
     prompt.textContent = question;
