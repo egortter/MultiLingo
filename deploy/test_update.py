@@ -88,6 +88,47 @@ class ReleaseTest(unittest.TestCase):
             self.assertFalse(fetch_site.selected(path))
 
 
+class ListeningFilesTest(unittest.TestCase):
+    def setUp(self):
+        self.site = {name: b"app" for name in fetch_site.AUDIO}
+        self.site.update({"web_demo/app.py": b"app", "web_demo/static/index.html": b"app",
+                          "web_demo/parts/listening_bank.py": b"app"})
+        self.bank = {}
+        for folder in ("task_1", "task_2", "tasks_3_9"):
+            self.bank[f"eng_1_9/{folder}/head_{folder}.txt"] = b"txt"
+            for suffix in (".mp3", ".txt", "_ans.txt"):
+                self.bank[f"eng_1_9/{folder}/92345{suffix}"] = b"mp3" if suffix == ".mp3" else b"txt"
+
+    def files(self, size=2048):
+        sizes = f"app 10\ntxt 100\nmp3 {size}\n".encode()
+        with patch.object(fetch_site, "tree_files", side_effect=[self.site.copy(), self.bank]), \
+                patch.object(fetch_site, "git", side_effect=[b"", b"", sizes]):
+            return fetch_site.files(Path("repo"), "a" * 40)
+
+    def test_only_complete_bank_for_listening_release(self):
+        self.assertTrue(all(fetch_site.selected(name) for name in self.bank))
+        self.assertEqual(self.files(), self.site | self.bank)
+        del self.site["web_demo/parts/listening_bank.py"]
+        self.assertEqual(self.files(), self.site)
+
+    def test_forbidden_paths(self):
+        for name in ("eng_1_9/task_2/head_task_1.txt", "eng_1_9/task_3/123.mp3",
+                     "eng_1_9/task_1/../123.txt", "eng_1_9/task_2/test_ans.txt",
+                     "eng_1_9/task_2/1_ans.mp3", "eng_1_9/tasks_3_9/12.mp3.py",
+                     "web_demo/static/123_ans.txt", "web_demo/static/eng_1_9/task_1/123.txt"):
+            self.assertFalse(fetch_site.selected(name), name)
+
+    def test_missing_or_oversized_file(self):
+        for size in (0, 32 * fetch_site.MB + 1):
+            with self.assertRaisesRegex(RuntimeError, "listening file size"):
+                self.files(size)
+        for missing in list(self.bank):
+            oid = self.bank.pop(missing)
+            with self.subTest(path=missing), self.assertRaisesRegex(RuntimeError, "listening"):
+                self.files()
+            self.bank[missing] = oid
+
+
 class AccountDeploymentTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
