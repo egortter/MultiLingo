@@ -198,19 +198,44 @@ def check_accounts(client):
     expect("/api/vocabulary", {401})
     expect("/auth.html", {200})
     expect("/src/auth.js", {200})
-    account = {"login": "test" + os.urandom(4).hex(), "password": token_urlsafe(24)}
-    for action, codes in (("register", {200, 201}), ("login", {200})):
+
+    def sign_in(action, account):
+        codes = {200, 201} if action == "register" else {200}
         result = expect("/api/auth/" + action, codes, "POST", json=account)
         cookie = result.headers.get("set-cookie", "").lower()
         flags = {item.strip() for item in cookie.split(";")[1:]}
         if not {"secure", "httponly", "samesite=strict", "path=/"} <= flags:
             raise RuntimeError("Session cookie flags")
-        if expect("/api/auth/session", {200}).json().get("login") != account["login"]:
-            raise RuntimeError("Wrong account")
-        if action == "register":
-            old = client.get("/api/me").request.headers["cookie"]
-            expect("/api/auth/logout", {204}, "POST")
-            expect("/api/auth/session", {401}, headers={"Cookie": old})
+        for response in (result, expect("/api/auth/session", {200})):
+            body = response.json()
+            if body.get("authenticated") is not True or set(body) != {"authenticated"}:
+                raise RuntimeError("Unexpected authentication response")
+
+    def sign_out():
+        old = expect("/api/me", {200}).request.headers["cookie"]
+        expect("/api/auth/logout", {204}, "POST")
+        expect("/api/auth/session", {401}, headers={"Cookie": old})
+        expect("/api/me", {401}, headers={"Cookie": old})
+
+    # Verify identity with private profile data, without returning the login.
+    students = []
+    for goal in ("study", "travel"):
+        account = {"login": "test" + os.urandom(4).hex(), "password": token_urlsafe(24)}
+        sign_in("register", account)
+        if expect("/api/me", {200}).json() != {}:
+            raise RuntimeError("New account already has a profile")
+        profile = {"goal": goal, "hobbies": "test-" + os.urandom(8).hex()}
+        expect("/api/me", {200}, "PUT", json=profile)
+        students.append((account, profile))
+        sign_out()
+
+    for index, (account, profile) in enumerate(students):
+        sign_in("login", account)
+        saved = expect("/api/me", {200}).json()
+        if any(saved.get(key) != value for key, value in profile.items()):
+            raise RuntimeError("Wrong profile after login")
+        if index + 1 < len(students):
+            sign_out()
 
 
 if __name__ == "__main__":
