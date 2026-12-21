@@ -1,18 +1,25 @@
 """Связь учебного сайта с локальными моделями из соседней папки Audio."""
 from functools import lru_cache
+from itertools import chain
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from threading import Lock
 from typing import BinaryIO
+import wave
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "Audio"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
+# В stt_by_path.py соседний модуль импортируется как script_zipgs.
+if str(AUDIO) not in sys.path:
+    sys.path.append(str(AUDIO))
 
 # Модели создаются при первом обращении. Остальные страницы работают и без них.
 _lock = Lock()
+# В локальном демо ограничений нет. Сервер может задать предел до первого запроса.
+MAX_SECONDS: int | None = None
 
 
 def _check_models(*paths):
@@ -36,6 +43,40 @@ def synthesize(text: str) -> bytes:
             raise RuntimeError("Не удалось запустить озвучку") from exc
 
 
+def _check_speech_files():
+    model = "sherpa-onnx-zipformer-gigaspeech-2023-12-12"
+    _check_models(
+        f"{model}/tokens.txt",
+        *(f"{model}/{part}-epoch-30-avg-1.int8.onnx" for part in ("encoder", "decoder", "joiner")),
+    )
+
+
+def _write_wav(recording: BinaryIO, fmt: str, output: BinaryIO):
+    """Проверяем формат и длительность до передачи локального WAV модели."""
+    import av
+
+    rate = 16000
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
+    try:
+        with av.open(recording, format=fmt) as source, wave.open(output, "wb") as target:
+            target.setparams((1, 2, rate, 0, "NONE", "NONE"))
+            if not source.streams.audio:
+                raise ValueError("Нет звуковой дорожки")
+            samples = 0
+            # Последний вызов с None забирает остаток после смены частоты.
+            for frame in chain(source.decode(audio=0), [None]):
+                for pcm in resampler.resample(frame):
+                    samples += pcm.samples
+                    if MAX_SECONDS is not None and samples > rate * MAX_SECONDS:
+                        raise ValueError("Слишком длинная запись")
+                    data = memoryview(pcm.planes[0])[:pcm.samples * 2]
+                    target.writeframesraw(data)
+            if not target.tell():
+                raise ValueError("Нет звука")
+    except av.error.FFmpegError as exc:
+        raise ValueError("Повреждённая запись") from exc
+
+
 def transcribe(recording: BinaryIO) -> str:
     # Не передаём декодеру имена файлов или адреса из запроса.
     content = recording.read(12)
@@ -52,23 +93,20 @@ def transcribe(recording: BinaryIO) -> str:
         raise ValueError("Неизвестный формат записи")
 
     with _lock:
-        _check_models(
-            "sherpa-onnx-whisper-tiny/tiny-encoder.int8.onnx",
-            "sherpa-onnx-whisper-tiny/tiny-decoder.int8.onnx",
-            "sherpa-onnx-zipformer-en-2023-06-26/encoder-epoch-99-avg-1.int8.onnx",
-            "sherpa-onnx-zipformer-en-2023-06-26/decoder-epoch-99-avg-1.int8.onnx",
-            "sherpa-onnx-zipformer-en-2023-06-26/joiner-epoch-99-avg-1.int8.onnx",
-        )
         try:
-            import av
-            from Audio.script_stt import recognize
+            from Audio.stt_by_path import stt_by_path
+
+            _check_speech_files()
+            # Закрываем WAV до чтения на Windows. Удаляем его и при ошибке модели.
+            with TemporaryDirectory() as folder:
+                path = Path(folder) / "answer.wav"
+                with path.open("wb") as wav:
+                    _write_wav(recording, fmt, wav)
+                result = stt_by_path(str(path))
         except (ImportError, OSError) as exc:
             raise RuntimeError("Не удалось запустить распознавание") from exc
 
-        try:
-            result = recognize(recording, container_format=fmt)
-        except av.error.FFmpegError as exc:
-            raise ValueError("Повреждённая запись") from exc
-    if result["verdict"] != "OK":
+    text = result["text"].strip()
+    if not text or not result["is_english_only"]:
         raise ValueError("Не удалось распознать английскую речь")
-    return result["text"]
+    return text.capitalize() if text.isupper() else text
