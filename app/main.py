@@ -8,12 +8,11 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 import jwt
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from .db import DB_PATH, get_connection, init_db, row_to_dict
+from .db import get_connection, init_db
 from .schemas import (
     AttemptCreate,
     GoalPatch,
@@ -30,7 +29,6 @@ from .security import (
     verify_password,
 )
 
-load_dotenv()
 ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("ACCESS_TOKEN_EXPIRE_DAYS", "7"))
 if ACCESS_TOKEN_EXPIRE_DAYS < 1 or ACCESS_TOKEN_EXPIRE_DAYS > 90:
     raise RuntimeError("ACCESS_TOKEN_EXPIRE_DAYS must be between 1 and 90")
@@ -164,7 +162,15 @@ def _profile_update(user_id: int, payload: ProfilePatch) -> dict:
 
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "database": "connected"}
+    try:
+        with get_connection() as connection:
+            connection.execute("SELECT 1")
+        return {"status": "ok", "database": "connected"}
+    except sqlite3.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        )
 
 
 # Authentication -----------------------------------------------------------

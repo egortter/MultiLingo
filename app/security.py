@@ -6,7 +6,6 @@ import hashlib
 import hmac
 import os
 import secrets
-from datetime import datetime, timezone
 
 import jwt
 from dotenv import load_dotenv
@@ -42,6 +41,8 @@ def verify_password(password: str, stored_hash: str) -> bool:
             return False
         salt = base64.urlsafe_b64decode(salt_text + "=" * (-len(salt_text) % 4))
         expected = base64.urlsafe_b64decode(expected_text + "=" * (-len(expected_text) % 4))
+        if len(salt) != 16 or len(expected) != 32:
+            return False
         actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
         return hmac.compare_digest(actual, expected)
     except (ValueError, TypeError, UnicodeError):
