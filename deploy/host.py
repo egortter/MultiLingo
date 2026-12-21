@@ -85,11 +85,14 @@ else:
 
 
 def prepare_audio():
-    # Keep local behaviour unchanged. Use the existing decoder limit on this host.
     global audio_loaded
     if not audio_loaded:
-        from Audio import script_stt
-        script_stt.recognize = partial(script_stt.recognize, max_seconds=120)
+        if hasattr(demo.voice, "MAX_SECONDS"):
+            demo.voice.MAX_SECONDS = 120
+        else:
+            # A rollback can still serve the release with the old recognizer.
+            from Audio import script_stt
+            script_stt.recognize = partial(script_stt.recognize, max_seconds=120)
         audio_loaded = True
 
 
@@ -184,6 +187,28 @@ async def site(scope, receive, send):
     await demo.app(scope, source, secure_send)
 
 
+def check_audio(client):
+    # Use a bundled sample so the isolated check need only load one model.
+    sample = HERE.parent / "Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12/test_wavs/1221-135766-0002.wav"
+    clip = sample.read_bytes()
+
+    def recognize():
+        return client.post("/api/speaking/transcribe", content=clip, headers={"Content-Type": "audio/wav"})
+
+    result = recognize()
+    if result.status_code != 200 or len(result.json()["text"].split()) < 3:
+        raise RuntimeError("speech recognition")
+    if demo.voice.MAX_SECONDS != 120:
+        raise RuntimeError("speech duration policy")
+    # Replay the same 4.8 s clip with a shorter cap in this test process only.
+    try:
+        demo.voice.MAX_SECONDS = 1
+        if recognize().status_code != 422:
+            raise RuntimeError("speech duration limit")
+    finally:
+        demo.voice.MAX_SECONDS = 120
+
+
 def check_accounts(client):
     """Test only inside the private temporary database created for --check."""
     def expect(path, status, method="GET", **kwargs):
@@ -261,6 +286,8 @@ if __name__ == "__main__":
                 raise RuntimeError("session")
             if client.post("/api/attempts", content=b"a" * 8193).status_code != 413:
                 raise RuntimeError("body limit")
+            if hasattr(demo.voice, "MAX_SECONDS"):
+                check_audio(client)
     else:
         uvicorn.run(site, host="127.0.0.1", port=8080, access_log=False, proxy_headers=False,
                     server_header=False, limit_concurrency=32, ws="none")

@@ -72,6 +72,15 @@ class ReleaseTest(unittest.TestCase):
             update.deploy(self.old, self.new)
         self.activate.assert_not_called()
 
+    def test_speaking_release_files(self):
+        folder = "Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12"
+        paths = {"Audio/stt_by_path.py", "Audio/script_zipgs.py", f"{folder}/tokens.txt", f"{folder}/test_wavs/1221-135766-0002.wav"}
+        paths.update(f"{folder}/{p}-epoch-30-avg-1.int8.onnx" for p in ("encoder", "decoder", "joiner"))
+        self.assertTrue(paths <= fetch_site.AUDIO)
+        self.assertTrue(fetch_site.selected("Audio/script_tts.py"))
+        self.assertFalse(fetch_site.selected("Audio/script_stt.py"))
+        self.assertFalse(any("whisper" in path or "epoch-99" in path for path in fetch_site.AUDIO))
+
     def test_selection(self):
         self.assertTrue(fetch_site.selected("web_demo/static/src/header.js"))
         for path in ["web_demo/.env", "web_demo/../bad.py", "web_demo/data/private.json",
