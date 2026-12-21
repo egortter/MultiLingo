@@ -2,11 +2,17 @@
 
 Запусти сайт на своём ноутбуке, пройди урок, послушай произношение слов и попробуй разговорное задание. Один процесс Python обслуживает и страницы, и API. Для демо не нужны ключи, отдельная база или доступ к серверу команды.
 
+## Аудирование ЕГЭ
+
+В [Аудировании](http://127.0.0.1:8000/listening.html) есть задания 1, 2 и 3–9. Выбери вариант, включи запись и отметь ответы. Нажми «Проверить», чтобы увидеть результат. Рядом с английскими фразами есть кнопка озвучки.
+
+Для уже скачанной по этой инструкции копии выполни в корне `MultiLingo-demo` команду `git sparse-checkout add eng_1_9` и перезапусти сайт. В полной копии репозитория материалы уже есть. Для основных записей и проверки достаточно зависимостей из `web_demo/requirements.txt`. Для озвучки строк нужны `Audio/vits-ljs` через Git LFS и `requirements-audio.txt`.
+
 ## Первый запуск
 
 Выбери свою систему и раскрой **одну** инструкцию. Запускай команды по порядку. Если видишь ошибку, остановись и проверь [подсказки](#если-что-то-пошло-не-так).
 
-Для новой копии открой терминал в папке, где будет лежать `MultiLingo-demo`. Git скачает сайт и около 287 МБ моделей. Если папка уже есть, перейди к разделу [Как запускать потом](#как-запускать-потом).
+Для новой копии открой терминал в папке, где будет лежать `MultiLingo-demo`. Для аудирования Git скачает ещё около 157 МБ записей. Если папка уже есть, перейди к разделу [Как запускать потом](#как-запускать-потом).
 
 <details>
 <summary><strong>macOS · Терминал или iTerm (zsh)</strong></summary>
@@ -25,7 +31,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
+git sparse-checkout set web_demo eng_1_9 Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -51,7 +57,7 @@ py -3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
+git sparse-checkout set web_demo eng_1_9 Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
 cd web_demo
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
@@ -77,7 +83,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
+git sparse-checkout set web_demo eng_1_9 Audio/vits-ljs Audio/sherpa-onnx-whisper-tiny Audio/sherpa-onnx-zipformer-en-2023-06-26
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -117,5 +123,5 @@ python3.12 -m venv .venv
   git lfs install --local
   git lfs pull --include="Audio/vits-ljs/vits-ljs.onnx,Audio/sherpa-onnx-whisper-tiny/*.onnx,Audio/sherpa-onnx-zipformer-en-2023-06-26/*.onnx"
   ```
-- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
+- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo eng_1_9`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета, словарь и аудирование будут доступны без синтеза речи. Исходные MP3 можно слушать.
 - **Порт 8000 занят.** Останови ранее запущенный экземпляр через Ctrl+C. Или в последней команде замени `app.py` на `-m uvicorn app:app --host 127.0.0.1 --port 8001` и открой [порт 8001](http://127.0.0.1:8001/).

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" fill="none" stroke="#212225" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M22 51l-10-3m16-9-9-9m18 1-4-10m101 51 12-1m-13 12 10 4"/>
+ <path fill="#fffdf3" stroke-width="2.8" d="M127 11q2 12 12 13-10 2-12 13-2-11-12-13 10-1 12-13Z"/>
+ <path fill="#262424" stroke-width="2" d="M18 106q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z"/>
+ <g transform="rotate(-13 80 74)">
+  <path fill="#fffef5" d="M26 87V68a54 54 0 0 1 108 0v19h-11V68a43 43 0 1 0-86 0v19Z"/>
+  <path fill="#ffda59" d="M32 44a54 54 0 0 1 96 0c3 7-9 14-13 6a40 40 0 0 0-70 0c-4 8-17 1-13-6Z"/>
+  <path d="M47 36q11-13 28-14" stroke="#fff9cd" stroke-width="4"/>
+  <g id="ear">
+   <path fill="#7fa7ec" d="M41 70C5 65 5 113 40 111"/>
+   <rect x="30" y="62" width="27" height="58" rx="12" fill="#ffdb59"/>
+   <path d="M39 71q-3 5-2 12" stroke="#fff9da" stroke-width="4"/>
+   <path d="M48 64v54" stroke-width="2.4"/>
+  </g>
+  <use href="#ear" transform="translate(160) scale(-1 1)"/>
+  <path d="M69 68v24q-14-2-12 8c2 6 14 2 12-8m0-24 26-4v23q-15-1-12 9c2 5 13 2 12-9m-26-12 26-4"/>
+ </g>
+</svg>
