@@ -12,6 +12,7 @@ def init(user_id):
             user_id INTEGER NOT NULL,
             word TEXT UNIQUE NOT NULL,
             meaning TEXT,
+            translation TEXT,
             frequency_rank INTEGER NOT NULL,
             easy_factor REAL DEFAULT 2.5,
             repetitions INTEGER DEFAULT 0,

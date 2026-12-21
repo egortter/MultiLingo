@@ -8,12 +8,16 @@ def get_frequency(word):
     except (ValueError, IndexError):
         return 0.0
     
-def get_meaning(word):
+def translate(word):
     ans = ask(f"Переведи английское слово {word!r} на русский в самом популярном значении. Верни только перевод, ничего больше.")
     return ans.strip()
 
-def get_sentence(word):
-    ans = ask(f"Напиши только одно простое предложение со словом {word!r} и в следующей строке перевод, ничего кроме этого писать не надо")
+def get_meaning(word):
+    ans = ask(f"Напиши значение английского слова {word!r} на английском языке простыми словами.")
+    return ans
+
+def get_sentence(word, translation="самом популярном"):
+    ans = ask(f"Напиши только одно простое предложение со словом {word!r} в значение {translation!r} и в следующей строке перевод, ничего кроме этого писать не надо")
     
     return ans
 
