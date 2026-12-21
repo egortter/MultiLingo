@@ -31,3 +31,11 @@ function showHeader(page) {
 }
 
 showHeader(document.body.dataset.page);
+
+// Общее меню для всех страниц курса, включая аудирование.
+const selectionStyle = document.createElement("link");
+selectionStyle.rel = "stylesheet";
+selectionStyle.href = "src/selection.css";
+const selectionScript = document.createElement("script");
+selectionScript.src = "src/selection.js";
+document.head.append(selectionStyle, selectionScript);

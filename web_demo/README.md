@@ -8,7 +8,15 @@
 
 ### Словарь
 
-Нажми на динамик рядом со словом. Повторное нажатие остановит звук. В [vocabulary.js](static/src/vocabulary.js) кнопка запрашивает, например, `GET /api/vocabulary/audio?word=bridge`. Сервер ищет слово в обеих группах `get_words(user_id)`. При первом запросе [voice.py](parts/voice.py) вызывает `text_to_speech` из [Audio/script_tts.py](../Audio/script_tts.py), читает WAV по возвращённому пути и удаляет временный файл. В браузер приходит сам звук. Недавние записи остаются в памяти сервера.
+В уроке, аудировании или словаре выдели английское слово и нажми «Озвучить», «Перевести» или «В словарь». Для фразы доступны первые две кнопки. Попробовать можно на слове *journey* в пустом словаре. Кнопка динамика рядом с сохранённым словом запускает и останавливает озвучку.
+
+Меню [selection.js](static/src/selection.js) отправляет выделение только при нажатии. Озвучка использует `Audio.script_tts.text_to_speech`. Для перевода и добавления сервер передаёт текст учебному шлюзу через функции Аяза. При добавлении его модуль также запрашивает родственные слова у Datamuse. Не выделяй личные данные.
+
+Для локального запуска нужны `web_demo`, `vocabulary`, `app`, `cloud_ru` и для звука `Audio`. В выборочной копии используй `git sparse-checkout add vocabulary app cloud_ru` и установи зависимости из `web_demo/requirements.txt`. До объединения веток модули словаря и `app/db.py` можно взять из `dictionary_feature` (проверил dbe5ad4). База из репозитория не нужна. Запускай `python app.py` из `web_demo`.
+
+Идентификатор ученика берётся из сеанса. В [dictionary_service.py](dictionary_service.py) вызываются `translate(text)`, `add_word(word, user_id)` и `show_table(user_id)`. На страницу попадают только `word`, `meaning`, `translation` из `cards`. Для каждого гостя используется отдельный временный файл SQLite, так как в исходной схеме уникальность слова действует на всю базу. После окончания сеанса или перезапуска доступ к гостевому словарю теряется.
+
+Для размещения на Linux предусмотрен [multilingo-words.service](multilingo-words.service). В отдельном каталоге `/opt/multilingo-words` нужны окружение `venv` с requests и python-dotenv, файл `web_demo/dictionary_service.py`, проверенные модули `vocabulary/{main,words,ai,db,repetition}.py`, `app/{__init__,db}.py` и `cloud_ru/{__init__,access,client,endpoint}.py`. Служба принимает только локальные запросы от пользователя `multilingo-web`. Передай сайту `MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock`. Самому сайту доступ в интернет не требуется.
 
 ### Speaking
 
@@ -44,11 +52,11 @@
 | Курс и проверка | `course.py` — `get_lesson`, `check_answer` | `GET /api/lesson`, `POST /api/attempts` | `home.js`, `lesson.js` |
 | Анкета | `data.py` — `get_profile`, `save_profile` | `GET /api/me`, `PUT /api/me` | `start.js` |
 | История | `data.py` — `save_attempt`, `get_progress` | `POST /api/attempts`, `GET /api/me/progress` | `lesson.js`, `home.js` |
-| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
+| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `POST /api/vocabulary`, `POST /api/selection/translate`, `POST /api/selection/audio`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
 | Speaking | `speaking.py` — `get_prompt` | `GET /api/speaking` | `speaking.js` |
 | Игры | `games.py` — `get_round` | `GET /api/games/round` | `games.js` |
 
-Например, попробуй добавить в список `upcoming` внутри `get_words` элемент `{"word": "train", "meaning": "поезд"}`. После перезапуска приложения слово появится в разделе «Впереди». Чтобы проверить ответ Python отдельно от страницы, открой [словарь в JSON](http://127.0.0.1:8000/api/vocabulary).
+Для проверки открой [словарь в JSON](http://127.0.0.1:8000/api/vocabulary) в той же вкладке после добавления слова.
 
 ## Границы примера
 

@@ -6,42 +6,61 @@
   <title>Словарь · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/vocabulary.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="vocabulary">
   <header id="site-header"></header>
-  <main class="wrap narrow">
+  <main class="wrap dictionary">
     <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
     <section class="paper vocabulary">
       <div class="lesson-band mint">
         <div>
-          <p class="eyebrow">Урок 1 · A day in London</p>
           <h1>Словарь</h1>
+          <p>В гостевом режиме слова сохраняются до конца сеанса.</p>
         </div>
         <img src="assets/cards.svg" alt="">
       </div>
-      <p class="sheet" id="status">Загружаем словарь…</p>
-      <div class="sheet" id="vocabulary" hidden>
-        <h2>Уже изучены</h2>
-        <dl class="words" id="learned"></dl>
-        <h2>Впереди</h2>
-        <dl class="words" id="upcoming"></dl>
+      <div class="sheet">
+        <p id="status" role="status">Загружаем словарь…</p>
+        <div id="empty" hidden>
+          <h2>Добавь первое слово</h2>
+          <p>Выдели английское слово и нажми «В словарь». Попробуй прямо здесь на слове <strong lang="en">journey</strong>.</p>
+          <div class="word-sources">
+            <a class="primary" href="lesson.html">К уроку<img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+            <a href="listening.html">К аудированию<img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+          </div>
+        </div>
+        <table id="vocabulary" aria-label="Сохранённые слова" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Слово</th>
+              <th scope="col">Значение</th>
+              <th scope="col">Перевод</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </div>
     </section>
   </main>
   <template id="word-row">
-    <div>
-      <dt>
-        <button type="button" class="pronounce" aria-pressed="false">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
-          </svg>
-        </button>
-        <span lang="en"></span>
-      </dt>
-      <dd><span></span><small role="status"></small></dd>
-    </div>
+    <tr>
+      <th scope="row">
+        <div class="entry-word">
+          <button type="button" class="pronounce" aria-pressed="false">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
+            </svg>
+          </button>
+          <span lang="en"></span>
+        </div>
+        <small role="status"></small>
+      </th>
+      <td><span class="entry-label" aria-hidden="true">Значение</span><span class="meaning" lang="en"></span></td>
+      <td><span class="entry-label" aria-hidden="true">Перевод</span><span class="translation"></span></td>
+    </tr>
   </template>
   <script src="src/api.js"></script>
   <script src="src/vocabulary.js"></script>

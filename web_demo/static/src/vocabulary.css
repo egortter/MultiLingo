@@ -1,0 +1,31 @@
+.dictionary { max-width: 980px; }
+.vocabulary .lesson-band p { margin-top: 8px; color: #355a4c; font-size: 15px; }
+.vocabulary #status:not([hidden]) ~ table { margin-top: 16px; }
+.vocabulary #empty p { margin-top: 10px; max-width: 52ch; }
+.vocabulary #empty strong { color: #5140ad; }
+.word-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 24px; }
+.word-sources a { display: inline-flex; align-items: center; gap: 12px; font-weight: 610; }
+.word-sources a:not(.primary) { padding-block: 10px; }
+.word-sources a:not(.primary):hover { text-decoration: underline; }
+
+#vocabulary { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+#vocabulary thead th { padding-bottom: 12px; color: var(--muted); font-size: 14px; font-weight: 580; }
+#vocabulary thead th:first-child { width: 27%; }
+#vocabulary thead th:last-child { width: 24%; }
+#vocabulary tbody tr { border-top: 1px solid var(--line); }
+#vocabulary th, #vocabulary td { padding: 14px 22px 14px 0; overflow-wrap: anywhere; }
+#vocabulary :is(th, td):last-child { padding-right: 0; }
+#vocabulary .entry-word { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; }
+#vocabulary .entry-label { display: none; }
+#vocabulary .meaning { color: #525251; white-space: pre-line; }
+#vocabulary small:not(:empty) { display: block; color: #a43828; margin-top: 6px; }
+
+@media (max-width: 700px) {
+  .vocabulary .lesson-band p { font-size: 14px; }
+  #vocabulary thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #vocabulary, #vocabulary tbody, #vocabulary tr { display: block; }
+  #vocabulary tbody tr:first-child { border: none; }
+  #vocabulary tr + tr { margin-top: 20px; padding-top: 20px; }
+  #vocabulary th, #vocabulary td { display: block; padding: 0; }
+  #vocabulary .entry-label { display: block; margin: 10px 0 2px; color: var(--muted); font-size: 13px; font-weight: 570; }
+}

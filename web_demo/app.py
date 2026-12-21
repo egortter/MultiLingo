@@ -1,13 +1,16 @@
 """Локальный пример. Откройте http://127.0.0.1:8000/lesson.html после запуска."""
 from pathlib import Path
+import re
+from threading import BoundedSemaphore
 from secrets import token_urlsafe
 from tempfile import SpooledTemporaryFile
 from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from parts import course, data, games, speaking, vocabulary, voice
 
@@ -80,9 +83,58 @@ def update_profile(profile: Profile, user_id: int = Depends(current_user)):
     return {"saved": True}
 
 
+class Selection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(strict=True, min_length=1, max_length=240)
+
+    @field_validator("text")
+    @classmethod
+    def english(cls, value):
+        text = " ".join(value.split()).translate(str.maketrans("’‘‐‑", "''--"))
+        if not re.search("[A-Za-z]", text) or not re.fullmatch(r"""[a-zA-Z0-9 ,.!?;:'"()&…–—-]+""", text):
+            raise ValueError("Выдели английский текст.")
+        return text
+
+
+@app.exception_handler(vocabulary.Unavailable)
+async def vocabulary_error(request, error):
+    busy = isinstance(error, vocabulary.Busy)
+    message = ("Предыдущий запрос ещё выполняется. Попробуй чуть позже." if busy
+               else "Словарь временно недоступен. Попробуй ещё раз.")
+    return JSONResponse({"detail": message}, status_code=429 if busy else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/vocabulary")
 def words(user_id: int = Depends(current_user)):
     return vocabulary.get_words(user_id)
+
+
+@app.post("/api/vocabulary")
+def add_to_vocabulary(selection: Selection, user_id: int = Depends(current_user)):
+    word = selection.text.strip(" .,!?;:'\"()…")
+    if len(word) > 64 or not re.fullmatch("[a-zA-Z]+(?:['-][a-zA-Z]+)*", word):
+        raise HTTPException(422, "В словарь можно добавить только одно слово.")
+    return vocabulary.add_word(word.lower(), user_id)
+
+
+@app.post("/api/selection/translate")
+def translate_selection(selection: Selection, user_id: int = Depends(current_user)):
+    return vocabulary.translate(selection.text, user_id)
+
+
+_audio_slots = BoundedSemaphore(2)
+
+
+@app.post("/api/selection/audio")
+def pronounce_selection(selection: Selection, user_id: int = Depends(current_user)):
+    if not _audio_slots.acquire(blocking=False):
+        raise HTTPException(429, "Озвучка занята. Попробуй чуть позже.")
+    try:
+        # Используем ту же модель Андрея, что для реплик аудирования.
+        return audio_response(selection.text)
+    finally:
+        _audio_slots.release()
 
 
 def audio_response(text: str):
@@ -99,11 +151,9 @@ def audio_response(text: str):
 @app.get("/api/vocabulary/audio")
 def pronounce(word: str, user_id: int = Depends(current_user)):
     # Озвучиваем только слова из словаря текущего ученика.
-    groups = vocabulary.get_words(user_id)
-    for group in ("learned", "upcoming"):
-        for entry in groups[group]:
-            if entry["word"] == word:
-                return audio_response(entry["word"])
+    for card in vocabulary.get_words(user_id)["cards"]:
+        if card["word"] == word:
+            return audio_response(word)
     raise HTTPException(404, "Слова нет в словаре.")
 
 

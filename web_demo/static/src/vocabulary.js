@@ -45,33 +45,65 @@ function playWord(word, button, status) {
 
 window.addEventListener("pagehide", stopWord);
 
-function showWords(list, words) {
-  const template = document.querySelector("#word-row");
-  for (const { word, meaning } of words) {
-    const row = template.content.cloneNode(true);
-    row.querySelector("dt span").textContent = word;
-    row.querySelector("dd span").textContent = meaning;
-    const button = row.querySelector("button");
-    const status = row.querySelector("small");
+const table = document.querySelector("#vocabulary");
+const list = table.querySelector("tbody");
+const empty = document.querySelector("#empty");
+const message = document.querySelector("#status");
+const rows = new Map();
+let revision = 0;
+
+function showCard({ word, meaning, translation }) {
+  const key = word.toLowerCase();
+  let row = rows.get(key);
+  if (!row) {
+    row = document.querySelector("#word-row").content.querySelector("tr").cloneNode(true);
+    row.querySelector(".entry-word span").textContent = word;
+    const button = row.querySelector(".pronounce");
     button.title = "Послушать " + word;
     button.setAttribute("aria-label", button.title);
-    button.onclick = () => playWord(word, button, status);
+    button.onclick = () => playWord(word, button, row.querySelector("small"));
+    rows.set(key, row);
     list.append(row);
   }
+  row.querySelector(".meaning").textContent = meaning || "—";
+  row.querySelector(".translation").textContent = translation || "—";
+}
+
+function showVocabulary() {
+  message.hidden = true;
+  table.hidden = rows.size === 0;
+  empty.hidden = rows.size > 0;
 }
 
 async function loadVocabulary() {
-  const status = document.querySelector("#status");
+  const request = ++revision;
   try {
-    const words = await api("/api/vocabulary");
-    showWords(document.querySelector("#learned"), words.learned);
-    showWords(document.querySelector("#upcoming"), words.upcoming);
-    status.hidden = true;
-    document.querySelector("#vocabulary").hidden = false;
-  } catch (error) {
-    status.setAttribute("role", "alert");
-    status.textContent = "Не удалось загрузить словарь. Обнови страницу.";
+    const { cards } = await api("/api/vocabulary");
+    if (request !== revision) return;
+    stopWord();
+    list.replaceChildren();
+    rows.clear();
+    cards.forEach(showCard);
+    showVocabulary();
+  } catch {
+    if (request !== revision) return;
+    empty.hidden = true;
+    message.hidden = false;
+    message.textContent = "Не удалось загрузить словарь. Обнови страницу.";
   }
 }
+
+window.addEventListener("vocabularychange", ({ detail }) => {
+  // Ответ на предыдущий запрос мог ещё не содержать только что добавленное слово.
+  revision++;
+  showCard(detail);
+  showVocabulary();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadVocabulary();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) loadVocabulary();
+});
 
 loadVocabulary();

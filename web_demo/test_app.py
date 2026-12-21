@@ -1,5 +1,6 @@
 """При установленном httpx запустить из web_demo командой python -m unittest -v."""
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -44,7 +45,8 @@ class DemoTests(unittest.TestCase):
             self.assertEqual(other.get("/api/me").json(), {})
 
     def test_practice_sections(self):
-        self.assertTrue(self.student.get("/api/vocabulary").json()["learned"])
+        with patch("parts.vocabulary.get_words", return_value={"cards": []}):
+            self.assertEqual(self.student.get("/api/vocabulary").json()["cards"], [])
         self.assertTrue(self.student.get("/api/speaking").json()["line"])
         game = self.student.get("/api/games/round").json()
         self.assertEqual(len(game["pairs"]), 5)
