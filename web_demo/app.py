@@ -9,9 +9,10 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import course, data, games, speaking, vocabulary, voice
+from parts import course, data, games, listening, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
+app.include_router(listening.router)
 sessions = {}
 
 

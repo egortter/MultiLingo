@@ -1,6 +1,7 @@
 // Общая шапка.
 const sections = [
   ["index", "Мой курс", "graduation-cap"],
+  ["listening", "Аудирование", "headphones"],
   ["speaking", "Speaking", "audio-lines"],
   ["vocabulary", "Словарь", "book-open"],
   ["games", "Игры", "gamepad-2"],
