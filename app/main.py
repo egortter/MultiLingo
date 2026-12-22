@@ -25,7 +25,9 @@ from .security import (
     create_access_token,
     decode_access_token,
     hash_password,
+    hash_login,
     hash_token,
+    normalize_login,
     verify_password,
 )
 
@@ -74,6 +76,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def _public_user(row: sqlite3.Row | dict) -> dict:
     data = dict(row)
     data.pop("password_hash", None)
+    data.pop("login_hash", None)
     data.pop("_session_id", None)
     return data
 
@@ -135,9 +138,8 @@ def get_current_user(
     except (ValueError, AttributeError):
         raise unauthorized
 
-    user = dict(row)
-    user["_session_id"] = user.pop("session_id")
-    user.pop("session_expires_at", None)
+    user = _public_user(row)
+    user["_session_id"] = row["session_id"]
     return user
 
 
@@ -178,8 +180,11 @@ def health():
 @app.post("/api/v1/auth/register", status_code=201)
 def register(payload: UserRegister):
     fields = payload.model_dump()
+    login = fields.pop("login")
     password = fields.pop("password")
     fields["password_hash"] = hash_password(password)
+    fields["login_hash"] = hash_login(login)
+    fields["login"] = normalize_login(login)
     columns = ", ".join(fields.keys())
     placeholders = ", ".join("?" for _ in fields)
     try:
@@ -191,7 +196,7 @@ def register(payload: UserRegister):
             user_id = cursor.lastrowid
             row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     except sqlite3.IntegrityError as exc:
-        raise HTTPException(status_code=409, detail="An account with this email already exists") from exc
+        raise HTTPException(status_code=409, detail="This login is already taken") from exc
 
     token = _create_session(user_id)
     return {"access_token": token, "token_type": "bearer", "user": _public_user(row)}
@@ -201,11 +206,11 @@ def register(payload: UserRegister):
 def login(payload: LoginRequest):
     with get_connection() as connection:
         row = connection.execute(
-            "SELECT * FROM users WHERE email = ? COLLATE NOCASE",
-            (payload.email,),
+            "SELECT * FROM users WHERE login_hash = ?",
+            (hash_login(payload.login),),
         ).fetchone()
     if row is None or not verify_password(payload.password, row["password_hash"]):
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
+        raise HTTPException(status_code=401, detail="Incorrect login or password")
 
     token = _create_session(row["id"])
     return {"access_token": token, "token_type": "bearer", "user": _public_user(row)}

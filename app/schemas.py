@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class UserRegister(BaseModel):
-    email: str = Field(min_length=5, max_length=254)
+    login: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=10, max_length=128)
     display_name: str = Field(default="Learner", min_length=1, max_length=80)
     native_language: str = Field(default="", max_length=60)
@@ -15,12 +15,12 @@ class UserRegister(BaseModel):
     learning_goal: str = Field(default="", max_length=500)
     study_frequency: str = Field(default="", max_length=120)
 
-    @field_validator("email")
+    @field_validator("login")
     @classmethod
-    def normalize_email(cls, value: str) -> str:
+    def normalize_login(cls, value: str) -> str:
         value = value.strip().lower()
-        if "@" not in value or value.startswith("@") or value.endswith("@"):
-            raise ValueError("Enter a valid email address")
+        if not value:
+            raise ValueError("Login cannot be empty")
         return value
 
     @field_validator("display_name", "native_language", "english_level", "learning_goal", "study_frequency")
@@ -30,12 +30,12 @@ class UserRegister(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=254)
+    login: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=128)
 
-    @field_validator("email")
+    @field_validator("login")
     @classmethod
-    def normalize_email(cls, value: str) -> str:
+    def normalize_login(cls, value: str) -> str:
         return value.strip().lower()
 
 

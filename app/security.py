@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, timezone
 
 import base64
 import hashlib
@@ -51,6 +51,20 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def normalize_login(login: str) -> str:
+    return login.strip().lower()
+
+
+def hash_login(login: str) -> str:
+    normalized = normalize_login(login)
+    return hmac.new(
+        JWT_SECRET_KEY.encode("utf-8"),
+        normalized.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
 
 
 def create_access_token(user_id: int, session_id: int, expires_at: datetime) -> str:
