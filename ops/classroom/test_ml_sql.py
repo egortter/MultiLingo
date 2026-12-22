@@ -1,0 +1,74 @@
+"""Offline checks for ml_sql.py. Run with python -B -m unittest test_ml_sql."""
+from contextlib import redirect_stdout
+import io
+import json
+import secrets
+import sqlite3
+import unittest
+from unittest.mock import patch
+
+import ml_sql as client
+
+
+class SQLTest(unittest.TestCase):
+    def setUp(self):
+        self.code = secrets.token_urlsafe(24)
+        self.tables = {k: {"columns": v.split(), "rows": []} for k, v in client.COLUMNS.items()}
+        self.tables["users"]["rows"] = [[1, "travel"], [2, "study"]]
+        self.tables["attempts"]["rows"] = [[1, 1, "lesson:1", 1, 1]]
+        network = patch.object(client.http.client, "HTTPSConnection")
+        self.addCleanup(network.stop)
+        self.conn = network.start().return_value
+        self.response = self.conn.getresponse.return_value.__enter__.return_value
+        self.response.status = 200
+        self.response.read.return_value = json.dumps({"tables": self.tables}).encode()
+
+    def sql(self, line):
+        with redirect_stdout(io.StringIO()) as out:
+            client.run(self.code, line)
+        return out.getvalue()
+
+    def test_select_and_refresh(self):
+        self.assertIn("1 | travel", self.sql("users"))
+        self.assertIn("2 | 0", self.sql("SELECT u.id, COUNT(a.id) FROM users u "
+                                       "LEFT JOIN attempts a ON a.user_id=u.id GROUP BY u.id"))
+        self.assertIn("1 | 1", self.sql("SELECT user_id, COUNT(*) FROM attempts GROUP BY user_id"))
+        self.assertIn("COUNT(*)\n2", self.sql("SELECT COUNT(*) FROM users"))
+        self.assertIn("learning_goal", self.sql(".schema users"))
+        self.assertEqual(self.conn.request.call_count, 5)
+        for args, kwargs in self.conn.request.call_args_list:
+            self.assertEqual(args, ("POST", client.PATH))
+            self.assertEqual(set(kwargs), {"headers"})
+            self.assertTrue(kwargs["headers"]["Authorization"] == "Bearer " + self.code)
+        self.response.status = 401
+        with self.assertRaises(client.ServiceError):
+            self.sql("users")
+
+    def test_read_only(self):
+        for line in ("ATTACH ':memory:' AS copy", "PRAGMA query_only=0", "BEGIN", "DELETE FROM users",
+                     "DROP TABLE users", "SELECT load_extension('file')", "SELECT * FROM sqlite_master"):
+            with self.subTest(line=line), self.assertRaises(sqlite3.Error):
+                self.sql(line)
+
+    def test_failure_does_not_redirect_or_reuse(self):
+        for n, status in enumerate((302, 401, 429, 503), 1):
+            self.response.status = status
+            with self.assertRaises(client.ServiceError) as err:
+                self.sql(".tables")
+            self.assertNotIn(self.code, str(err.exception))
+            self.assertEqual(self.conn.request.call_count, n)
+        self.response.status = 200
+        for data in (b"{}", b"X" * (client.MAX_BYTES + 1)):
+            self.response.read.return_value = data
+            with self.assertRaises(client.ServiceError):
+                self.sql("users")
+
+    @patch.object(client.sys.stdin, "isatty", return_value=False)
+    def test_no_plain_input(self, _):
+        with self.assertRaises(client.ServiceError):
+            client.main()
+        self.conn.request.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
