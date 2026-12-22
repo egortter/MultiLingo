@@ -7,7 +7,7 @@ import re
 import sqlite3
 from tempfile import TemporaryDirectory
 
-TABLES = {"users", "sessions", "interests", "goals", "attempts", "observations", "web_profiles"}
+TABLES = {"users", "sessions", "interests", "goals", "attempts", "observations"}
 
 
 def validate(db):

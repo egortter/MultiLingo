@@ -25,7 +25,7 @@ class TestSQL(unittest.TestCase):
             inspect_db.configure(db, False)
             db.executescript(inspect_db.SAMPLE_SQL)
             self.assertEqual(set(inspect_db.schema(db)), {
-                "users", "sessions", "interests", "attempts", "observations", "goals", "web_profiles"
+                "users", "sessions", "interests", "attempts", "observations", "goals"
             })
             self.assertEqual(db.execute("SELECT COUNT(*) FROM goals").fetchone()[0], 2)
 
@@ -45,9 +45,9 @@ class TestSQL(unittest.TestCase):
             before = path.read_bytes()
             result = run_console(path, "users", "PRAGMA query_only=OFF", "DELETE FROM users",
                                  ".demo", "SELECT COUNT(*) FROM users", ".live", "SELECT COUNT(*) FROM users")
-            self.assertNotIn("sample-one", result)
-            self.assertNotIn("key-one", result)
-            self.assertNotIn("unusable", result)
+            self.assertIn("key-one", result)
+            self.assertIn("sample-hash-one", result)
+            self.assertEqual(inspect_db.cell("x" * 115), "x" * 115)
             self.assertIn("COUNT(*)\n0", result)
             self.assertIn("COUNT(*)\n3", result)
             self.assertEqual(before, path.read_bytes())

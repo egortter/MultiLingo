@@ -31,12 +31,23 @@
           </div>
         </fieldset>
         <fieldset class="chips">
-          <legend>Чем ты сейчас занимаешься?</legend>
+          <legend>Какой у тебя уровень английского?</legend>
           <div class="options">
-            <label><input type="radio" name="occupation" value="school"><span>Учусь в школе</span></label>
-            <label><input type="radio" name="occupation" value="college"><span>Я студент</span></label>
-            <label><input type="radio" name="occupation" value="work"><span>Работаю</span></label>
-            <label><input type="radio" name="occupation" value="other"><span>Другое</span></label>
+            <label><input type="radio" name="english_level" value="A1"><span>A1</span></label>
+            <label><input type="radio" name="english_level" value="A2"><span>A2</span></label>
+            <label><input type="radio" name="english_level" value="B1"><span>B1</span></label>
+            <label><input type="radio" name="english_level" value="B2"><span>B2</span></label>
+            <label><input type="radio" name="english_level" value="C1"><span>C1</span></label>
+            <label><input type="radio" name="english_level" value="C2"><span>C2</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips">
+          <legend>Как часто хочешь заниматься?</legend>
+          <div class="options">
+            <label><input type="radio" name="study_frequency" value="Каждый день"><span>Каждый день</span></label>
+            <label><input type="radio" name="study_frequency" value="3 раза в неделю"><span>3 раза в неделю</span></label>
+            <label><input type="radio" name="study_frequency" value="Раз в неделю"><span>Раз в неделю</span></label>
+            <label><input type="radio" name="study_frequency" value="По настроению"><span>По настроению</span></label>
           </div>
         </fieldset>
         <fieldset class="chips">
@@ -50,12 +61,15 @@
             <label><input type="checkbox" name="interests" value="arts"><span>Искусство</span></label>
           </div>
         </fieldset>
-        <label class="hobby">Какие у тебя хобби?
-          <input type="text" name="hobbies" placeholder="Например, играю на гитаре" maxlength="160">
+        <label class="profile-input">Родной язык
+          <input type="text" name="native_language" placeholder="Например, русский" maxlength="60">
+        </label>
+        <label class="profile-input">Как к тебе обращаться?
+          <input type="text" name="display_name" placeholder="Придумай псевдоним" maxlength="80">
         </label>
         <div class="record">
           <button class="primary" type="submit" disabled>К курсу<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
-          <small id="status" role="status">Не указывай имя, адрес и другие личные данные.</small>
+          <small id="status" role="status">Не указывай настоящее имя и другие личные данные.</small>
         </div>
       </form>
     </section>

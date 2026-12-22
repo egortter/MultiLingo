@@ -6,11 +6,11 @@ import sys
 import time
 
 TABLES = {
-    "users": "Ученики", "web_profiles": "Анкеты", "sessions": "Сеансы",
+    "users": "Ученики", "sessions": "Сеансы",
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
     "cards": "Слова", "relatives": "Связанные слова",
 }
-HIDDEN = {("users", "email"), ("users", "login"), ("users", "login_hash"), ("users", "password_hash"), ("sessions", "token_hash")}
+HIDDEN = {("users", "email"), ("users", "login"), ("sessions", "token_hash")}
 
 
 def configure(db, live):
@@ -40,7 +40,7 @@ def schema(db):
 
 def cell(value):
     text = "NULL" if value is None else str(value)
-    return "".join(ch if ch.isprintable() else " " for ch in text[:80])
+    return "".join(ch if ch.isprintable() else " " for ch in text[:256])
 
 
 def show(db, sql):
@@ -94,7 +94,7 @@ def main(path):
             configure(live, True)
             for sql in schema(live).values():
                 demo.execute(sql)
-            print("MultiLingo · файл только для чтения · данные входа скрыты")
+            print("MultiLingo · файл только для чтения · видны хеши логинов и паролей, не показывайте экран посторонним")
             print(path)
         db = demo if live is None else live
         print("      Таблица         Содержимое      Строк")
@@ -134,13 +134,12 @@ def main(path):
                 break
 
 
-# Снимок схемы из backend/app/db.py (d29b1f2) и web_demo/account_data.py (22f5780).
+# Шесть таблиц из app/db.py на 8acfa36.
 # Только вымышленные строки. Команда --sample работает одним файлом без сети.
 SAMPLE_SQL = """
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     login_hash TEXT NOT NULL UNIQUE,
-    login TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     display_name TEXT NOT NULL DEFAULT '',
     native_language TEXT NOT NULL DEFAULT '',
@@ -229,19 +228,10 @@ CREATE INDEX IF NOT EXISTS idx_goals_user_status
 CREATE INDEX IF NOT EXISTS idx_goals_user_review
     ON goals(user_id, next_review_at);
 
-CREATE TABLE IF NOT EXISTS web_profiles (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    occupation TEXT,
-    hobbies TEXT NOT NULL DEFAULT ''
-);
-
-INSERT INTO users (id, login, login_hash, password_hash, display_name, learning_goal) VALUES
-  (1, 'sample-one', 'key-one', 'unusable', 'Alex', 'travel'),
-  (2, 'sample-two', 'key-two', 'unusable', 'Sam', 'study'),
-  (3, 'sample-three', 'key-three', 'unusable', 'Kim', 'friends');
-
-INSERT INTO web_profiles (user_id, occupation, hobbies) VALUES
-  (1, 'school', 'football'), (2, 'college', 'chess'), (3, 'school', 'music');
+INSERT INTO users (id, login_hash, password_hash, display_name, learning_goal) VALUES
+  (1, 'key-one', 'sample-hash-one', 'Alex', 'travel'),
+  (2, 'key-two', 'sample-hash-two', 'Sam', 'study'),
+  (3, 'key-three', 'sample-hash-three', 'Kim', 'friends');
 
 INSERT INTO interests (user_id, name) VALUES
   (1, 'sport'), (1, 'film'), (2, 'science'), (3, 'music');

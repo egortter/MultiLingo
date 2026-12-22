@@ -32,7 +32,7 @@ def main():
                 raise RuntimeError("Could not checkpoint database")
         tmp.chmod(0o600)
         os.link(tmp, target)
-    print("Database created with seven empty tables")
+    print("Database created with six empty tables")
 
 
 if __name__ == "__main__":

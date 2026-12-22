@@ -1,65 +1,58 @@
-"""Адаптер анкеты и результатов уроков для базы аккаунтов."""
+"""Профиль, интересы и результаты в схеме API Тимофея."""
 
-# В базе могут быть и другие интересы. Меняем только флажки нашей анкеты.
 FORM_INTERESTS = {"music", "film", "science", "games", "sport", "arts"}
+PROFILE_FIELDS = ("display_name", "native_language", "english_level", "learning_goal", "study_frequency")
 
 
 class AccountData:
     def __init__(self, backend):
         self.backend = backend
 
-    def init_db(self):
-        # Вызывается после backend.init_db(). Строка появляется при сохранении анкеты.
-        with self.backend.get_connection() as db:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS web_profiles (
-                    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-                    occupation TEXT,
-                    hobbies TEXT NOT NULL DEFAULT ''
-                )
-            """)
-
     def get_profile(self, user_id):
+        # get_profile работает с уже загруженным пользователем. В ответ формы
+        # попадают только разрешённые поля, независимо от расширения схемы.
         with self.backend.get_connection() as db:
-            rows = db.execute("""
-                SELECT u.learning_goal, p.occupation, p.hobbies, lower(i.name) AS interest
-                FROM web_profiles p
-                JOIN users u ON u.id = p.user_id
-                LEFT JOIN interests i ON i.user_id = p.user_id
-                WHERE p.user_id = ? ORDER BY i.id
-            """, (user_id,)).fetchall()
-        if not rows:
+            row = db.execute("""
+                SELECT display_name, native_language, english_level, learning_goal, study_frequency
+                FROM users WHERE id = ?
+            """, (user_id,)).fetchone()
+        profile = self.backend.get_profile(user=dict(row))
+        interests = self.backend.get_interests(user={"id": user_id})
+        if (not interests and not profile["learning_goal"] and not profile["study_frequency"]
+                and not profile["native_language"] and profile["english_level"] == "A1"
+                and profile["display_name"] in ("Learner", "")):
             return {}
-        first = rows[0]
-        return {
-            "goal": first["learning_goal"] or None,
-            "occupation": first["occupation"],
-            "hobbies": first["hobbies"],
-            "interests": [r["interest"] for r in rows if r["interest"] in FORM_INTERESTS],
-        }
+        result = {field: profile[field] for field in PROFILE_FIELDS}
+        result["goal"] = result.pop("learning_goal") or None
+        result["interests"] = sorted(i["name"].lower() for i in interests
+                                     if i["name"].lower() in FORM_INTERESTS)
+        return result
 
     def save_profile(self, user_id, profile):
-        selected = profile.get("interests", [])
-        # Все три изменения фиксируются одной транзакцией get_connection().
-        with self.backend.get_connection() as db:
-            db.execute("""
-                UPDATE users SET learning_goal = ?,
-                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-                WHERE id = ?
-            """, (profile.get("goal") or "", user_id))
-            db.execute("""
-                INSERT INTO web_profiles(user_id, occupation, hobbies) VALUES (?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET
-                    occupation = excluded.occupation, hobbies = excluded.hobbies
-            """, (user_id, profile.get("occupation"), profile.get("hobbies", "")))
-            db.executemany(
-                "DELETE FROM interests WHERE user_id = ? AND name = ? COLLATE NOCASE",
-                [(user_id, name) for name in FORM_INTERESTS.difference(selected)],
-            )
-            db.executemany(
-                "INSERT INTO interests(user_id, name) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                [(user_id, name) for name in selected if name in FORM_INTERESTS],
-            )
+        owner = {"id": user_id}
+        fields = {k: profile[k] for k in PROFILE_FIELDS if k in profile}
+        if "goal" in profile:
+            fields["learning_goal"] = profile["goal"] or ""
+        patch = self.backend.ProfilePatch(**fields)
+        replacement = None
+        if "interests" in profile:
+            # Метод replace_interests заменяет весь список. Сохраняем приоритеты
+            # и все темы ученика, которых нет среди кнопок этой формы.
+            before = self.backend.get_interests(user=owner)
+            selected = set(profile["interests"])
+            existing = {i["name"].lower() for i in before}
+            if existing.intersection(FORM_INTERESTS) != selected:
+                items = [{"name": i["name"], "priority": i["priority"]} for i in before
+                         if i["name"].lower() not in FORM_INTERESTS - selected]
+                items.extend({"name": name} for name in sorted(selected - existing))
+                if len(items) > 100:
+                    from fastapi import HTTPException
+                    raise HTTPException(422, "Можно сохранить до 100 интересов.")
+                replacement = self.backend.InterestsReplace(items=items)
+        if fields:
+            self.backend.update_profile(patch, user=owner)
+        if replacement is not None:
+            self.backend.replace_interests(replacement, user=owner)
 
     def save_attempt(self, user_id, exercise_id, is_correct):
         # Результат уже проверен course.check_answer. Цель обновит API Тимофея.

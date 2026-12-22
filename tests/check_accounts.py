@@ -33,14 +33,13 @@ def check(client, path):
 
     first = client.post("/api/auth/register", json=student)
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute("SELECT login, login_hash, password_hash FROM users").fetchall()
+        rows = db.execute("SELECT login_hash, password_hash FROM users").fetchall()
         sessions = db.execute("SELECT count(*) FROM sessions").fetchone()[0]
         if rows:
-            tag, lookup, stored = rows[0]
+            lookup, stored = rows[0]
             expected = hmac.new(os.environ["MULTILINGO_LOGIN_KEY"].encode(),
                                 student["login"].encode(), "sha256").hexdigest()
-            assert tag == expected
-            assert lookup == hmac.new(os.environ["JWT_SECRET_KEY"].encode(), tag.encode(), "sha256").hexdigest()
+            assert lookup == hmac.new(os.environ["JWT_SECRET_KEY"].encode(), expected.encode(), "sha256").hexdigest()
             assert student["password"] != stored
         print(f"Registration HTTP {first.status_code}, users={len(rows)}, sessions={sessions}")
     if first.status_code != 201:
@@ -53,7 +52,9 @@ def check(client, path):
         item.strip().lower() for item in first.headers["set-cookie"].split(";")}
     call("GET", "/api/auth/session", 200)
     assert call("GET", "/api/me", 200).json() == {}
-    profile = {"goal": "travel", "occupation": "school", "interests": ["music"], "hobbies": "test"}
+    profile = {"goal": "travel", "display_name": "Rook", "native_language": "Русский",
+                   "english_level": "B1", "study_frequency": "3 раза в неделю", "interests": ["music", "sport"]}
+    call("PUT", "/api/me", 422, {"occupation": "school", "hobbies": "example"})
     call("PUT", "/api/me", 200, profile)
     for letter in ("a", "b", "b"):
         call("POST", "/api/attempts", 200, {"exercise_id": 1, "answer": letter})

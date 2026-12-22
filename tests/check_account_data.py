@@ -27,13 +27,17 @@ def main():
         with closing(sqlite3.connect(path)) as db:
             assert not any(validate(db).values())
         with backend.get_connection() as db:
-            db.executemany("INSERT INTO users (id,login,login_hash,password_hash) VALUES(?,?,?,'unusable')",
-                           [(1, "one", "test1"), (2, "two", "test2")])
-        profile = {"goal": "travel", "occupation": "school", "interests": ["music", "sport"],
-                   "hobbies": "demo"}
+            db.executemany("INSERT INTO users (id,login_hash,password_hash) VALUES(?,?,'unusable')",
+                           [(1, "test1"), (2, "test2")])
+        profile = {"goal": "travel", "display_name": "Rook", "native_language": "Русский",
+                   "english_level": "B1", "study_frequency": "3 раза в неделю", "interests": ["music", "sport"]}
         data.save_profile(1, profile)
         assert data.get_profile(1) == profile and data.get_profile(2) == {}
-        data.save_profile(1, {**profile, "interests": ["sport"]})
+        with backend.get_connection() as db:
+            db.execute("INSERT INTO interests(user_id, name, priority) VALUES (1,'chess',4)")
+        data.save_profile(1, {"interests": ["sport"]})
+        assert any(i["name"] == "chess" and i["priority"] == 4 for i in backend.get_interests({"id": 1}))
+        assert data.get_profile(1)["goal"] == "travel"
         assert data.get_profile(1)["interests"] == ["sport"]
         for correct in (False, True, True):
             data.save_attempt(1, 1, correct)
@@ -46,8 +50,8 @@ def main():
             snapshot(path, path.parent)
         copy, = path.parent.glob("site-*.sqlite3")
         with closing(sqlite3.connect(copy.as_uri() + "?mode=ro", uri=True)) as db:
-            assert validate(db) == {"users": 2, "web_profiles": 1, "sessions": 0,
-                                    "interests": 1, "attempts": 3, "observations": 3, "goals": 1}
+            assert validate(db) == {"users": 2, "sessions": 0,
+                                    "interests": 2, "attempts": 3, "observations": 3, "goals": 1}
         print("Profiles, progress, two owners and restored snapshot OK. No login simulated.")
 
 

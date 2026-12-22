@@ -66,13 +66,16 @@ def progress(user_id: int = Depends(current_user)):
 
 
 class Profile(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # goal сохраняет совместимость с ранее выпущенной формой и проверкой сайта.
     goal: Optional[Literal["travel", "study", "friends", "work"]] = None
-    occupation: Optional[Literal["school", "college", "work", "other"]] = None
+    display_name: str = Field(default="Learner", min_length=1, max_length=80)
+    native_language: str = Field(default="", max_length=60)
+    english_level: str = Field(default="A1", min_length=1, max_length=10)
+    study_frequency: str = Field(default="", max_length=120)
     interests: list[Literal["music", "film", "science", "games", "sport", "arts"]] = Field(
         default_factory=list, max_length=6
     )
-    hobbies: str = Field(default="", max_length=160)
 
 
 @app.get("/api/me")
@@ -82,7 +85,7 @@ def profile(user_id: int = Depends(current_user)):
 
 @app.put("/api/me")
 def update_profile(profile: Profile, user_id: int = Depends(current_user)):
-    data.save_profile(user_id, profile.model_dump())
+    data.save_profile(user_id, profile.model_dump(exclude_unset=True))
     return {"saved": True}
 
 

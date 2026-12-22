@@ -51,13 +51,11 @@ def initialize(backend):
     backend.init_db()
     with backend.get_connection() as db:
         fields = {row[1] for row in db.execute("PRAGMA table_info(users)")}
-        if not {"login", "login_hash", "password_hash"} <= fields or "email" in fields:
-            raise RuntimeError("Для входа нужна новая схема users с login и login_hash")
+        if not {"login_hash", "password_hash"} <= fields or {"email", "login"} & fields:
+            raise RuntimeError("Ожидается схема users Тимофея с login_hash без login и email")
     if "login" not in backend.UserRegister.model_fields or "login" not in backend.LoginRequest.model_fields:
         raise RuntimeError("API должен принимать login при регистрации и входе")
-    data = AccountData(backend)
-    data.init_db()
-    return data
+    return AccountData(backend)
 
 
 class Form(BaseModel):
