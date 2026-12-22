@@ -6,6 +6,7 @@
   <title>Мой курс · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/course.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="index">
@@ -15,22 +16,31 @@
       <h1><span id="greeting">Привет!</span> <img src="assets/wave.svg" alt="" width="42" height="42"></h1>
       <div class="language">
         <img src="assets/flag.svg" alt="" width="24" height="16">
-        Английский <span>A2</span>
+        Английский
       </div>
     </div>
     <section class="hero" aria-labelledby="lesson-title">
       <div class="hero-copy">
         <p class="badge"><img class="icon" src="assets/icons/book-open.svg" alt="">
-          <b id="topic">Урок</b></p>
-        <h2 id="lesson-title" lang="en">Загружаем урок…</h2>
+          <b id="topic">Мой курс</b></p>
+        <h2 id="lesson-title">От слов к рассказу</h2>
         <p class="description"></p>
-        <a class="primary" href="lesson.html"><span id="start">Начать урок</span>
+        <a class="primary" href="lesson.html" hidden><span id="start">Начать курс</span>
           <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
       </div>
       <img class="traveller" src="assets/london.svg" alt="Кот в наушниках изучает карту Лондона">
     </section>
 
-    <p id="progress" class="summary" aria-live="polite"></p>
+    <section class="syllabus" aria-labelledby="outline-title">
+      <div class="outline-heading">
+        <h2 id="outline-title">Задания курса</h2>
+        <div class="completion">
+          <span id="progress" role="status">Загружаем задания…</span>
+          <progress id="meter" aria-label="Пройдено заданий" hidden></progress>
+        </div>
+      </div>
+      <div id="outline"></div>
+    </section>
 
     <section class="practice" aria-labelledby="practice-title">
       <h2 id="practice-title">Практика</h2>

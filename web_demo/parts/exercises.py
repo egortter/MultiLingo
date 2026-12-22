@@ -153,7 +153,7 @@ EXERCISES = {
         "title": "Перевод предложения",
         "kind": "text",
         "question": "Переведи «Наш пункт назначения — Лондон». Начни с Our и используй слово destination.",
-        "solution": ["Our destination is London."],
+        "solution": ["Our destination is London.", "Our destination's London."],
         "explanation": "Our destination is London. Между подлежащим our destination и названием города ставим is.",
     },
     # writing.write_short_text

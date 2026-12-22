@@ -34,8 +34,8 @@ def get_lesson(user_id):
 def get_course(solved):
     """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
     exercises = []
+    fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
     for number, task in EXERCISES.items():
-        fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
         item = {key: task[key] for key in fields if key in task}
         if "choices" in task:
             item["choices"] = [{"id": key, "text": text}
