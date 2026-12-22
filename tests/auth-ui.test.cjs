@@ -69,7 +69,7 @@ async function page(t, { url = "auth.html#login", initial = 401, after = 200,
   async function submit(confirm = password) {
     $("login").value = login;
     $("password").value = password;
-    if (url.endsWith("#register")) $("confirm-password").value = confirm;
+    if (w.location.hash === "#register") $("confirm-password").value = confirm;
     $("submit-auth").click();
     await tick();
   }
@@ -180,6 +180,35 @@ test("Ошибка проверки не превращается в госте�
   assert.equal($("guest-link").hidden, true);
   assert.equal($("retry-auth").hidden, false);
   assert.equal(posts().length, 0);
+});
+
+test("Вкладки входа и регистрации принимают нажатия вне отправки формы", async t => {
+  const { w, $, submit, posts } = await page(t, { post: 409 });
+  // Программный click() игнорирует pointer-events, поэтому проверяем и стили страницы.
+  for (const link of w.document.querySelectorAll('link[rel="stylesheet"]')) {
+    const style = w.document.createElement("style");
+    style.textContent = source(link.getAttribute("href"));
+    link.replaceWith(style);
+  }
+  const loginTab = w.document.querySelector('.modes a[href="#login"]');
+  const registerTab = w.document.querySelector('.modes a[href="#register"]');
+  function checkTabs(expected) {
+    for (const tab of [loginTab, registerTab]) {
+      assert.equal(w.getComputedStyle(tab).pointerEvents, expected, tab.textContent);
+    }
+  }
+
+  checkTabs("auto");
+  registerTab.click();
+  assert.equal($("confirm-password").required, true);
+  assert.equal($("submit-auth").disabled, false);
+  const pending = submit();
+  checkTabs("none");
+  await pending;
+  assert.deepEqual(posts().map(call => call.request), ["POST /api/auth/register"]);
+  checkTabs("auto");
+  loginTab.click();
+  assert.equal($("confirmation").hidden, true);
 });
 
 test("Смена формы очищает пароль и меняет подсказку менеджеру паролей", async t => {

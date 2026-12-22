@@ -44,7 +44,7 @@
 }
 .modes a[aria-current] { background: white; color: var(--ink); box-shadow: 0 2px 6px #0001; }
 .modes a:hover { color: var(--ink); }
-.modes a[aria-disabled] { pointer-events: none; }
+.modes a[aria-disabled="true"] { pointer-events: none; }
 .account h1 { font-size: clamp(28px, 2.8vw, 34px); margin-block: 30px 24px; }
 .account label { display: block; font-size: 15px; font-weight: 600; margin: 18px 0 7px; }
 .account input {
