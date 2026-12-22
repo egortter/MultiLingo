@@ -30,13 +30,74 @@
   };
   window.addEventListener("pagehide", stopAudio);
 
+  // Запрашиваем только показанные слова. Быстрое листание не занимает все слоты словаря.
+  const sentence = byId("sentence");
+  const sentenceRetry = byId("sentence-retry");
+  const examples = new Map();
+  const pending = new Set();
+
+  async function loadExample(word) {
+    pending.add(word);
+    try {
+      const result = await api("/api/vocabulary/details", {
+        method: "POST", body: { word, include_example: true },
+      });
+      const text = result?.example?.en;
+      if (result?.word !== word || typeof text !== "string" || !text.trim()) throw new Error();
+      examples.set(word, text.trim());
+    } catch {
+      examples.set(word, null);
+    } finally {
+      pending.delete(word);
+      // Пока ждали, ученик мог перевернуть, сменить или оценить карточку.
+      const current = queue[index]?.word;
+      if (current && !sentence.hidden && (current === word || !examples.has(current))) showExample();
+    }
+  }
+
+  function showExample() {
+    const word = queue[index].word;
+    const text = examples.get(word);
+    sentenceRetry.hidden = text !== null;
+    sentence.setAttribute("aria-busy", String(text === undefined));
+    if (text === undefined) {
+      sentence.textContent = "Loading example…";
+      if (!pending.has(word) && pending.size < 2) loadExample(word);
+      return;
+    }
+    if (text === null) {
+      sentence.textContent = "Couldn’t load the example.";
+      return;
+    }
+
+    // Не вставляем в HTML ответ модели. Выделяем только целое слово.
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = new RegExp("\\b" + literal + "\\b", "i").exec(text);
+    if (!match) {
+      sentence.textContent = text;
+      return;
+    }
+    const target = document.createElement("strong");
+    target.textContent = match[0];
+    sentence.replaceChildren(text.slice(0, match.index), target, text.slice(match.index + match[0].length));
+  }
+
+  sentenceRetry.onclick = () => {
+    examples.delete(queue[index].word);
+    showExample();
+    flip.focus();
+  };
+
   function turn(back) {
     ratings.hidden = !back;
     flip.setAttribute("aria-expanded", String(back));
-    byId("side").textContent = back ? "Translation" : "Recall the translation";
-    byId("meaning").hidden = back;
+    byId("side").textContent = back ? "Translation & definition" : "Recall the translation";
+    sentence.hidden = back;
+    sentenceRetry.hidden = true;
+    byId("meaning").hidden = !back;
     byId("translation").hidden = !back;
-    byId("turn-label").textContent = back ? "Show definition" : "Show translation";
+    byId("turn-label").textContent = back ? "Show example" : "Show answer";
+    if (!back) showExample();
   }
   flip.onclick = () => { if (!busy) turn(ratings.hidden); };
 

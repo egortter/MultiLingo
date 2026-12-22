@@ -10,11 +10,13 @@ const html = readFileSync(path.join(dir, "cards.html"), "utf8");
 const source = readFileSync(path.join(dir, existsSync(path.join(dir, "src/cards.js")) ? "src/cards.js" : "cards.js"), "utf8");
 const first = { word: "journey", meaning: "a trip", translation: "путешествие" };
 const second = { word: "calm", meaning: "peaceful", translation: "спокойный" };
+const journey = { ...first, example: { en: "Our journey took a week.", ru: "Наше путешествие заняло неделю." } };
+const calm = { ...second, example: { en: "The sea was calm.", ru: "Море было спокойным." } };
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function page(t) {
   const virtualConsole = new VirtualConsole();
-  const calls = [], errors = [];
+  const calls = [], details = [], errors = [];
   virtualConsole.on("jsdomError", error => errors.push(error.message));
   const dom = new JSDOM(html, { url: "https://multilingo.test/cards.html", runScripts: "outside-only", virtualConsole });
   const w = dom.window;
@@ -25,9 +27,10 @@ function page(t) {
   const $ = id => w.document.getElementById(id);
   const rate = n => w.document.querySelector('[data-level="' + n + '"]').click();
   w.api = (url, { method = "GET", body } = {}) => new Promise((resolve, reject) => {
-    calls.push({
+    const requests = url === "/api/vocabulary/details" ? details : calls;
+    requests.push({
       method, url, body: body && JSON.parse(JSON.stringify(body)),
-      async ok(data) { resolve(data); await tick(); },
+      async ok(data) { resolve(structuredClone(data)); await tick(); },
       async fail(status) { reject(Object.assign(new Error(), { status })); await tick(); },
     });
   });
@@ -35,21 +38,44 @@ function page(t) {
   runInContext(readFileSync(path.join(dir, "src/paging.js"), "utf8"), dom.getInternalVMContext(), { filename: "paging.js" });
   runInContext(source, dom.getInternalVMContext(), { filename: "cards.js" });
   assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/cards"]]);
-  return { w, $, rate, calls };
+  assert.equal(details.length, 0);
+  return { w, $, rate, calls, details };
 }
 
-test("Определение спереди, перевод и четыре оценки только на обороте", async t => {
-  const { $, rate, calls, w } = page(t);
+function checkRequest(request, card) {
+  assert.equal(request.method, "POST");
+  assert.deepEqual(request.body, { word: card.word, include_example: true });
+}
+
+function checkFront($, card) {
+  assert.equal($("word").textContent, card.word);
+  assert.ok(!$("word").hidden && !$("sentence").hidden);
+  assert.equal($("sentence").textContent, card.example.en);
+  assert.ok($("meaning").hidden && $("translation").hidden && $("ratings").hidden);
+  assert.ok($("sentence-retry").hidden);
+}
+
+function checkBack($, card) {
+  assert.equal($("word").textContent, card.word);
+  assert.ok(!$("word").hidden && $("sentence").hidden && $("sentence-retry").hidden);
+  assert.ok(!$("translation").hidden && !$("meaning").hidden && !$("ratings").hidden);
+  assert.equal($("translation").textContent, card.translation);
+  assert.equal($("meaning").textContent, card.meaning);
+}
+
+test("Спереди слово и английский пример, на обороте перевод, определение и четыре оценки", async t => {
+  const { $, rate, calls, w, details } = page(t);
   await calls[0].ok({ cards: [first, second], total: 15 });
-  assert.equal($("word").textContent, first.word);
-  assert.equal($("meaning").textContent, first.meaning);
+  assert.equal(details.length, 1);
+  checkRequest(details[0], first);
+  assert.ok($("translation").hidden && $("meaning").hidden && $("sentence-retry").hidden);
+  await details[0].ok(journey);
+  checkFront($, journey);
   assert.equal($("progress").max, 2);
-  assert.ok($("translation").hidden && $("ratings").hidden);
   rate(2);
   assert.equal(calls.length, 1);
   $("flip").click();
-  assert.ok(!$("ratings").hidden && $("meaning").hidden && !$("translation").hidden);
-  assert.equal($("translation").textContent, first.translation);
+  checkBack($, first);
   assert.equal($("ratings").querySelectorAll("button").length, 4);
   rate(1);
   rate(4);
@@ -64,10 +90,15 @@ test("Определение спереди, перевод и четыре оц
   assert.equal($("word").textContent, second.word);
   assert.equal(w.document.activeElement, $("flip"));
   assert.ok($("ratings").hidden);
+  assert.notEqual($("sentence").textContent, journey.example.en);
+  checkRequest(details[1], second);
+  // Слово можно оценить, пока предложение для него ещё загружается.
   $("flip").click();
+  checkBack($, second);
   rate(4);
   assert.deepEqual(calls[2].body, { word: second.word, level: 4 });
   await calls[2].ok({ saved: true });
+  await details[1].ok(calm);
   assert.ok($("round").hidden && !$("summary").hidden);
   assert.match($("summary-text").textContent, /2/);
   assert.equal($("progress").value, 2);
@@ -108,8 +139,9 @@ test("409 обновляет список и не засчитывает отв�
 
 for (const total of [0, 7]) {
   test("В очереди нет карточек, в словаре " + total, async t => {
-    const { $, calls } = page(t);
+    const { $, calls, details } = page(t);
     await calls[0].ok({ total, cards: [] });
+    assert.equal(details.length, 0);
     assert.ok($("round").hidden && !$("summary").hidden);
     assert.equal($("next-step").getAttribute("href"), total ? "vocabulary.html" : "lesson.html");
     assert.ok($("progress").hidden);
@@ -117,11 +149,16 @@ for (const total of [0, 7]) {
 }
 
 test("После сбоя загрузки можно повторить запрос, данные выводятся как текст", async t => {
-  const { $, calls } = page(t);
+  const { $, calls, details } = page(t);
   await calls[0].fail(500);
   assert.ok(!$("retry").hidden);
   $("retry").click();
   await calls[1].ok({ total: 1, cards: [{ ...first, meaning: "<b>text</b>" }] });
+  await details[0].ok({ ...journey, meaning: "<b>text</b>", example: { en: "<b>journey</b>", ru: "Путешествие" } });
+  assert.equal($("sentence").textContent, "<b>journey</b>");
+  assert.equal($("sentence").querySelector("b"), null);
+  assert.equal($("sentence").querySelector("strong").textContent, "journey");
+  $("flip").click();
   assert.equal($("meaning").textContent, "<b>text</b>");
   assert.equal($("meaning").children.length, 0);
   assert.ok($("retry").hidden && !$("round").hidden);
@@ -152,4 +189,108 @@ test("Карточки перелистываются без оценки, со�
   assert.equal($("word").textContent, first.word);
   assert.equal($("progress").value, 1);
   assert.ok($("browse").hidden);
+});
+
+test("При возврате на карточку используется текущий запрос, затем готовый пример", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  $("next").click();
+  $("previous").click();
+  await tick();
+  assert.equal(details.length, 2);
+  checkRequest(details[0], first);
+  checkRequest(details[1], second);
+  await details[0].ok(journey);
+  checkFront($, journey);
+  // Ответ про calm приходит, когда на экране уже снова journey.
+  await details[1].ok(calm);
+  checkFront($, journey);
+  $("next").click();
+  await tick();
+  checkFront($, calm);
+  $("previous").click();
+  await tick();
+  checkFront($, journey);
+  assert.equal(details.length, 2);
+  assert.equal(calls.length, 1);
+});
+
+test("Ответ после переворота не открывает лицевую сторону и не мешает оценке", async t => {
+  const { $, calls, details, rate } = page(t);
+  await calls[0].ok({ cards: [first], total: 1 });
+  $("flip").click();
+  checkBack($, first);
+  await details[0].ok(journey);
+  checkBack($, first);
+  $("flip").click();
+  await tick();
+  checkFront($, journey);
+  assert.equal(details.length, 1);
+  $("flip").click();
+  rate(3);
+  assert.deepEqual(calls[1].body, { word: first.word, level: 3 });
+  await calls[1].ok({ saved: true });
+  assert.ok(!$("summary").hidden);
+});
+
+test("При сбое примера повторяется только запрос предложения, карточка остаётся доступна", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first], total: 1 });
+  await details[0].fail(503);
+  assert.equal($("word").textContent, first.word);
+  assert.ok(!$("sentence-retry").hidden && $("retry").hidden);
+  assert.ok($("translation").hidden && $("meaning").hidden);
+  $("sentence-retry").click();
+  await tick();
+  assert.equal(details.length, 2);
+  checkRequest(details[1], first);
+  await details[1].ok(journey);
+  checkFront($, journey);
+  assert.equal(calls.length, 1);
+  $("flip").click();
+  checkBack($, first);
+});
+
+test("Опоздавшая ошибка предыдущего слова не портит новый пример", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  $("next").click();
+  await tick();
+  checkRequest(details[1], second);
+  await details[1].ok(calm);
+  checkFront($, calm);
+  await details[0].fail(503);
+  checkFront($, calm);
+});
+
+test("При быстром листании запрашивается видимая карточка, а пропущенные не занимают очередь", async t => {
+  const { $, calls, details } = page(t);
+  const last = { word: "map", translation: "карта", meaning: "a drawing of an area" };
+  await calls[0].ok({ cards: [first, second, { word: "trip" }, last], total: 4 });
+  $("next").click();
+  $("next").click();
+  $("next").click();
+  assert.equal(details.length, 2);
+  assert.equal($("word").textContent, "map");
+  await details[0].ok(journey);
+  checkRequest(details[2], last);
+  await details[1].ok(calm);
+  assert.equal(details.length, 3);
+  const result = { ...last, example: { en: "The map is on the wall." } };
+  await details[2].ok(result);
+  checkFront($, result);
+});
+
+test("Пустое предложение и ответ для другого слова не попадают на карточку", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first], total: 1 });
+  await details[0].ok({ ...first, example: { en: "  " } });
+  assert.ok(!$("sentence-retry").hidden);
+  $("sentence-retry").click();
+  await details[1].ok(calm);
+  assert.ok(!$("sentence-retry").hidden);
+  assert.equal($("word").textContent, first.word);
+  assert.ok(!$("sentence").textContent.includes(calm.example.en));
+  $("flip").click();
+  checkBack($, first);
 });

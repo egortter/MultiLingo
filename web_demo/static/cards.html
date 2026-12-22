@@ -25,14 +25,15 @@
           <span class="side" id="side">Recall the translation</span>
           <span class="prompt">
             <span lang="en" id="word"></span>
-            <span lang="en" id="meaning"></span>
+            <span lang="en" id="sentence" aria-live="polite"></span>
             <span lang="ru" id="translation" hidden></span>
+            <span lang="en" id="meaning" hidden></span>
           </span>
           <span class="turn">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/>
             </svg>
-            <span id="turn-label">Show translation</span>
+            <span id="turn-label">Show answer</span>
           </span>
           <svg class="deck-cat" viewBox="0 0 152 116" fill="none" stroke="#242322" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M13 95Q25 72 56 93Q87 78 114 99L122 125H9Z" fill="#ffdf67"/>
@@ -55,6 +56,7 @@
           </svg>
         </button>
       </div>
+      <button type="button" id="sentence-retry" hidden>Retry example</button>
       <div id="browse" hidden>
         <button type="button" id="previous"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Previous</button>
         <button type="button" id="next">Next<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>

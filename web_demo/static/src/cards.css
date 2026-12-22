@@ -22,14 +22,22 @@
   box-shadow: 0 5px 18px #3b32150a; padding: 22px 24px 28px;
 }
 #flip[aria-expanded=true] { background: #fffaf0; }
-.side { align-self: flex-start; font-size: 15px; font-weight: 630; padding: 8px 15px; border-radius: 22px; background: var(--yellow); }
+.side { align-self: flex-start; max-width: calc(100% - 55px); font-size: 15px; font-weight: 630; padding: 8px 15px; border-radius: 22px; background: var(--yellow); }
 #flip[aria-expanded=true] .side { background: var(--mint); }
 .prompt { margin: auto; display: grid; justify-items: center; gap: 19px; width: 100%; padding: 24px 9% 36px; overflow-wrap: anywhere; }
 #word {
   font-size: clamp(38px, 8vw, 66px); line-height: 1.12; font-weight: 780; letter-spacing: -.05em;
   max-width: 100%; background: linear-gradient(transparent 84%, var(--yellow) 84% 97%, transparent 97%);
 }
-#meaning { max-width: 39ch; font-size: clamp(17px, 3vw, 21px); color: #52524c; line-height: 1.4; }
+#sentence, #meaning { max-width: 39ch; font-size: clamp(17px, 3vw, 21px); color: #52524c; line-height: 1.4; }
+#sentence strong { color: var(--ink); font-weight: 680; background: linear-gradient(transparent 75%, var(--yellow) 75%); }
+#sentence[aria-busy="true"] { font-size: 16px; color: var(--muted); }
+#sentence-retry {
+  display: block; min-height: 44px; margin: 0 auto 12px; padding: 0 16px;
+  color: #5140ad; background: var(--lilac); font-weight: 580; border-radius: 14px;
+}
+#flip[aria-expanded=true] .prompt { gap: 12px; }
+#flip[aria-expanded=true] #word { font-size: clamp(32px, 6vw, 48px); }
 #translation { font-size: clamp(22px, 4vw, 32px); line-height: 1.2; font-weight: 640; max-width: 100%; }
 .turn, #listen, .levels button, .levels span { display: flex; align-items: center; justify-content: center; }
 .turn { border-radius: 16px; background: var(--ink); color: white; gap: 10px; min-height: 51px; padding: 0 21px; font-weight: 600; }
