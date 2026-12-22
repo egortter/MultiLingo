@@ -20,12 +20,19 @@ async function api(path, { method = "GET", body } = {}) {
     options.body = JSON.stringify(body);
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  // Служба словаря ждёт до 80 с, сервер закрывает соединение через 85 с.
+  const wordRequest = method === "POST" && (path === "/api/vocabulary" || path === "/api/selection/translate");
+  const timeout = setTimeout(() => controller.abort(), wordRequest ? 90000 : 15000);
   try {
     let response;
     try {
       response = await fetch(path, { ...options, signal: controller.signal });
     } catch {
+      if (wordRequest && controller.signal.aborted) {
+        throw new Error(path === "/api/vocabulary"
+          ? "Ответ задержался. Проверь словарь перед повторной попыткой."
+          : "Перевод задержался. Попробуй ещё раз.");
+      }
       throw new Error("Сервер недоступен. Проверь подключение и попробуй ещё раз.");
     }
     if (account && method === "POST" && response.ok) accountEvents?.postMessage("changed");

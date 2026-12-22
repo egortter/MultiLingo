@@ -233,3 +233,18 @@ test("Ошибка выдачи сеанса не ведёт к анкете и 
   assert.equal($("confirm-password").value, "");
   assert.deepEqual(routes, []);
 });
+
+test("Долгое ожидание включено только для записи и перевода слова", async () => {
+  const limits = [];
+  const vm = require("node:vm");
+  const context = vm.createContext({
+    window: { addEventListener() {} }, AbortController, setTimeout: (_, delay) => limits.push(delay), clearTimeout() {},
+    fetch: async () => Response.json({saved: true}),
+  });
+  runInContext(source("src/api.js"), context);
+  for (const [path, method] of [["/api/vocabulary", "POST"], ["/api/selection/translate", "POST"],
+                                ["/api/vocabulary", "GET"], ["/api/me", "PUT"]]) {
+    await context.api(path, {method});
+  }
+  assert.deepEqual(limits, [90000, 90000, 15000, 15000]);
+});
