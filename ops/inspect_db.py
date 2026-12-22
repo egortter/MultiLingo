@@ -10,7 +10,6 @@ TABLES = {
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
     "cards": "Слова", "relatives": "Связанные слова",
 }
-HIDDEN = {("users", "email"), ("users", "login"), ("sessions", "token_hash")}
 
 
 def configure(db, live):
@@ -19,8 +18,6 @@ def configure(db, live):
             return sqlite3.SQLITE_DENY
         if action == sqlite3.SQLITE_FUNCTION and arg2 == "load_extension":
             return sqlite3.SQLITE_DENY
-        if live and action == sqlite3.SQLITE_READ and (arg1, arg2) in HIDDEN:
-            return sqlite3.SQLITE_IGNORE
         return sqlite3.SQLITE_OK
 
     db.execute("PRAGMA trusted_schema = OFF")
@@ -94,7 +91,7 @@ def main(path):
             configure(live, True)
             for sql in schema(live).values():
                 demo.execute(sql)
-            print("MultiLingo · файл только для чтения · видны хеши логинов и паролей, не показывайте экран посторонним")
+            print("MultiLingo · файл только для чтения · видны все поля, включая хеши. Не показывайте экран посторонним.")
             print(path)
         db = demo if live is None else live
         print("      Таблица         Содержимое      Строк")

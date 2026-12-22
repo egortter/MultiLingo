@@ -37,6 +37,23 @@ class TestSQL(unittest.TestCase):
         self.assertIn("Alex | 0\nSam | 0\nKim | 0", initial)
         self.assertIn("Alex | 2", run_console(None, query))
 
+    def test_owner_reads_stored_values_and_real_nulls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "owner.db"
+            with closing(sqlite3.connect(path)) as db:
+                db.executescript("""
+                    CREATE TABLE sessions (token_hash TEXT NOT NULL, revoked_at TEXT);
+                    INSERT INTO sessions VALUES ('sample-token-hash', NULL);
+                    CREATE TABLE users (login TEXT, email TEXT);
+                    INSERT INTO users VALUES ('sample-login', 'sample@example.test');
+                """)
+            result = run_console(path, "SELECT token_hash, revoked_at FROM sessions",
+                                 "SELECT COUNT(*), COUNT(token_hash) FROM sessions",
+                                 "SELECT login, email FROM users")
+            self.assertIn("sample-token-hash | NULL", result)
+            self.assertIn("COUNT(*) | COUNT(token_hash)\n1 | 1", result)
+            self.assertIn("sample-login | sample@example.test", result)
+
     def test_existing_file_stays_read_only(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "school.db"
