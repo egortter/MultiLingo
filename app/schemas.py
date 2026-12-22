@@ -80,8 +80,18 @@ class AttemptCreate(BaseModel):
     duration_seconds: int = Field(default=0, ge=0)
     observations: list[ObservationInput] = Field(default_factory=list, max_length=500)
 
+    @field_validator("activity_type")
+    @classmethod
+    def normalize_activity_type(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not value:
+            raise ValueError("Activity type cannot be empty")
+        return value
+
     @model_validator(mode="after")
-    def score_does_not_exceed_max(self):
+    def validate_score_and_max(self):
+        if self.score is not None and self.max_score is None:
+            raise ValueError("max_score is required when score is provided")
         if self.score is not None and self.max_score is not None and self.score > self.max_score:
             raise ValueError("score cannot be greater than max_score")
         return self

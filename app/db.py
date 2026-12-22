@@ -107,6 +107,28 @@ def _create_tables(connection: sqlite3.Connection) -> None:
             UNIQUE(user_id, item_type, item_key)
         );
 
+        CREATE TABLE IF NOT EXISTS daily_stats (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            day TEXT NOT NULL,
+            activity_type TEXT NOT NULL,
+            total_seconds INTEGER NOT NULL DEFAULT 0,
+            attempts_count INTEGER NOT NULL DEFAULT 0,
+            score_sum REAL NOT NULL DEFAULT 0,
+            score_max_count INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+            updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+            UNIQUE(user_id, day, activity_type)
+        );
+
+        CREATE TABLE IF NOT EXISTS user_streaks (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            current_streak INTEGER NOT NULL DEFAULT 0,
+            best_streak INTEGER NOT NULL DEFAULT 0,
+            last_active_day TEXT,
+            updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+
         """
     )
 
@@ -137,5 +159,8 @@ def init_db() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_goals_user_review
                 ON goals(user_id, next_review_at);
+
+            CREATE INDEX IF NOT EXISTS idx_daily_stats_user_day
+                ON daily_stats(user_id, day);
             """
         )
