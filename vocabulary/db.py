@@ -10,7 +10,7 @@ def init(user_id):
         CREATE TABLE IF NOT EXISTS cards (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
-            word TEXT UNIQUE NOT NULL,
+            word TEXT NOT NULL,
             meaning TEXT,
             translation TEXT,
             frequency_rank INTEGER NOT NULL,
