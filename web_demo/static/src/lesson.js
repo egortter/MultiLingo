@@ -7,6 +7,18 @@ const nextLink = form.querySelector("#next");
 const skipLink = form.querySelector("#skip");
 let tasks, lesson;
 
+// От загрузки задания до ответа. Не считаем скрытую вкладку, ожидание API
+// и паузы дольше двух минут без взаимодействия со страницей.
+let working = false, started = null, elapsed = 0;
+function trackTime() {
+  const now = performance.now();
+  if (started !== null) elapsed += Math.min(120000, now - started);
+  started = working && !document.hidden ? now : null;
+}
+for (const event of ["visibilitychange", "keydown", "pointerdown", "scroll"]) {
+  document.addEventListener(event, trackTime, { passive: true });
+}
+
 // В учебном примере можно посмотреть последний обмен данными под заданием.
 function trace(method, body, result) {
   const payload = body ? "\n" + JSON.stringify(body, null, 2) : "";
@@ -107,6 +119,8 @@ async function loadLesson() {
     skipLink.hidden = false;
     showProgress();
     trace("GET /api/course · current task", null, lesson);
+    working = true;
+    trackTime();
     fields.disabled = false;
     button.disabled = false;
   } catch (error) {
@@ -148,6 +162,9 @@ form.addEventListener("submit", async event => {
   }
   const many = lesson.kind === "pairs" || lesson.kind === "multiple";
   const body = { exercise_id: lesson.exercise_id, answer: many ? values : values[0] };
+  working = false;
+  trackTime();
+  if (elapsed > 0) body.duration_seconds = Math.min(3600, Math.ceil(elapsed / 1000));
   const caption = button.textContent;
   button.disabled = true;
   fields.disabled = true;
@@ -155,6 +172,7 @@ form.addEventListener("submit", async event => {
   button.textContent = "Checking…";
   try {
     const result = await api("/api/attempts", { method: "POST", body });
+    elapsed = 0;
     trace("POST /api/attempts", body, result);
     feedback.textContent = result.feedback;
     feedback.classList.toggle("correct", result.correct);
@@ -165,6 +183,8 @@ form.addEventListener("submit", async event => {
   } finally {
     button.textContent = caption;
     if (!button.hidden) {
+      working = true;
+      trackTime();
       button.disabled = false;
       fields.disabled = false;
       skipLink.hidden = false;

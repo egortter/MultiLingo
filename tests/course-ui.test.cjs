@@ -28,6 +28,14 @@ async function page(t, id) {
   const url = "https://multilingo.test/" + file + (id ? "?id=" + id : "");
   const dom = new JSDOM(source(file), { url, runScripts: "outside-only", virtualConsole });
   const w = dom.window;
+  let now = 0, hidden = false;
+  w.performance.now = () => now;
+  Object.defineProperty(w.document, "hidden", { get: () => hidden });
+  function advance(seconds, background = false) {
+    hidden = background;
+    w.document.dispatchEvent(new w.Event("visibilitychange"));
+    now += seconds * 1000;
+  }
   const get = selector => w.document.querySelector(selector);
   t.after(() => {
     w.close();
@@ -51,14 +59,15 @@ async function page(t, id) {
     node.value = value;
     for (const event of ["input", "change"]) node.dispatchEvent(new w.Event(event, { bubbles: true }));
   }
-  async function submit(answer, correct = true) {
+  async function submit(answer, correct = true, seconds = 0) {
     const count = attempts.length;
     const button = get("#exercise button[type=submit]");
     button.click();
     button.click();
     assert.equal(attempts.length, count + 1);
     const request = attempts[count];
-    assert.deepEqual(request.body, { exercise_id: id, answer });
+    assert.deepEqual(request.body, { exercise_id: id, answer, ...(seconds && { duration_seconds: seconds }) });
+    now += 9000; // имитация ожидания API
     if (correct === null) request.reject(new TypeError("offline"));
     else request.resolve(Response.json({
       correct, feedback: correct ? "Принято" : "Попробуй ещё",
@@ -69,8 +78,21 @@ async function page(t, id) {
     if (!correct) assert.equal(button.disabled, false);
     assert.equal(get("#next").hidden, !correct);
   }
-  return { get, fill, submit };
+  return { get, fill, submit, advance };
 }
+
+test("Таймер исключает скрытую вкладку и сеть, ограничивает простой и сбрасывается после ответа", async t => {
+  const { get, submit, advance } = await page(t, 101);
+  get('input[type=radio][value=a]').click();
+  advance(6);
+  advance(180, true);
+  advance(3);
+  await submit("a", false, 9);
+  advance(900);
+  await submit("a", false, 120);
+  advance(4);
+  await submit("a", true, 4);
+});
 
 test("Оглавление открывает каждое задание, продолжение ведёт к первому нерешённому", async t => {
   const { get } = await page(t);

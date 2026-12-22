@@ -54,11 +54,11 @@ class AccountData:
         if replacement is not None:
             self.backend.replace_interests(replacement, user=owner)
 
-    def save_attempt(self, user_id, exercise_id, is_correct):
+    def save_attempt(self, user_id, exercise_id, is_correct, duration_seconds=0):
         # Результат уже проверен course.check_answer. Цель обновит API Тимофея.
         key = f"lesson:{exercise_id}"
         payload = self.backend.AttemptCreate(
-            activity_type=key, score=int(is_correct), max_score=1,
+            activity_type=key, score=int(is_correct), max_score=1, duration_seconds=duration_seconds,
             observations=[{
                 "item_type": "topic", "key": key,
                 "display": f"Задание {exercise_id}", "is_correct": is_correct,

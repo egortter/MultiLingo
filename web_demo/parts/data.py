@@ -16,7 +16,7 @@ def save_profile(user_id, profile):
     profiles[user_id] = profile
 
 
-def save_attempt(user_id, exercise_id, is_correct):
+def save_attempt(user_id, exercise_id, is_correct, duration_seconds=0):
     with lock:
         attempt_id = next(numbers)
         attempts.setdefault(user_id, []).append((attempt_id, exercise_id, is_correct))

@@ -25,6 +25,13 @@ function showHeader(page) {
           </a>`).join("")}
       </nav>
       <div class="profile-actions">
+        <a class="progress-link" href="stats.html" ${current("stats")} aria-label="Progress" title="Progress" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 19v-5m7 5V5m7 14V9"/>
+          </svg>
+          <span>Progress</span>
+        </a>
         <a class="profile" href="start.html" ${current("start")} aria-label="Profile">
           <img src="assets/avatar.svg" alt="" width="36" height="36">
           <span>Profile</span>
@@ -58,6 +65,7 @@ async function setupAccount() {
   if (session.mode !== "signed") return;
 
   document.querySelector("#signin").hidden = true;
+  document.querySelector(".progress-link").hidden = false;
   const logout = document.querySelector("#logout");
   logout.hidden = false;
   logout.onclick = async () => {
