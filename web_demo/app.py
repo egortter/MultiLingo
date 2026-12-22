@@ -16,7 +16,7 @@ sessions = {}
 
 
 async def current_user(request: Request, response: Response):
-    """Только для показа на своём компьютере. При подключении входа заменить эту функцию."""
+    """Временный номер в гостевом режиме."""
     token = request.cookies.get("multilingo_demo")
     if token not in sessions:
         token = token_urlsafe(24)
@@ -24,6 +24,12 @@ async def current_user(request: Request, response: Response):
         response.set_cookie("multilingo_demo", token, httponly=True, samesite="strict")
     response.headers["Cache-Control"] = "no-store"
     return sessions[token]
+
+
+# Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
+from accounts import configured_accounts
+
+current_user, data = configured_accounts(app, current_user, data)
 
 
 class Attempt(BaseModel):
@@ -133,7 +139,7 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 
 
 @app.post("/api/speaking/transcribe")
-async def recognize(request: Request, response: Response):
+async def recognize(request: Request, response: Response, user_id: int = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:

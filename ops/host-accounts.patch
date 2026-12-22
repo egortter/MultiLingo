@@ -1,0 +1,43 @@
+--- a/host.py
++++ b/host.py
+@@ -28,6 +28,21 @@
+     os.environ["MULTILINGO_DB_PATH"] = str(Path(scratch.name) / "demo.sqlite3")
+ elif os.environ.get("MULTILINGO_DB_PATH") != "/var/lib/multilingo-web/site.sqlite3":
+     raise RuntimeError("Account storage is not configured")
++
++# Only an approved account release may see the persistent database.
++os.environ["MULTILINGO_ACCOUNT_MODE"] = "1" if AUTH else "0"
++os.environ.pop("MULTILINGO_LOOPBACK_TEST", None)
++if CHECK or not AUTH:
++    os.environ["ENGLISH_APP_DB_PATH"] = os.environ["MULTILINGO_DB_PATH"]
++    for key in ("JWT_SECRET_KEY", "MULTILINGO_LOGIN_KEY"):
++        os.environ.pop(key, None)
++    if AUTH:
++        os.environ.update(
++            JWT_SECRET_KEY=token_urlsafe(48), MULTILINGO_LOGIN_KEY=token_urlsafe(48),
++            MULTILINGO_BACKEND_DIR=str(Path(__file__).resolve().parents[1] / "multilingo-accounts" / "backend"),
++        )
++elif os.environ.get("ENGLISH_APP_DB_PATH") != os.environ["MULTILINGO_DB_PATH"]:
++    raise RuntimeError("Account database paths differ")
+
+ sys.path.insert(0, str(HERE))
+ import app as demo
+@@ -230,12 +245,15 @@
+         flags = {item.strip() for item in cookie.split(";")[1:]}
+         if not {"secure", "httponly", "samesite=strict", "path=/"} <= flags:
+             raise RuntimeError("Session cookie flags")
+-        if expect("/api/auth/session", {200}).json().get("login") != account["login"]:
+-            raise RuntimeError("Wrong account")
++        if expect("/api/auth/session", {200}).json() != {"authenticated": True}:
++            raise RuntimeError("Invalid session response")
+         if action == "register":
+-            old = client.get("/api/me").request.headers["cookie"]
++            expect("/api/me", {200}, "PUT", json={"goal": "study"})
++            old = expect("/api/me", {200}).request.headers["cookie"]
+             expect("/api/auth/logout", {204}, "POST")
+             expect("/api/auth/session", {401}, headers={"Cookie": old})
++        elif expect("/api/me", {200}).json().get("goal") != "study":
++            raise RuntimeError("Profile did not survive re-login")
+
+
+ if __name__ == "__main__":

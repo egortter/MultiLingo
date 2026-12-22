@@ -1,0 +1,84 @@
+"""Run from the root with python -B tests/check_accounts.py /path/to/backend."""
+from contextlib import closing
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import sys
+from tempfile import TemporaryDirectory
+
+from fastapi.testclient import TestClient
+
+
+def check(client, path):
+    def call(method, route, code, body=None):
+        result = client.request(method, route, json=body)
+        if result.status_code != code:
+            raise AssertionError(f"{route}: HTTP {result.status_code}, expected {code}")
+        return result
+
+    for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
+        call("GET", url, 200)
+    for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress"):
+        call("GET", url, 401)
+    student = {"login": "test_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
+    call("POST", "/api/auth/login", 401, student)
+    short = call("POST", "/api/auth/register", 422, {**student, "password": "short"})
+    assert "short" not in short.text
+    print("OK: form, anonymous access, invalid login and short password")
+
+    first = client.post("/api/auth/register", json=student)
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute("SELECT email, password_hash FROM users").fetchall()
+        sessions = db.execute("SELECT count(*) FROM sessions").fetchone()[0]
+        if rows:
+            address, stored = rows[0]
+            assert student["login"] not in address and address.endswith("@login.invalid")
+            assert student["password"] != stored
+        print(f"Registration HTTP {first.status_code}, users={len(rows)}, sessions={sessions}")
+    if first.status_code != 201:
+        assert "multilingo_session" not in client.cookies
+        call("GET", "/api/auth/session", 401)
+        raise AssertionError("Registration failed. Check the backend session creation.")
+    assert first.json() == {"authenticated": True}
+    assert {"secure", "httponly", "samesite=strict"} <= {
+        item.strip().lower() for item in first.headers["set-cookie"].split(";")}
+    call("GET", "/api/auth/session", 200)
+    assert call("GET", "/api/me", 200).json() == {}
+    profile = {"goal": "travel", "occupation": "school", "interests": ["music"], "hobbies": "test"}
+    call("PUT", "/api/me", 200, profile)
+    for letter in ("a", "b", "b"):
+        call("POST", "/api/attempts", 200, {"exercise_id": 1, "answer": letter})
+    expected = {"attempts": 3, "correct": 2, "solved": 1}
+    assert call("GET", "/api/me/progress", 200).json() == expected
+    old = client.cookies["multilingo_session"]
+    call("POST", "/api/auth/logout", 204)
+    assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
+    other = {"login": "other_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
+    call("POST", "/api/auth/register", 201, other)
+    assert call("GET", "/api/me", 200).json() == {}
+    assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
+    call("POST", "/api/auth/logout", 204)
+    call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
+    assert call("GET", "/api/me", 200).json() == profile
+    assert call("GET", "/api/me/progress", 200).json() == expected
+    print("OK: two students, lesson, revocation and re-login")
+
+
+def main():
+    if len(sys.argv) != 2 or not __debug__:
+        raise SystemExit(__doc__)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web_demo"))
+    with TemporaryDirectory() as folder:
+        db = Path(folder).resolve() / "check.sqlite3"
+        os.environ.update(MULTILINGO_ACCOUNT_MODE="1", MULTILINGO_DB_PATH=str(db), ENGLISH_APP_DB_PATH=str(db),
+                          MULTILINGO_BACKEND_DIR=str(Path(sys.argv[1]).resolve()),
+                          JWT_SECRET_KEY=secrets.token_urlsafe(48), PUBLIC_HOST="testserver",
+                          MULTILINGO_LOGIN_KEY=secrets.token_urlsafe(48))
+        from app import app
+        with TestClient(app, base_url="https://testserver") as client:
+            check(client, db)
+
+
+if __name__ == "__main__":
+    main()
