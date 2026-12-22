@@ -15,6 +15,7 @@ class SQLTest(unittest.TestCase):
         self.code = secrets.token_urlsafe(24)
         self.tables = {k: {"columns": v.split(), "rows": []} for k, v in client.COLUMNS.items()}
         self.tables["users"]["rows"] = [[1, "travel", "a" * 64, "b" * 104], [2, "study", None, None]]
+        self.tables["sessions"]["rows"] = [[1, 3], [2, 1]]
         self.tables["attempts"]["rows"] = [[1, 1, "lesson:1", 1, 1]]
         network = patch.object(client.http.client, "HTTPSConnection")
         self.addCleanup(network.stop)
@@ -27,6 +28,13 @@ class SQLTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as out:
             client.run(self.code, line)
         return out.getvalue()
+
+    def test_sessions(self):
+        self.assertIn("всего сеансов 4", self.sql(".tables"))
+        self.assertIn("1 | 3", self.sql("sessions"))
+        self.assertIn("4", self.sql("SELECT SUM(session_count) FROM sessions"))
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.sql("SELECT token_hash FROM sessions")
 
     def test_hash_values(self):
         rendered = self.sql("SELECT login_hash, password_hash FROM users")

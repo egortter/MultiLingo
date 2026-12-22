@@ -9,6 +9,9 @@ _LESSON = """{key} COLLATE BINARY = 'lesson:' || CAST(substr({key},8) AS INTEGER
              AND CAST(substr({key},8) AS INTEGER) BETWEEN 1 AND 999999"""
 _ATTEMPT = _LESSON.format(key="a.activity_type") + " AND a.max_score=1 AND a.score IN (0,1)"
 _QUERIES = {
+    "sessions": """
+        SELECT user_id, COUNT(*) AS session_count FROM main.sessions
+        GROUP BY user_id ORDER BY user_id""",
     "users": """
         SELECT id, CASE WHEN learning_goal COLLATE BINARY IN ('travel','study','friends','work')
                         THEN learning_goal END AS learning_goal
@@ -33,7 +36,7 @@ _QUERIES = {
 
 def export(source: sqlite3.Connection, training=None) -> dict[str, dict]:
     """One consistent read. Oversize or malformed numeric data fails the entire snapshot."""
-    result = {"sessions": {"columns": ["user_id", "session_count"], "rows": []}}
+    result = {}
     remaining = MAX_ROWS
     source.execute("SAVEPOINT ml_projection")
     try:

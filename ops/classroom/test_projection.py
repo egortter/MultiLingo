@@ -25,7 +25,7 @@ class ProjectionTest(unittest.TestCase):
                                attempts_count INTEGER, correct_count INTEGER, wrong_count INTEGER, status TEXT);
             CREATE TABLE sessions(user_id INTEGER, token_hash TEXT);
             INSERT INTO users VALUES (1,'travel','test-login','test-password','SECRET','test-date'),(2,'SECRET','SECRET','SECRET',NULL,'other');
-            INSERT INTO sessions VALUES (1,'SECRET');
+            INSERT INTO sessions VALUES (1,'SECRET'),(1,'SECRET');
             INSERT INTO interests VALUES (1,1,'music'),(2,2,'SECRET'),(3,2,'SPORT');
             INSERT INTO attempts VALUES (1,1,'lesson:1',1,1),(2,2,'lesson:1SECRET',0,1),
                 (3,1,'lesson:2','SECRET',1),(4,1,'lesson:1'||char(0)||'SECRET',1,1);
@@ -44,7 +44,7 @@ class ProjectionTest(unittest.TestCase):
             "users": [[1, "travel"], [2, None]],
             "interests": [[1, 1, "music"]], "attempts": [[1, 1, "lesson:1", 1, 1]],
             "observations": [[1, 1, 1, "lesson:1", 1]],
-            "goals": [[1, 1, "lesson:1", 1, 1, 0, "learning"]], "sessions": [],
+            "goals": [[1, 1, "lesson:1", 1, 1, 0, "learning"]], "sessions": [[1, 2]],
         })
 
     def test_six_tables_with_both_schemas(self):
@@ -87,7 +87,7 @@ class ProjectionTest(unittest.TestCase):
         with patch.object(projection, "MAX_ROWS", 5), self.assertRaises(ValueError):
             projection.export(self.db)
         self.assertFalse(self.db.in_transaction)
-        with patch.object(projection, "MAX_ROWS", 6):
+        with patch.object(projection, "MAX_ROWS", 7):
             self.assertEqual(len(projection.export(self.db)), 6)
 
 

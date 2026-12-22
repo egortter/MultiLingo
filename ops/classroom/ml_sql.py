@@ -100,7 +100,11 @@ def run(code, line):
     if line == ".tables":
         print("Таблица           Строк")
         for name in COLUMNS:
-            print(f"{name:16} {len(tables[name]['rows']):6}")
+            rows = tables[name]["rows"]
+            if name == "sessions":
+                print(f"{name:16} {len(rows):6}  по ученикам, всего сеансов {sum(r[1] for r in rows)}")
+            else:
+                print(f"{name:16} {len(rows):6}")
         return
     if line.startswith(".schema"):
         name = line[len(".schema"):].strip()
