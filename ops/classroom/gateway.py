@@ -61,6 +61,23 @@ def fail(status):
     return Response(status_code=status, headers=HEADERS)
 
 
+def for_client(data, version, slot):
+    tables = json.loads(data)["tables"]
+    if version != "2":
+        # Old clients require the original schema. Project it here, outside SQLite.
+        users = tables["users"]
+        if users["columns"][:2] != ["id", "learning_goal"]:
+            raise ValueError("Unexpected columns")
+        users["columns"] = users["columns"][:2]
+        users["rows"] = [row[:2] for row in users["rows"]]
+        tables["web_profiles"] = {"columns": ["user_id", "occupation"], "rows": []}
+    elif slot not in {"1", "2", "3", "4", "5"}:
+        # Temporary connectivity checks don't need authentication data.
+        for row in tables["users"]["rows"]:
+            row[2:] = ["[скрыто]", "[скрыто]"]
+    return json.dumps({"tables": tables}, allow_nan=False, separators=(",", ":")).encode("ascii")
+
+
 async def tables(request):
     if request.method != "POST":
         return fail(405)
@@ -90,6 +107,7 @@ async def tables(request):
                 data = await asyncio.wait_for(snapshot(), timeout=5)
         if allowed_slot(header) != slot:
             return fail(401)
+        data = for_client(data, request.headers.get("x-multilingo-sql"), slot)
         return Response(data, media_type="application/json", headers=HEADERS)
     except Exception:
         return fail(503)

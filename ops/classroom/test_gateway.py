@@ -11,11 +11,22 @@ import gateway
 
 
 class Requests(unittest.IsolatedAsyncioTestCase):
+    def test_client_versions(self):
+        users = {"columns": ["id", "learning_goal", "login_hash", "password_hash"],
+                 "rows": [[1, "study", "test-login", "test-password"]]}
+        body = json.dumps({"tables": {"users": users}}).encode()
+        old = json.loads(gateway.for_client(body, None, "1"))["tables"]
+        self.assertEqual(old["users"]["rows"], [[1, "study"]])
+        self.assertEqual(old["web_profiles"]["rows"], [])
+        self.assertEqual(json.loads(gateway.for_client(body, "2", "1"))["tables"], {"users": users})
+
+        self.assertNotIn(b"test-password", gateway.for_client(body, "2", "0"))
+
     async def test_access(self):
         with tempfile.TemporaryDirectory() as d:
             grants = Path(d) / 'readers.json'
             digest = hashlib.sha256(b'x' * 32).hexdigest()
-            call = AsyncMock(return_value=b'{"tables":{}}')
+            call = AsyncMock(return_value=b'{"tables":{"users":{"columns":["id","learning_goal"],"rows":[]}}}')
             def set_expiry(when):
                 grants.write_text(json.dumps({"1": {"digest": digest, "until": when}}))
             async def request(code, method="POST", proto="https", body=b""):
@@ -49,7 +60,7 @@ class Requests(unittest.IsolatedAsyncioTestCase):
                 set_expiry(time.time() + 300)
                 async def read():
                     await asyncio.sleep(0.01)
-                    return b'{"tables":{}}'
+                    return b'{"tables":{"users":{"columns":["id","learning_goal"],"rows":[]}}}'
                 with patch.object(gateway, "snapshot", read), patch.object(gateway, "WORKERS", asyncio.Semaphore(3)):
                     answers = await asyncio.gather(*(request(code) for _ in range(5)))
                     self.assertEqual([r.status_code for r in answers], [200] * 5)

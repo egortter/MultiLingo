@@ -14,7 +14,7 @@ class SQLTest(unittest.TestCase):
     def setUp(self):
         self.code = secrets.token_urlsafe(24)
         self.tables = {k: {"columns": v.split(), "rows": []} for k, v in client.COLUMNS.items()}
-        self.tables["users"]["rows"] = [[1, "travel"], [2, "study"]]
+        self.tables["users"]["rows"] = [[1, "travel", "a" * 64, "b" * 104], [2, "study", None, None]]
         self.tables["attempts"]["rows"] = [[1, 1, "lesson:1", 1, 1]]
         network = patch.object(client.http.client, "HTTPSConnection")
         self.addCleanup(network.stop)
@@ -27,6 +27,12 @@ class SQLTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as out:
             client.run(self.code, line)
         return out.getvalue()
+
+    def test_hash_values(self):
+        rendered = self.sql("SELECT login_hash, password_hash FROM users")
+        self.assertIn("a" * 64 + " | " + "b" * 104, rendered)
+        self.assertIn("NULL | NULL", rendered)
+        self.assertEqual(self.conn.request.call_args.kwargs["headers"]["X-MultiLingo-SQL"], "2")
 
     def test_select_and_refresh(self):
         self.assertIn("1 | travel", self.sql("users"))
@@ -43,6 +49,20 @@ class SQLTest(unittest.TestCase):
         self.response.status = 401
         with self.assertRaises(client.ServiceError):
             self.sql("users")
+
+    def test_legacy_section_is_not_a_table(self):
+        old = {"columns": ["user_id", "occupation"], "rows": []}
+        self.tables["web_profiles"] = old
+        self.response.read.return_value = json.dumps({"tables": self.tables}).encode()
+        self.assertNotIn("web_profiles", self.sql(".tables"))
+        self.assertNotIn("web_profiles", self.sql(".schema"))
+        self.assertIn("1 | travel", self.sql("users"))
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.sql("SELECT * FROM web_profiles")
+        old["rows"] = [[1, "SECRET"]]
+        self.response.read.return_value = json.dumps({"tables": self.tables}).encode()
+        with self.assertRaises(client.ServiceError):
+            self.sql(".tables")
 
     def test_read_only(self):
         for line in ("ATTACH ':memory:' AS copy", "PRAGMA query_only=0", "BEGIN", "DELETE FROM users",

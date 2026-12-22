@@ -55,7 +55,7 @@ SELECT u.id, COUNT(a.id) AS attempts FROM users u LEFT JOIN attempts a ON a.user
 
 ## 4. Как зайти в следующий раз
 
-Скачивать программу повторно не нужно. Открой терминал, выполни команду для своей системы и снова вставь код из `.txt` по приглашению.
+Если в `.schema users` нет `login_hash`, один раз повтори загрузку из пункта 1. Дальше скачивать программу повторно не нужно. Открой терминал, выполни команду для своей системы и снова вставь код из `.txt` по приглашению.
 
 | Система | Команда |
 | --- | --- |
@@ -77,11 +77,12 @@ SELECT u.id, COUNT(a.id) AS attempts FROM users u LEFT JOIN attempts a ON a.user
 
 | Таблица | Доступные поля |
 | --- | --- |
-| `users` | `id`, `learning_goal` |
-| `web_profiles` | `user_id`, `occupation` |
+| `users` | `id`, `learning_goal`, `login_hash`, `password_hash` |
 | `interests` | `id`, `user_id`, `category` |
 | `attempts` | `id`, `user_id`, `activity_type`, `score`, `max_score` |
 | `observations` | `id`, `user_id`, `attempt_id`, `item_key`, `is_correct` |
 | `goals` | `id`, `user_id`, `item_key`, `attempts_count`, `correct_count`, `wrong_count`, `status` |
+
+Для проверки регистрации выполни `SELECT id, login_hash, password_hash FROM users;`. Полные хеши видны у разрешённых учебных аккаунтов. У остальных значения помечены `[скрыто, N знаков]`. Только настоящее отсутствие значения отображается как `NULL` в этих двух столбцах. Не пересылай хеши и снимки экрана.
 
 Таблица `sessions` в этой консоли всегда пустая. Логины, пароли, имена и свободный текст анкет скрыты. Не публикуй результаты с данными других людей.

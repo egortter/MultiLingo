@@ -13,10 +13,6 @@ _QUERIES = {
         SELECT id, CASE WHEN learning_goal COLLATE BINARY IN ('travel','study','friends','work')
                         THEN learning_goal END AS learning_goal
         FROM main.users ORDER BY id""",
-    "web_profiles": """
-        SELECT user_id, CASE WHEN occupation COLLATE BINARY IN ('school','college','work','other')
-                             THEN occupation END AS occupation
-        FROM main.web_profiles ORDER BY user_id""",
     "interests": """
         SELECT id, user_id, name AS category FROM main.interests
         WHERE name COLLATE BINARY IN ('music','film','science','games','sport','arts') ORDER BY id""",
@@ -35,7 +31,7 @@ _QUERIES = {
 }
 
 
-def export(source: sqlite3.Connection) -> dict[str, dict]:
+def export(source: sqlite3.Connection, training=None) -> dict[str, dict]:
     """One consistent read. Oversize or malformed numeric data fails the entire snapshot."""
     result = {"sessions": {"columns": ["user_id", "session_count"], "rows": []}}
     remaining = MAX_ROWS
@@ -55,6 +51,20 @@ def export(source: sqlite3.Connection) -> dict[str, dict]:
                     rows.append(list(row))
                     remaining -= 1
                 result[table] = {"columns": columns, "rows": rows}
+        if training is not None:
+            users = result["users"]
+            users["columns"].extend(("login_hash", "password_hash"))
+            # A grant is bound to the exact training record, even on a restored database.
+            records = source.execute(
+                "SELECT id, created_at, login_hash, password_hash FROM main.users ORDER BY id")
+            for row, (uid, created, login, password) in zip(users["rows"], records):
+                if uid != row[0]:
+                    raise ValueError("Inconsistent user list")
+                if created and training.get(str(uid)) == created:
+                    row.extend((login, password))
+                else:
+                    row.extend(None if value is None else f"[скрыто, {len(value)} знаков]"
+                               for value in (login, password))
     finally:
         source.execute("RELEASE ml_projection")
     return result

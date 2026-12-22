@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from projection import export
 
 
-def snapshot(path):
+def snapshot(path, training=None):
     uri = path.resolve(strict=True).as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=1, isolation_level=None)) as source:
         source.execute("PRAGMA query_only=ON")
@@ -18,13 +18,15 @@ def snapshot(path):
         source.execute("PRAGMA temp_store=MEMORY")
         deadline = time.monotonic() + 2
         source.set_progress_handler(lambda: time.monotonic() > deadline, 2000)
-        tables = export(source)
+        tables = export(source, training)
     return json.dumps({"tables": tables}, allow_nan=False, separators=(",", ":")).encode("ascii")
 
 
 if __name__ == "__main__":
     try:
-        body = snapshot(Path("/var/lib/multilingo-web/site.sqlite3"))
+        grants = Path(__file__).with_name("training.json")
+        training = json.loads(grants.read_bytes()) if grants.exists() else {}
+        body = snapshot(Path("/var/lib/multilingo-web/site.sqlite3"), training)
         if len(body) > 2_500_000:
             raise ValueError("Snapshot too large")
         # A partial response on timeout or a broken pipe must not become a valid snapshot.

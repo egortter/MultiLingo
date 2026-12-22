@@ -14,15 +14,14 @@ HOST = "english.elcyan.online"
 PATH = "/api/classroom/v1/tables"
 MAX_BYTES = 3 * 1024 * 1024
 COLUMNS = {
-    "users": "id learning_goal",
-    "web_profiles": "user_id occupation",
+    "users": "id learning_goal login_hash password_hash",
     "interests": "id user_id category",
     "attempts": "id user_id activity_type score max_score",
     "observations": "id user_id attempt_id item_key is_correct",
     "goals": "id user_id item_key attempts_count correct_count wrong_count status",
     "sessions": "user_id session_count",
 }
-TEXT = {"learning_goal", "occupation", "category", "activity_type", "item_key", "status"}
+TEXT = {"login_hash", "password_hash", "learning_goal", "category", "activity_type", "item_key", "status"}
 REAL = {"score", "max_score"}
 FUNCTIONS = set("""
     abs avg coalesce count dense_rank first_value group_concat ifnull instr lag last_value
@@ -38,7 +37,7 @@ class ServiceError(Exception):
 def fetch(code):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{32}", code):
         raise ServiceError("Проверь код доступа. В нём должно быть 32 символа.")
-    headers = {"Authorization": "Bearer " + code, "User-Agent": "MultiLingo-SQL/1",
+    headers = {"Authorization": "Bearer " + code, "User-Agent": "MultiLingo-SQL/2", "X-MultiLingo-SQL": "2",
                "Cache-Control": "no-store"}
     try:
         # HTTPSConnection не переходит по перенаправлениям. Запрос не содержит SQL.
@@ -58,7 +57,13 @@ def fetch(code):
         raise ServiceError("Превышен размер ответа. Данные не показаны.")
     try:
         tables = json.loads(data)["tables"]
-        if not isinstance(tables, dict) or set(tables) != set(COLUMNS):
+        if not isinstance(tables, dict):
+            raise ValueError
+        # The v1 endpoint may include an empty compatibility section for older clients.
+        if "web_profiles" in tables:
+            if tables.pop("web_profiles") != {"columns": ["user_id", "occupation"], "rows": []}:
+                raise ValueError
+        if set(tables) != set(COLUMNS):
             raise ValueError
         for name, fields in COLUMNS.items():
             cols = fields.split()
@@ -87,7 +92,7 @@ def authorize(action, arg1, arg2, database, source):
 
 def cell(value):
     text = "NULL" if value is None else str(value)
-    return "".join(ch if ch.isprintable() else " " for ch in text[:90])
+    return "".join(ch if ch.isprintable() else " " for ch in text[:256])
 
 
 def run(code, line):
@@ -149,6 +154,8 @@ def main():
     run(code, ".tables")
     print("""
 Данные с сервера MultiLingo. Каждая команда заново запрашивает доступные поля.
+Хеши показаны для разрешённых учебных записей. Не публикуй их.
+[скрыто, N знаков] означает ограничение доступа. NULL означает отсутствие значения.
 .tables — список таблиц    .schema users — поля    users — строки    .quit — выход
 Один запрос на строку. Примеры
 SELECT id, learning_goal FROM users;
