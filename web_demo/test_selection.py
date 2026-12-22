@@ -69,7 +69,52 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(self.student.post("/api/vocabulary", json={"text": "journey"}).status_code, code)
             self.assertEqual(self.student.get("/api/vocabulary").status_code, code)
 
+    @patch("parts.vocabulary._call")
+    def test_queue_and_grades_use_the_same_session(self, call):
+        call.return_value = {"cards": [CARD], "total": 1}
+        self.assertEqual(self.student.get("/api/cards").json(), call.return_value)
+        action, guest = call.call_args.args
+        self.assertEqual(action, "cards")
+        for level in range(1, 5):
+            call.return_value = {"saved": True}
+            data = {"word": "journey", "level": level}
+            self.assertEqual(self.student.post("/api/cards/answer", json=data).json(), {"saved": True})
+            call.assert_called_with("answer", guest, "journey", level)
+        call.return_value = {"saved": False}
+        self.assertEqual(self.student.post("/api/cards/answer", json=data).status_code, 409)
+
+    @patch("parts.vocabulary._call")
+    def test_invalid_grade_or_user(self, call):
+        invalid = [{"word": "journey", "level": value} for value in (0, 5, "1", True, 2.0, None)]
+        invalid += [{"word": " ", "level": 1}, {"word": "journey", "level": 2, "user_id": 88}]
+        for data in invalid:
+            self.assertEqual(self.student.post("/api/cards/answer", json=data).status_code, 422)
+        self.assertEqual(self.student.post("/api/vocabulary/details",
+                                           json={"word": "hand", "user_id": 88}).status_code, 422)
+        call.assert_not_called()
+
+    @patch("parts.vocabulary._call")
+    def test_candidate_example_and_addition(self, call):
+        self.addCleanup(vocabulary.details.cache_clear)
+        data = {"word": "train station"}
+        call.return_value = {**data, "example": {"en": "At the train station.", "ru": "На вокзале."}}
+        for _ in range(2):
+            self.assertEqual(self.student.post("/api/vocabulary/details", json=data).json(), call.return_value)
+        _, guest, _ = call.call_args.args
+        call.assert_called_once_with("details", guest, data["word"])
+        with TestClient(app) as other:
+            other.post("/api/vocabulary/details", json=data)
+            self.assertNotEqual(call.call_args.args[1], guest)
+        call.return_value = {"added": True, "card": data}
+        result = self.student.post("/api/vocabulary", json={"text": data["word"], "relative": True})
+        self.assertEqual(result.status_code, 200)
+        call.assert_called_with("relative", guest, data["word"])
+        call.side_effect = vocabulary.MissingWord
+        self.assertEqual(self.student.post("/api/vocabulary/details", json={"word": "other"}).status_code, 404)
+
     def test_shared_menu(self):
+        self.assertEqual(self.student.get("/cards.html").status_code, 200)
+        self.assertIn("cards.html", self.student.get("/vocabulary.html").text)
         for name in ("header.js", "selection.js", "selection.css"):
             self.assertEqual(self.student.get("/src/" + name).status_code, 200)
         self.assertIn("selection.js", self.student.get("/src/header.js").text)

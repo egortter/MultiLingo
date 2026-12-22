@@ -14,7 +14,9 @@ async function api(path, { method = "GET", body } = {}) {
   const result = await response.json();
   if (!response.ok) {
     const message = typeof result.detail === "string" ? result.detail : "Проверь данные формы.";
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
   return result;
 }

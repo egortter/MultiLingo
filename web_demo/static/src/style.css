@@ -591,3 +591,23 @@ dd { color: #525251; }
   .speech .sheet { padding-block: 20px; }
   .word-audio { gap: 6px; padding-inline: 9px; }
 }
+
+/* Шесть разделов курса, включая карточки. */
+.header-inner nav a { white-space: nowrap; }
+@media (min-width: 996px) {
+  .header-inner nav { gap: 1px; }
+  .header-inner nav a { gap: 6px; padding-inline: 9px; }
+}
+@media (min-width: 996px) and (max-width: 1120px) {
+  .header-inner nav a { padding-inline: 6px; }
+  .header-inner nav a .icon { display: none; }
+}
+@media (max-width: 700px) {
+  .header-inner nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .header-inner nav a { flex-direction: row; font-size: 13px; padding: 9px 0; gap: 4px; }
+  .header-inner nav .icon { width: 17px; height: 17px; }
+}
+@media (max-width: 390px) {
+  .header-inner nav a { font-size: 12px; }
+  .header-inner nav .icon { display: none; }
+}

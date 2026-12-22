@@ -45,65 +45,190 @@ function playWord(word, button, status) {
 
 window.addEventListener("pagehide", stopWord);
 
-const table = document.querySelector("#vocabulary");
-const list = table.querySelector("tbody");
-const empty = document.querySelector("#empty");
-const message = document.querySelector("#status");
-const rows = new Map();
+const byId = id => document.getElementById(id);
+const words = { id: "words", page: 0, size: 5, items: [] };
+const relatives = { id: "relatives", page: 0, size: 3, items: [] };
+const details = new Map();
+const waiting = new Set();
+let fetching = false;
+let adding = "";
 let revision = 0;
 
-function showCard({ word, meaning, translation }) {
-  const key = word.toLowerCase();
-  let row = rows.get(key);
-  if (!row) {
-    row = document.querySelector("#word-row").content.querySelector("tr").cloneNode(true);
-    row.querySelector(".entry-word span").textContent = word;
-    const button = row.querySelector(".pronounce");
-    button.title = "Послушать " + word;
-    button.setAttribute("aria-label", button.title);
-    button.onclick = () => playWord(word, button, row.querySelector("small"));
-    rows.set(key, row);
-    list.append(row);
+// Показываем сохранённые значения сразу. Примеры и подсказки для новых
+// слов запрашиваем по одной строке, пока она видна на экране.
+const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (isIntersecting) waiting.add(target);
+    else waiting.delete(target);
   }
-  row.querySelector(".meaning").textContent = meaning || "—";
-  row.querySelector(".translation").textContent = translation || "—";
+  loadNext();
+}) : null;
+
+function fill(row, data) {
+  const { word, translation, meaning } = row.entry;
+  if (!data.example?.en || data.word !== word) throw new Error();
+  row.querySelector(".translation").textContent = translation || data.translation || "—";
+  row.querySelector(".meaning").textContent = meaning || data.meaning || "—";
+  row.querySelector(".example").textContent = data.example.en;
+  row.querySelector(".example-ru").textContent = data.example.ru || "";
+  row.querySelector(".loading").hidden = true;
+  row.querySelector("[data-retry]").hidden = true;
+}
+
+async function loadNext() {
+  if (fetching || adding) return;
+  fetching = true;
+  try {
+    for (const row of waiting) {
+      if (adding) break;
+      waiting.delete(row);
+      if (!row.isConnected) continue;
+      observer?.unobserve(row);
+      const word = row.entry.word;
+      try {
+        const data = details.get(word) || await api("/api/vocabulary/details", {
+          method: "POST", body: { word },
+        });
+        fill(row, data);
+        details.set(word, data);
+      } catch {
+        const label = row.querySelector(".loading");
+        label.textContent = "Не удалось загрузить.";
+        const retry = row.querySelector("[data-retry]");
+        retry.hidden = false;
+        retry.onclick = () => {
+          retry.hidden = true;
+          label.textContent = "Загружаем…";
+          waiting.add(row);
+          loadNext();
+        };
+      }
+    }
+  } finally {
+    fetching = false;
+  }
+}
+
+function showRow(entry, candidate) {
+  const { word, meaning, translation } = entry;
+  const row = byId("word-row").content.querySelector("tr").cloneNode(true);
+  row.entry = entry;
+  row.dataset.word = word;
+  row.querySelector(".entry-word span").textContent = word;
+  row.querySelector(".meaning").textContent = meaning || "…";
+  row.querySelector(".translation").textContent = translation || "…";
+  const button = row.querySelector(".pronounce");
+  button.title = "Послушать " + word;
+  button.setAttribute("aria-label", button.title);
+  button.onclick = () => playWord(word, button, row.querySelector("small"));
+  if (candidate) {
+    const add = row.querySelector("[data-add]");
+    add.hidden = false;
+    add.setAttribute("aria-label", "Добавить в словарь " + word);
+    add.disabled = Boolean(adding);
+    add.onclick = () => addCandidate(word);
+  }
+  if (details.has(word)) fill(row, details.get(word));
+  else if (observer) observer.observe(row);
+  else waiting.add(row);
+  return row;
+}
+
+function render(group) {
+  const { id, items, size } = group;
+  const body = byId(id);
+  if (active && body.contains(active.button)) stopWord();
+  for (const row of body.rows) {
+    observer?.unobserve(row);
+    waiting.delete(row);
+  }
+  const last = Math.max(0, Math.ceil(items.length / size) - 1);
+  group.page = Math.min(group.page, last);
+  const start = group.page * size;
+  body.closest("table").hidden = !items.length;
+  body.replaceChildren(...items.slice(start, start + size).map(item => showRow(item, group === relatives)));
+  const pages = byId(id + "-pages");
+  pages.hidden = !last;
+  pages.querySelector("span").textContent = (group.page + 1) + " из " + (last + 1);
+  byId(id + "-prev").disabled = group.page === 0;
+  byId(id + "-next").disabled = group.page === last;
+  loadNext();
+}
+
+for (const group of [words, relatives]) {
+  for (const [direction, offset] of [["prev", -1], ["next", 1]]) {
+    byId(group.id + "-" + direction).onclick = () => {
+      group.page += offset;
+      render(group);
+      const table = byId(group.id).closest("table");
+      if (table.getBoundingClientRect().top < 0) table.scrollIntoView({ block: "start" });
+    };
+  }
 }
 
 function showVocabulary() {
-  message.hidden = true;
-  table.hidden = rows.size === 0;
-  empty.hidden = rows.size > 0;
+  byId("status").hidden = true;
+  byId("empty").hidden = words.items.length !== 0;
+  byId("discovery").hidden = false;
+  byId("no-relatives").hidden = relatives.items.length !== 0;
+  byId("word-count").hidden = false;
+  byId("word-count").textContent = words.items.length;
+  byId("relative-count").textContent = relatives.items.length;
+  render(words);
+  render(relatives);
 }
 
 async function loadVocabulary() {
   const request = ++revision;
   try {
-    const { cards } = await api("/api/vocabulary");
+    const data = await api("/api/vocabulary");
     if (request !== revision) return;
-    stopWord();
-    list.replaceChildren();
-    rows.clear();
-    cards.forEach(showCard);
+    words.items = data.cards.slice().reverse();
+    relatives.items = data.relatives || [];
     showVocabulary();
   } catch {
     if (request !== revision) return;
-    empty.hidden = true;
-    message.hidden = false;
-    message.textContent = "Не удалось загрузить словарь. Обнови страницу.";
+    byId("status").hidden = false;
+    byId("status").textContent = "Не удалось обновить словарь. Попробуй перезагрузить страницу.";
   }
 }
 
-window.addEventListener("vocabularychange", ({ detail }) => {
-  // Ответ на предыдущий запрос мог ещё не содержать только что добавленное слово.
+function saved(card) {
   revision++;
-  showCard(detail);
+  const other = entry => entry.word.toLowerCase() !== card.word.toLowerCase();
+  words.items = [card, ...words.items.filter(other)];
+  words.page = 0;
+  relatives.items = relatives.items.filter(other);
   showVocabulary();
-});
+  // Аяз пополняет список связанных слов при каждом добавлении.
+  return loadVocabulary();
+}
+
+async function addCandidate(word) {
+  if (adding) return;
+  adding = word;
+  const status = byId("add-status");
+  status.textContent = "Добавляем «" + word + "»…";
+  for (const button of document.querySelectorAll("[data-add]")) button.disabled = true;
+  try {
+    const result = await api("/api/vocabulary", { method: "POST", body: { text: word, relative: true } });
+    if (!result?.card?.word) throw new Error();
+    status.textContent = "«" + word + "» теперь в словаре.";
+    await saved(result.card);
+  } catch (error) {
+    status.textContent = error.message || "Не удалось добавить слово. Попробуй ещё раз.";
+  } finally {
+    adding = "";
+    for (const button of document.querySelectorAll("[data-add]")) button.disabled = false;
+    loadNext();
+  }
+}
+
+window.addEventListener("vocabularychange", event => saved(event.detail));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) loadVocabulary();
 });
 window.addEventListener("pageshow", event => {
   if (event.persisted) loadVocabulary();
 });
-
 loadVocabulary();

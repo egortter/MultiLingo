@@ -14,8 +14,14 @@ from threading import BoundedSemaphore, Lock
 WORKER = Path(__file__).resolve().parents[1] / "dictionary_service.py"
 RUN = token_hex(12)
 _slots = BoundedSemaphore(3)
+# Один из четырёх процессов службы оставляем для чтения и оценок.
+_quick = BoundedSemaphore(1)
 _pending = {}
 _guard = Lock()
+
+
+class MissingWord(RuntimeError):
+    pass
 
 
 class Unavailable(RuntimeError):
@@ -41,10 +47,14 @@ def _scope():
     return RUN
 
 
-def _call(action, user_id, text=""):
-    payload = json.dumps({"user": user_id, "run": _scope(), "action": action, "text": text}).encode() + b"\n"
-    if not _slots.acquire(blocking=False):
-        raise Busy
+def _call(action, user_id, text="", level=None):
+    payload = json.dumps({"user": user_id, "run": _scope(), "action": action, "text": text,
+                          "level": level}, ensure_ascii=False).encode() + b"\n"
+    slots = _slots
+    if not slots.acquire(blocking=False):
+        if action not in ("list", "cards", "answer") or not _quick.acquire(blocking=False):
+            raise Busy
+        slots = _quick
     try:
         address = os.getenv("MULTILINGO_WORDS_SOCKET")
         if address:
@@ -60,20 +70,22 @@ def _call(action, user_id, text=""):
                 input=payload, stdout=subprocess.PIPE, timeout=85, check=True,
             ).stdout
         result = json.loads(raw)
+        if result.get("error") == "missing":
+            raise MissingWord
         if "error" in result:
             raise Unavailable
         return result
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise Unavailable from error
     finally:
-        _slots.release()
+        slots.release()
 
 
 def get_words(user_id):
     return _call("list", user_id)
 
 
-def add_word(word, user_id):
+def add_word(word, user_id, *, relative=False):
     word = word.lower()
     # Повтор того же слова из другой вкладки ждёт результат первого запроса.
     # Ожидание не занимает второй слот службы словаря.
@@ -87,7 +99,7 @@ def add_word(word, user_id):
     if existing is not None:
         return {**existing[1].result(), "added": False}
     try:
-        response = _call("add", user_id, word)
+        response = _call("relative" if relative else "add", user_id, word)
         result.set_result(response)
         return response
     except Exception as error:
@@ -100,3 +112,17 @@ def add_word(word, user_id):
 
 def translate(text, user_id):
     return _call("translate", user_id, text)
+
+
+@lru_cache(maxsize=512)
+def details(word, user_id):
+    # Один и тот же пример при возврате на страницу. Ошибки не кэшируются.
+    return _call("details", user_id, word)
+
+
+def cards(user_id):
+    return _call("cards", user_id)
+
+
+def answer_card(word, level, user_id):
+    return _call("answer", user_id, word, level)

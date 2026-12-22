@@ -16,37 +16,78 @@
     <section class="paper vocabulary">
       <div class="lesson-band mint">
         <div>
-          <h1>Словарь</h1>
-          <p>В гостевом режиме слова сохраняются до конца сеанса.</p>
+          <h1>Мой словарь <span class="count" id="word-count" hidden></span></h1>
+          <p>Слушай слова и смотри, как они звучат в предложениях.</p>
         </div>
-        <img src="assets/cards.svg" alt="">
+        <a href="cards.html" class="primary">
+          <img class="icon" src="assets/icons/cards.svg" alt="">Карточки
+        </a>
       </div>
       <div class="sheet">
         <p id="status" role="status">Загружаем словарь…</p>
         <div id="empty" hidden>
           <h2>Добавь первое слово</h2>
-          <p>Выдели английское слово и нажми «В словарь». Попробуй прямо здесь на слове <strong lang="en">journey</strong>.</p>
-          <div class="word-sources">
-            <a class="primary" href="lesson.html">К уроку<img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
-            <a href="listening.html">К аудированию<img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
-          </div>
+          <p>Выбери слово ниже или выдели его в <a href="lesson.html">уроке</a> и нажми «В словарь».</p>
         </div>
-        <table id="vocabulary" aria-label="Сохранённые слова" hidden>
+        <table class="entries" id="vocabulary" aria-label="Сохранённые слова" hidden>
           <thead>
             <tr>
               <th scope="col">Слово</th>
-              <th scope="col">Значение</th>
               <th scope="col">Перевод</th>
+              <th scope="col">Определение</th>
+              <th scope="col">Пример употребления</th>
             </tr>
           </thead>
-          <tbody></tbody>
+          <tbody id="words"></tbody>
         </table>
+        <div class="pager" id="words-pages" hidden>
+          <button type="button" id="words-prev" aria-label="Назад · Сохранённые слова">
+            <img class="icon" src="assets/icons/arrow-left.svg" alt="">
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" id="words-next" aria-label="Дальше · Сохранённые слова">
+            <img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="paper vocabulary" id="discovery" hidden>
+      <div class="sheet">
+        <div class="discover-title">
+          <img src="assets/cards.svg" alt="">
+          <div>
+            <h2>Что добавить в словарь <span class="count" id="relative-count"></span></h2>
+            <p>Выбери слова, которые хочешь выучить.</p>
+          </div>
+        </div>
+        <p id="add-status" role="status"></p>
+        <p id="no-relatives" hidden>Здесь появятся новые варианты, когда ты добавишь слова из урока.</p>
+        <table class="entries" id="suggestions" aria-label="Новые слова" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Слово</th>
+              <th scope="col">Перевод</th>
+              <th scope="col">Определение</th>
+              <th scope="col">Пример употребления</th>
+            </tr>
+          </thead>
+          <tbody id="relatives"></tbody>
+        </table>
+        <div class="pager" id="relatives-pages" hidden>
+          <button type="button" id="relatives-prev" aria-label="Назад · Новые слова">
+            <img class="icon" src="assets/icons/arrow-left.svg" alt="">
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" id="relatives-next" aria-label="Дальше · Новые слова">
+            <img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          </button>
+        </div>
       </div>
     </section>
   </main>
   <template id="word-row">
     <tr>
-      <th scope="row">
+      <td>
         <div class="entry-word">
           <button type="button" class="pronounce" aria-pressed="false">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -56,10 +97,18 @@
           </button>
           <span lang="en"></span>
         </div>
+        <button type="button" data-add hidden><span aria-hidden="true">＋</span> В словарь</button>
         <small role="status"></small>
-      </th>
-      <td><span class="entry-label" aria-hidden="true">Значение</span><span class="meaning" lang="en"></span></td>
+      </td>
       <td><span class="entry-label" aria-hidden="true">Перевод</span><span class="translation"></span></td>
+      <td><span class="entry-label" aria-hidden="true">Определение</span><span class="meaning" lang="en"></span></td>
+      <td>
+        <span class="entry-label" aria-hidden="true">Пример употребления</span>
+        <span class="example" lang="en"></span>
+        <span class="example-ru"></span>
+        <span class="loading">Готовим пример…</span>
+        <button type="button" data-retry hidden>Повторить</button>
+      </td>
     </tr>
   </template>
   <script src="src/api.js"></script>

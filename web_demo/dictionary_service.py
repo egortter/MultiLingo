@@ -1,7 +1,7 @@
 """Адаптер словаря Аяза. Каждый вызов выполняется в отдельном процессе.
 
-У словаря свои main, app и db, одно имя файла SQLite и UNIQUE(word).
-Не импортируем его в процесс сайта и даём каждому ученику отдельную БД.
+Сохраняем отдельные файлы аккаунтов, в том числе созданные со старым
+ограничением UNIQUE(word). Функции словаря выполняются вне процесса сайта.
 """
 from functools import partial
 import json
@@ -35,7 +35,7 @@ def handle(request, directory, accounts=None):
     if action == "translate":
         return {"translation": translate(text)}
 
-    if action not in ("list", "add"):
+    if action not in ("list", "add", "relative", "details", "cards", "answer"):
         raise ValueError
     if action == "add" and not (len(text) <= 64 and re.fullmatch(r"[a-z]+(?:['-][a-z]+)*", text)):
         raise ValueError
@@ -58,22 +58,59 @@ def handle(request, directory, accounts=None):
             except FileExistsError:
                 pass
     db.get_conn = partial(sqlite3.connect, path, timeout=10)
-    from main import show_table
+    from main import answer_card, get_cards, get_sentence_api, show_table
     from words import add_word
+    from ai import get_meaning
 
-    def cards():
-        return [{field: row[field] or "" for field in ("word", "meaning", "translation")}
-                for row in show_table(uid)["cards"] if row["user_id"] == uid]
+    if action == "answer":
+        level = request.get("level")
+        if type(level) is not int or not 1 <= level <= 4:
+            raise ValueError
+        # Две вкладки могут одновременно прислать оценку одной карточки.
+        # На VPS процессы службы разделяют эту блокировку до записи нового срока.
+        with path.open("rb") as lock:
+            if os.name == "posix":
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            if not any(row["word"] == text for row in get_cards(uid)):
+                return {"saved": False}
+            answer_card(text, level, uid)
+            return {"saved": True}
 
-    rows = cards()
+    def public_card(row):
+        return {key: row[key] or "" for key in ("word", "translation", "meaning")}
+
+    table = show_table(uid)
+    saved = {row["word"].casefold(): public_card(row)
+             for row in table["cards"] if row["user_id"] == uid}
+    if action == "cards":
+        return {"cards": [public_card(row) for row in get_cards(uid)], "total": len(saved)}
+
+    candidates = {}
+    for row in sorted(table["relatives"], key=lambda r: -float(r["frequency_rank"])):
+        key = row["word"].casefold()
+        if row["user_id"] == uid and key not in saved and key not in candidates:
+            candidates[key] = {"word": row["word"], "frequency_rank": row["frequency_rank"]}
     if action == "list":
-        return {"cards": rows}
-    for row in rows:
-        if row["word"] == text:
-            return {"added": False, "card": row}
-    add_word(text, uid)
-    card = next(row for row in cards() if row["word"] == text)
-    return {"added": True, "card": card}
+        return {"cards": list(saved.values()), "relatives": list(candidates.values())}
+
+    card = saved.get(text.casefold())
+    candidate = candidates.get(text.casefold())
+    if action in ("relative", "details") and not (card or candidate):
+        return {"error": "missing"}
+    if action == "details":
+        # В relatives есть только слово и частотность. Просмотр не добавляет слово.
+        word = (card or candidate)["word"]
+        entry = card or {"word": word, "translation": translate(word), "meaning": get_meaning(word)}
+        return {**entry, "example": get_sentence_api(word)}
+
+    if card:
+        return {"added": False, "card": card}
+    word = candidate["word"] if action == "relative" else text
+    add_word(word, uid)
+    added = next(row for row in show_table(uid)["cards"]
+                 if row["user_id"] == uid and row["word"] == word)
+    return {"added": True, "card": public_card(added)}
 
 
 def reply(raw, directory, accounts=None):

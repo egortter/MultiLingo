@@ -110,8 +110,46 @@ def words(user_id: int = Depends(current_user)):
     return vocabulary.get_words(user_id)
 
 
+class Addition(Selection):
+    relative: bool = Field(False, strict=True)
+
+
+class DictionaryWord(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    word: str = Field(strict=True, min_length=1, max_length=240)
+
+
+class CardAnswer(DictionaryWord):
+    level: int = Field(strict=True, ge=1, le=4)
+
+
+@app.exception_handler(vocabulary.MissingWord)
+async def missing_word(request, error):
+    return JSONResponse({"detail": "Этого слова нет в твоём списке."}, status_code=404)
+
+
+@app.post("/api/vocabulary/details")
+def word_details(item: DictionaryWord, user_id: int = Depends(current_user)):
+    return vocabulary.details(item.word, user_id)
+
+
+@app.get("/api/cards")
+def review_cards(user_id: int = Depends(current_user)):
+    return vocabulary.cards(user_id)
+
+
+@app.post("/api/cards/answer")
+def rate_card(item: CardAnswer, user_id: int = Depends(current_user)):
+    result = vocabulary.answer_card(item.word, item.level, user_id)
+    if not result["saved"]:
+        raise HTTPException(409, "Этой карточки уже нет в очереди на повторение.")
+    return result
+
+
 @app.post("/api/vocabulary")
-def add_to_vocabulary(selection: Selection, user_id: int = Depends(current_user)):
+def add_to_vocabulary(selection: Addition, user_id: int = Depends(current_user)):
+    if selection.relative:
+        return vocabulary.add_word(selection.text, user_id, relative=True)
     word = selection.text.strip(" .,!?;:'\"()…")
     if len(word) > 64 or not re.fullmatch("[a-zA-Z]+(?:['-][a-zA-Z]+)*", word):
         raise HTTPException(422, "В словарь можно добавить только одно слово.")
@@ -150,8 +188,8 @@ def audio_response(text: str):
 
 @app.get("/api/vocabulary/audio")
 def pronounce(word: str, user_id: int = Depends(current_user)):
-    # Озвучиваем только слова из словаря текущего ученика.
-    for card in vocabulary.get_words(user_id)["cards"]:
+    listing = vocabulary.get_words(user_id)
+    for card in listing["cards"] + listing.get("relatives", []):
         if card["word"] == word:
             return audio_response(word)
     raise HTTPException(404, "Слова нет в словаре.")

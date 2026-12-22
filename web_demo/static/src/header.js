@@ -3,6 +3,7 @@ const sections = [
   ["index", "Мой курс", "graduation-cap"],
   ["speaking", "Speaking", "audio-lines"],
   ["vocabulary", "Словарь", "book-open"],
+  ["cards", "Карточки", "cards"],
   ["games", "Игры", "gamepad-2"],
 ];
 
