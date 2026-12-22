@@ -45,7 +45,8 @@ class TestSQL(unittest.TestCase):
             before = path.read_bytes()
             result = run_console(path, "users", "PRAGMA query_only=OFF", "DELETE FROM users",
                                  ".demo", "SELECT COUNT(*) FROM users", ".live", "SELECT COUNT(*) FROM users")
-            self.assertNotIn("example.invalid", result)
+            self.assertNotIn("sample-one", result)
+            self.assertNotIn("key-one", result)
             self.assertNotIn("unusable", result)
             self.assertIn("COUNT(*)\n0", result)
             self.assertIn("COUNT(*)\n3", result)

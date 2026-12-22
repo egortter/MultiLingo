@@ -1,5 +1,6 @@
 """Run from the root with python -B tests/check_accounts.py /path/to/backend."""
 from contextlib import closing
+import hmac
 import os
 from pathlib import Path
 import secrets
@@ -21,7 +22,10 @@ def check(client, path):
         call("GET", url, 200)
     for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress"):
         call("GET", url, 401)
+    assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     student = {"login": "test_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
+    assert client.post("/api/auth/register", json=student,
+                       headers={"Origin": "https://elsewhere.invalid"}).status_code == 403
     call("POST", "/api/auth/login", 401, student)
     short = call("POST", "/api/auth/register", 422, {**student, "password": "short"})
     assert "short" not in short.text
@@ -29,11 +33,14 @@ def check(client, path):
 
     first = client.post("/api/auth/register", json=student)
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-        rows = db.execute("SELECT email, password_hash FROM users").fetchall()
+        rows = db.execute("SELECT login, login_hash, password_hash FROM users").fetchall()
         sessions = db.execute("SELECT count(*) FROM sessions").fetchone()[0]
         if rows:
-            address, stored = rows[0]
-            assert student["login"] not in address and address.endswith("@login.invalid")
+            tag, lookup, stored = rows[0]
+            expected = hmac.new(os.environ["MULTILINGO_LOGIN_KEY"].encode(),
+                                student["login"].encode(), "sha256").hexdigest()
+            assert tag == expected
+            assert lookup == hmac.new(os.environ["JWT_SECRET_KEY"].encode(), tag.encode(), "sha256").hexdigest()
             assert student["password"] != stored
         print(f"Registration HTTP {first.status_code}, users={len(rows)}, sessions={sessions}")
     if first.status_code != 201:
@@ -41,6 +48,7 @@ def check(client, path):
         call("GET", "/api/auth/session", 401)
         raise AssertionError("Registration failed. Check the backend session creation.")
     assert first.json() == {"authenticated": True}
+    call("POST", "/api/auth/register", 409, {**student, "login": " " + student["login"].upper() + " "})
     assert {"secure", "httponly", "samesite=strict"} <= {
         item.strip().lower() for item in first.headers["set-cookie"].split(";")}
     call("GET", "/api/auth/session", 200)
@@ -62,7 +70,11 @@ def check(client, path):
     call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected
-    print("OK: two students, lesson, revocation and re-login")
+    with closing(sqlite3.connect(path)) as db:
+        with db:
+            db.execute("UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE revoked_at IS NULL")
+    call("GET", "/api/auth/session", 401)
+    print("OK: two students, lesson, revocation, re-login and expiry")
 
 
 def main():

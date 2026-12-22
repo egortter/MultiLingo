@@ -27,8 +27,8 @@ def main():
         with closing(sqlite3.connect(path)) as db:
             assert not any(validate(db).values())
         with backend.get_connection() as db:
-            db.executemany("INSERT INTO users (id,email,password_hash) VALUES(?,?,'unusable')",
-                           [(1, "one@example.invalid"), (2, "two@example.invalid")])
+            db.executemany("INSERT INTO users (id,login,login_hash,password_hash) VALUES(?,?,?,'unusable')",
+                           [(1, "one", "test1"), (2, "two", "test2")])
         profile = {"goal": "travel", "occupation": "school", "interests": ["music", "sport"],
                    "hobbies": "demo"}
         data.save_profile(1, profile)

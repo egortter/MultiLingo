@@ -3,6 +3,15 @@ function goToPage(path) {
   window.location.replace(path);
 }
 
+// Не оставляем на экране анкету другого ученика после смены сеанса в соседней вкладке.
+let accountEvents;
+try {
+  if ("BroadcastChannel" in window) {
+    accountEvents = new BroadcastChannel("multilingo-auth");
+    accountEvents.onmessage = () => window.location.reload();
+  }
+} catch { /* Вкладки могут быть изолированы настройками браузера. */ }
+
 async function api(path, { method = "GET", body } = {}) {
   const account = path.startsWith("/api/auth/");
   const options = { method, credentials: "same-origin", cache: "no-store", redirect: "error" };
@@ -19,6 +28,7 @@ async function api(path, { method = "GET", body } = {}) {
     } catch {
       throw new Error("Сервер недоступен. Проверь подключение и попробуй ещё раз.");
     }
+    if (account && method === "POST" && response.ok) accountEvents?.postMessage("changed");
     if (response.status === 204) return null;
     const result = await response.json().catch(() => null);
     if (!response.ok) {

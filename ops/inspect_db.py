@@ -10,7 +10,7 @@ TABLES = {
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
     "cards": "Слова", "relatives": "Связанные слова",
 }
-HIDDEN = {("users", "email"), ("users", "password_hash"), ("sessions", "token_hash")}
+HIDDEN = {("users", "email"), ("users", "login"), ("users", "login_hash"), ("users", "password_hash"), ("sessions", "token_hash")}
 
 
 def configure(db, live):
@@ -134,12 +134,13 @@ def main(path):
                 break
 
 
-# Снимок схемы из backend/app/db.py (a170bc0) и web_demo/account_data.py (22f5780).
+# Снимок схемы из backend/app/db.py (d29b1f2) и web_demo/account_data.py (22f5780).
 # Только вымышленные строки. Команда --sample работает одним файлом без сети.
 SAMPLE_SQL = """
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    login_hash TEXT NOT NULL UNIQUE,
+    login TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     display_name TEXT NOT NULL DEFAULT '',
     native_language TEXT NOT NULL DEFAULT '',
@@ -234,10 +235,10 @@ CREATE TABLE IF NOT EXISTS web_profiles (
     hobbies TEXT NOT NULL DEFAULT ''
 );
 
-INSERT INTO users (id, email, password_hash, display_name, learning_goal) VALUES
-  (1, 'one@example.invalid', 'unusable', 'Alex', 'travel'),
-  (2, 'two@example.invalid', 'unusable', 'Sam', 'study'),
-  (3, 'three@example.invalid', 'unusable', 'Kim', 'friends');
+INSERT INTO users (id, login, login_hash, password_hash, display_name, learning_goal) VALUES
+  (1, 'sample-one', 'key-one', 'unusable', 'Alex', 'travel'),
+  (2, 'sample-two', 'key-two', 'unusable', 'Sam', 'study'),
+  (3, 'sample-three', 'key-three', 'unusable', 'Kim', 'friends');
 
 INSERT INTO web_profiles (user_id, occupation, hobbies) VALUES
   (1, 'school', 'football'), (2, 'college', 'chess'), (3, 'school', 'music');

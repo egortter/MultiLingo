@@ -1,4 +1,4 @@
-"""Адаптер форм MultiLingo к отдельной, неизменённой ветке backend."""
+"""Формы MultiLingo с отдельной проверенной копией API аккаунтов."""
 from collections import deque
 from hashlib import sha256
 import hmac
@@ -49,6 +49,12 @@ def load_backend():
 
 def initialize(backend):
     backend.init_db()
+    with backend.get_connection() as db:
+        fields = {row[1] for row in db.execute("PRAGMA table_info(users)")}
+        if not {"login", "login_hash", "password_hash"} <= fields or "email" in fields:
+            raise RuntimeError("Для входа нужна новая схема users с login и login_hash")
+    if "login" not in backend.UserRegister.model_fields or "login" not in backend.LoginRequest.model_fields:
+        raise RuntimeError("API должен принимать login при регистрации и входе")
     data = AccountData(backend)
     data.init_db()
     return data
@@ -106,7 +112,7 @@ def configured_accounts(app, guest_user, guest_data):
         name = form.login.strip().casefold()
         if not name or "@" in name:
             raise HTTPException(422, "Введи псевдоним без адреса почты.")
-        # Ветка backend требует email. Домен .invalid никогда не используется для почты.
+        # API сохраняет поле login. Передаём ему только HMAC псевдонима.
         digest = hmac.new(key.encode(), name.encode(), sha256).hexdigest()
         now = time.monotonic()
         with lock:
@@ -115,7 +121,7 @@ def configured_accounts(app, guest_user, guest_data):
             if len(recent) >= 60 or sum(k == digest for _, k in recent) >= 10:
                 raise HTTPException(429, "Попробуй через минуту.")
             recent.append((now, digest))
-        return {"email": digest + "@login.invalid", "password": form.password}
+        return {"login": digest, "password": form.password}
 
     def authenticate(payload, response, register):
         if register and len(payload["password"]) < 10:

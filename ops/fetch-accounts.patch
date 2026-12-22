@@ -1,0 +1,16 @@
+--- a/fetch_site.py
++++ b/fetch_site.py
+@@ -156,6 +156,13 @@
+
+
+ def retain_live_sections(site):
++    # Apply the administrator-installed account UI until it is part of main.
++    accounts = Path(__file__).with_name("accounts.patch")
++    if accounts.is_file() and not (site / "web_demo/accounts.py").exists():
++        info = accounts.lstat()
++        check(info.st_uid == 0 and not info.st_mode & 0o022 and not accounts.is_symlink(),
++              "untrusted accounts patch")
++        git("-C", str(site), "apply", "--include=web_demo/*", str(accounts))
+     if not LIVE_SECTIONS.is_file():
+         return
+     info = LIVE_SECTIONS.lstat()
