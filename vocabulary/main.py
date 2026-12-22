@@ -45,38 +45,55 @@ def show_table(user_id):
         ]
     }
 
-def check_myself(user_id):
+def get_cards(user_id):
     conn = get_conn()
 
     now = datetime.now().isoformat()
 
     arr = conn.execute(
-        "SELECT word, meaning, next_due_at FROM cards WHERE next_due_at <= ? AND user_id = ?", (now, user_id)
+        "SELECT word, meaning, translation FROM cards WHERE next_due_at <= ? AND user_id = ?", (now, user_id)
     ).fetchall()
 
     conn.close()
+    
+    return [
+        {"word": r[0], "meaning": r[1], "translation": r[2]}
+        for r in arr
+    ]
+    
+def get_sentence_api(word):
+    raw = get_sentence(word)
+    
+    lines = [l.strip() for l in raw.strip().split("\n") if l.strip()]
+    en = lines[0]
+    if en and en[0].isdigit():
+        en = en.split(".", 1)[1].strip()
+            
+    ru = lines[1] if len(lines) > 1 else "" 
+    
+    return {"en": en, "ru": ru}
+    
+def answer_card(word, level, user_id):
+    update_word(word, level, user_id) 
+
+def check_myself(user_id):
+    arr = get_cards(user_id)
 
     for cur in arr:
-        raw = get_sentence(cur[0])
-    
-        lines = [l.strip() for l in raw.strip().split("\n") if l.strip()]
-        en = lines[0]
-        if en and en[0].isdigit():
-            en = en.split(".", 1)[1].strip()
-            
-        ru = lines[1] if len(lines) > 1 else ""  
-        print(en)
+        sents = get_sentence_api(cur["word"])
+        
+        print(sents["en"])
         print("Нажимте ENTER для того чтобы увидет перевод!")
         input()
     
-        print(ru)
+        print(sents["ru"])
         print("Введите легкость от 1 до 4!")
         try:
             level = int(input())
         except ValueError:
             level = 3
     
-        update_word(cur[0], level, user_id)
+        answer_card(cur["word"], level, user_id)
 
     print("На сегодня все")
     
