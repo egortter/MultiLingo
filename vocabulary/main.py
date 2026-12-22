@@ -3,12 +3,44 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.db import init_db
+from app.db import init_db, get_connection
 from datetime import datetime
 from db_Vocabulary import init, get_conn
-from ai import get_sentence
+from ai import get_sentence, get_test, topic
 from words import add_word
-from repetition import update_word, get_topic
+from repetition import update_word
+
+def get_test_api():
+    return get_test()
+
+def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
+    update_word(word, last_res, user_id)
+    
+def get_topic(user_id):
+    conn = get_conn()
+    
+    rows = conn.execute("SELECT word, frequency_rank, easy_factor, next_due_at, reviewed_at FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    
+    conn.close()
+    
+    table_words = "\n".join(str(row) for row in rows)
+    
+    with get_connection() as conn2:
+        rows = conn2.execute(
+            "SELECT name, priority FROM interests WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_interests = "\n".join(str(row) for row in rows) or "пока пусто"
+
+        rows = conn2.execute(
+            "SELECT display, next_review_at, status FROM goals WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
+    
+    # table_goals = table_interests = "пока пусто"
+    
+    return topic(table_words, table_goals, table_interests)
 
 def show_table(user_id):
     conn = get_conn()
@@ -133,7 +165,7 @@ def main():
         push_new(user_id)
 
     while True:
-        print("Получить тему основываясь на данных пользователя: 0; Проверка себя: 1; Добавить слово: 2; Мне надоело: 3")
+        print("Получить тему основываясь на данных пользователя: 0; Проверка себя: 1; Добавить слово: 2; Тест: 3; Мне надоело: 4")
         x = int(input())
     
         if x == 0:
@@ -145,6 +177,8 @@ def main():
     
             add_word(new_word, user_id)
         elif x == 3:
+            print(get_test_api())
+        elif x == 4:
             return
         else:
             print(show_table(user_id))
