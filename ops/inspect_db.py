@@ -9,6 +9,7 @@ TABLES = {
     "users": "Ученики", "sessions": "Сеансы",
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
     "cards": "Слова", "relatives": "Кандидаты",
+    "daily_stats": "Занятия по дням", "user_streaks": "Серии занятий",
 }
 WORDS_SQL = "SELECT user_id, word, translation, meaning, next_due_at FROM cards ORDER BY id DESC LIMIT 20"
 HIDDEN = {("users", "email"), ("users", "login"), ("sessions", "token_hash")}

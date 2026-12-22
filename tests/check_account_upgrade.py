@@ -38,6 +38,9 @@ def main():
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript(ddl)
+            # В исходной схеме до переноса анкет витрин ещё не было.
+            db.execute("DROP TABLE IF EXISTS daily_stats")
+            db.execute("DROP TABLE IF EXISTS user_streaks")
             db.execute("ALTER TABLE users ADD COLUMN login TEXT NOT NULL")
             db.execute("CREATE TABLE web_profiles (user_id INTEGER PRIMARY KEY REFERENCES users(id) "
                        "ON DELETE CASCADE, occupation TEXT, hobbies TEXT NOT NULL DEFAULT '')")

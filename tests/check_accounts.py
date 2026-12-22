@@ -20,7 +20,8 @@ def check(client, path):
 
     for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
         call("GET", url, 200)
-    for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course"):
+    for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course",
+                "/api/v1/stats", "/api/v1/stats/daily"):
         call("GET", url, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     student = {"login": "test_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
@@ -65,7 +66,22 @@ def check(client, path):
         return [task["exercise_id"] for task in call("GET", "/api/course", 200).json() if task["solved"]]
 
     assert completed() == []
-    call("POST", "/api/attempts", 200, {"exercise_id": 109, "answer": ["a", "d", "e"]})
+    answer = {"exercise_id": 109, "answer": ["a", "d", "e"]}
+    for invalid in (-1, 3601, True, 0.5):
+        call("POST", "/api/attempts", 422, {**answer, "duration_seconds": invalid})
+    call("POST", "/api/attempts", 200, {**answer, "duration_seconds": 23})
+    stats = call("GET", "/api/v1/stats", 200).json()
+    assert stats["total_seconds"] == stats["week_seconds"] == stats["month_seconds"] == 23
+    assert stats["current_streak_days"] == stats["best_streak_days"] == 1
+    assert stats["level"]["avg_accuracy"] == 75
+    assert stats["activity_labels"]["lesson:101"] == "Fill in the gap"
+    assert stats["activities"]["lesson:1"]["count"] == 3
+    assert stats["activities"]["lesson:109"]["avg_score_percent"] == 100
+    daily = call("GET", "/api/v1/stats/daily?days=1", 200).json()
+    assert len(daily) == 2 and all(r["day"] == stats["today"] and "user_id" not in r for r in daily)
+    assert sum(r["attempts_count"] for r in daily) == 4
+    for invalid in (0, 366):
+        call("GET", f"/api/v1/stats/daily?days={invalid}", 422)
     assert completed() == [109]
     expected = {"attempts": 4, "correct": 3, "solved": 2}
     old = client.cookies["multilingo_session"]
@@ -76,6 +92,8 @@ def check(client, path):
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []
+    assert call("GET", "/api/v1/stats?user_id=1", 200).json()["activities"] == {}
+    assert call("GET", "/api/v1/stats/daily?user_id=1", 200).json() == []
     call("POST", "/api/auth/logout", 204)
     call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
     assert call("GET", "/api/me", 200).json() == profile
@@ -85,7 +103,8 @@ def check(client, path):
         with db:
             db.execute("UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE revoked_at IS NULL")
     call("GET", "/api/auth/session", 401)
-    print("OK: two students, lesson, revocation, re-login and expiry")
+    call("GET", "/api/v1/stats", 401)
+    print("OK: two students, lesson, stats, revocation, re-login and expiry")
 
 
 def main():

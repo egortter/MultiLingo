@@ -509,6 +509,25 @@ dd { color: #525251; }
 /* Аккаунт в общей шапке */
 .profile-actions { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .profile-actions .profile { min-width: 0; padding-right: 7px; }
+.profile-actions .progress-link {
+  align-items: center; justify-content: center; gap: 5px;
+  min-height: 38px; min-width: 36px; border-radius: 14px;
+  padding: 6px; font-size: 14px; font-weight: 650;
+}
+.progress-link:hover { background: var(--canvas); }
+.progress-link[aria-current] { background: var(--yellow); }
+@media (min-width: 996px), (max-width: 530px) {
+  .profile-actions .profile span, .progress-link span { display: none; }
+}
+@media (min-width: 1200px) {
+  .header-inner.wrap { width: min(1210px, 96%); }
+  .progress-link span { display: inline; }
+}
+@media (max-width: 390px) {
+  .header-inner .brand { font-size: 19px; gap: 3px; }
+  .header-inner .brand img { width: 27px; height: 27px; }
+  .header-inner .profile-actions #logout { padding-inline: 8px; }
+}
 .profile span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 104px; }
 .profile-actions .sign-in, #logout {
   justify-content: center;

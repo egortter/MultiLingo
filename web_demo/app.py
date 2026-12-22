@@ -40,6 +40,7 @@ class Attempt(BaseModel):
     # Браузер присылает выбор. Ученика определяет API, правильность — модуль урока.
     model_config = ConfigDict(extra="forbid")
     exercise_id: int = Field(strict=True, gt=0)
+    duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
     answer: str | list[str] = Field(min_length=1, max_length=1000)
 
 
@@ -60,7 +61,7 @@ def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
 
-    attempt_id = data.save_attempt(user_id, attempt.exercise_id, result["correct"])
+    attempt_id = data.save_attempt(user_id, attempt.exercise_id, result["correct"], attempt.duration_seconds)
     return {
         "attempt_id": attempt_id,
         "correct": result["correct"],
