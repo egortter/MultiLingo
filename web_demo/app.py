@@ -16,7 +16,7 @@ sessions = {}
 
 
 async def current_user(request: Request, response: Response):
-    """Только для показа на своём компьютере. При подключении входа заменить эту функцию."""
+    """Временный номер в гостевом режиме."""
     token = request.cookies.get("multilingo_demo")
     if token not in sessions:
         token = token_urlsafe(24)
@@ -24,6 +24,12 @@ async def current_user(request: Request, response: Response):
         response.set_cookie("multilingo_demo", token, httponly=True, samesite="strict")
     response.headers["Cache-Control"] = "no-store"
     return sessions[token]
+
+
+# Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
+from accounts import configured_accounts
+
+current_user, data = configured_accounts(app, current_user, data)
 
 
 class Attempt(BaseModel):
@@ -60,13 +66,16 @@ def progress(user_id: int = Depends(current_user)):
 
 
 class Profile(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # goal сохраняет совместимость с ранее выпущенной формой и проверкой сайта.
     goal: Optional[Literal["travel", "study", "friends", "work"]] = None
-    occupation: Optional[Literal["school", "college", "work", "other"]] = None
+    display_name: str = Field(default="Learner", min_length=1, max_length=80)
+    native_language: str = Field(default="", max_length=60)
+    english_level: str = Field(default="A1", min_length=1, max_length=10)
+    study_frequency: str = Field(default="", max_length=120)
     interests: list[Literal["music", "film", "science", "games", "sport", "arts"]] = Field(
         default_factory=list, max_length=6
     )
-    hobbies: str = Field(default="", max_length=160)
 
 
 @app.get("/api/me")
@@ -76,7 +85,7 @@ def profile(user_id: int = Depends(current_user)):
 
 @app.put("/api/me")
 def update_profile(profile: Profile, user_id: int = Depends(current_user)):
-    data.save_profile(user_id, profile.model_dump())
+    data.save_profile(user_id, profile.model_dump(exclude_unset=True))
     return {"saved": True}
 
 
@@ -133,7 +142,7 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 
 
 @app.post("/api/speaking/transcribe")
-async def recognize(request: Request, response: Response):
+async def recognize(request: Request, response: Response, user_id: int = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
@@ -154,6 +163,17 @@ async def recognize(request: Request, response: Response):
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     return {"text": text}
+
+
+@app.get("/api/games/snake")
+def snake(user_id: int = Depends(current_user), demo: bool = False):
+    if demo:
+        return games.snake_round([])
+    try:
+        dictionary = vocabulary.get_words(user_id)
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
+    return games.snake_round(dictionary.get("cards", []))
 
 
 @app.get("/api/games/round")

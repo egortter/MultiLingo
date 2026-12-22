@@ -1,0 +1,25 @@
+[Unit]
+Description=MultiLingo SQLite backup and test restore
+After=multilingo-web.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=multilingo-web
+StateDirectory=multilingo-web multilingo-db-backups
+StateDirectoryMode=0700
+UMask=0077
+Environment=ENGLISH_APP_DB_PATH=/var/lib/multilingo-web/site.sqlite3
+ExecStart=/usr/bin/python3 -I -B /opt/multilingo-accounts/ops/backup.py
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/etc/multilingo-web
+ProtectProc=invisible
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+MemoryMax=128M
+TimeoutStartSec=180
+LimitCORE=0

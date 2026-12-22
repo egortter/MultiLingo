@@ -1,15 +1,16 @@
+"""Локальный пример, например python vocloader.py 42. Не обращается к сайту."""
+import argparse
+
 from db import init_db, add_word
-from vocabulary_loader import get_five_words, is_correct_letter
+from start import get_five_words, is_correct_letter
+from web_demo.parts.games import DEMO_CARDS
 
-USER_ID = 1
 
-
-def start_game():
+def start_game(user_id):
     """Запускает раунд: получает 5 слов и выводит их данные."""
-    round_words = get_five_words(USER_ID, count=5)
-
-    # Если слов недостаточно — сообщение уже выведено внутри
+    round_words = get_five_words(user_id)
     if round_words is None:
+        print("Пройди больше уроков, чтобы играть")
         return
 
     for rw in round_words:
@@ -24,13 +25,12 @@ def start_game():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Проверка Змейки на пяти примерах в локальной cards.db.")
+    parser.add_argument("user_id", type=int, help="Номер ученика в локальной базе")
+    args = parser.parse_args()
+    if not 0 < args.user_id < 2**63:
+        parser.error("Нужен положительный номер ученика в диапазоне SQLite")
     init_db()
-
-    # Пример добавления слов (если ещё нет)
-    add_word("apple", "яблоко", USER_ID, easy_factor=2.5)
-    add_word("house", "дом", USER_ID, easy_factor=2.1)
-    add_word("water", "вода", USER_ID, easy_factor=1.8)
-    add_word("chair", "стул", USER_ID, easy_factor=2.4)
-    add_word("bread", "хлеб", USER_ID, easy_factor=1.9)
-
-    start_game()
+    for word, definition, ef in DEMO_CARDS:
+        add_word(word, definition, args.user_id, easy_factor=ef)
+    start_game(args.user_id)

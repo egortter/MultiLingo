@@ -9,9 +9,11 @@ async function loadProfile() {
       if (input.type === "checkbox") {
         input.checked = (profile.interests || []).includes(input.value);
       } else if (input.type === "radio") {
-        input.checked = profile[input.name] === input.value;
+        const selected = profile[input.name] || (input.name === "english_level" ? "A1" : null);
+        input.checked = selected === input.value;
       } else {
-        input.value = profile[input.name] || "";
+        const value = profile[input.name] || "";
+        input.value = input.name === "display_name" && value === "Learner" ? "" : value;
       }
     }
     save.disabled = false;
@@ -25,11 +27,13 @@ questions.addEventListener("submit", async (event) => {
   if (save.disabled) return;
   const fields = new FormData(questions);
   const profile = {
-    goal: fields.get("goal"),
-    occupation: fields.get("occupation"),
+    display_name: fields.get("display_name").trim() || "Learner",
+    native_language: fields.get("native_language").trim(),
     interests: fields.getAll("interests"),
-    hobbies: fields.get("hobbies"),
   };
+  for (const name of ["goal", "english_level", "study_frequency"]) {
+    if (fields.has(name)) profile[name] = fields.get(name);
+  }
   save.disabled = true;
   try {
     await api("/api/me", { method: "PUT", body: profile });

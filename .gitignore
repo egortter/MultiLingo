@@ -5,3 +5,12 @@ __pycache__/
 *.access.*
 MultiLingo-Access*.zip
 MultiLingo-Start*.zip
+*.py[cod]
+.venv/
+.env
+data/
+*.db
+*.db-shm
+*.db-wal
+logs/
+backups/

@@ -225,12 +225,12 @@ input:checked + span { background: #fff5c9; border-color: var(--ink); }
 /* знакомство */
 .chips { margin-bottom: 24px; }
 .options { display: flex; flex-wrap: wrap; gap: 9px; }
-.chips legend, .hobby { font-size: 19px; font-weight: 650; letter-spacing: -.014em; margin-bottom: 12px; }
+.chips legend, .profile-input { font-size: 19px; font-weight: 650; letter-spacing: -.014em; margin-bottom: 12px; }
 .chips small { display: inline-block; margin-left: 6px; }
 .chips span { font-size: 15px; border-radius: 25px; padding: 9px 16px; font-weight: 510; }
 .chips span:hover, .choices input:enabled + span:hover { border-color: #686866; }
-.hobby { display: block; }
-.hobby input {
+.profile-input { display: block; }
+.profile-input input {
   display: block;
   width: 100%;
   margin-top: 10px;
@@ -305,66 +305,6 @@ dd { color: #525251; }
 }
 @keyframes spin { to { transform: rotate(1turn); } }
 
-/* статичные примеры игр */
-.games-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 22px; }
-.games-heading p { color: var(--muted); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-.game-title { min-height: 118px; padding: 24px 28px 20px; }
-.game-title p { margin-top: 6px; font-size: 15px; }
-.board { padding: 24px 28px 30px; }
-.gaps { padding: 0; list-style: none; display: grid; gap: 9px; }
-.gaps li {
-  border-radius: 15px;
-  background: #f7f7f4;
-  padding: 9px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted);
-}
-.gaps b { font-size: 23px; color: var(--ink); display: flex; align-items: center; letter-spacing: .035em; }
-.gaps span, .tiles span {
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  width: 34px;
-  height: 36px;
-  background: white;
-  border: 2px dashed #a7a5ad;
-  color: transparent;
-  margin-inline: 3px;
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 52px));
-  justify-content: center;
-  gap: 12px;
-  margin-top: 26px;
-}
-.tiles span {
-  font-size: 27px;
-  margin: 0;
-  color: var(--ink);
-  font-weight: 710;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  background: var(--yellow);
-  border: 1.8px solid var(--ink);
-  border-radius: 15px;
-  box-shadow: 0 3px var(--ink);
-}
-.tiles span:nth-child(2) { background: #d3c7ff; }
-.tiles span:nth-child(3) { background: #b9ead7; }
-.tiles span:nth-child(4) { background: #ffc9b0; }
-.tiles span:nth-child(5) { background: #bde0ff; }
-.snake { text-align: center; }
-.snake p { font-size: 19px; font-weight: 590; letter-spacing: -.015em; }
-.snake .tiles { grid-template-columns: repeat(3, 42px); margin: 14px 0 23px; }
-.snake .tiles span { font-size: 22px; border-radius: 11px; }
-.snake .tiles span + span { border: 2px dashed #b3b6b1; background: var(--canvas); color: transparent; box-shadow: none; }
-.snake img { width: 100%; height: auto; border-radius: 16px; }
-
 /* Небольшие экраны */
 @media (max-width: 1030px) {
   .wrap { width: 93%; }
@@ -375,8 +315,6 @@ dd { color: #525251; }
   .description { max-width: 300px; }
   .hero { min-height: 290px; padding-block: 30px; }
   .shortcut { padding: 18px 22px 22px; }
-  .board { padding: 22px; }
-  .game-title { padding: 22px; min-height: 128px; }
 }
 @media (max-width: 900px) {
   .header-inner { flex-wrap: wrap; padding-block: 13px 10px; gap: 10px; }
@@ -388,9 +326,6 @@ dd { color: #525251; }
   .hero .primary { margin-top: 21px; }
   .shortcuts { gap: 14px; }
   .shortcut p { font-size: 14px; }
-  .pair { grid-template-columns: minmax(0, 1fr); }
-  .games { max-width: 620px; }
-  .game-title { min-height: auto; }
 }
 @media (max-width: 700px) {
   :root { --radius: 21px; }
@@ -451,7 +386,7 @@ dd { color: #525251; }
     aspect-ratio: 460 / 320;
     margin: 6px -23px -1px auto;
   }
-  .sheet, .lesson-band, .game-title, .board { padding-inline: 18px; }
+  .sheet, .lesson-band { padding-inline: 18px; }
   .lesson .lesson-band { padding-right: 0; }
   .lesson-band h1 { font-size: 24px; }
   .lesson-band img { max-width: 24%; }
@@ -460,15 +395,11 @@ dd { color: #525251; }
   .record { flex-direction: column; align-items: start; gap: 12px; }
   .chips small { display: block; margin: 4px 0 0; }
   .chips span { padding: 9px 13px; font-size: 14px; }
-  .hobby input { padding-inline: 12px; }
+  .profile-input input { padding-inline: 12px; }
   .choices span, .speech .sheet > p, dt, dd { font-size: 16px; }
   .choices span { padding: 14px 12px; }
   .back { font-size: 15px; margin-bottom: 15px; }
   blockquote { font-size: 19px; padding: 15px; }
-  .gaps li { padding-inline: 11px; font-size: 14px; }
-  .gaps b { font-size: 20px; }
-  .tiles { gap: 9px; }
-  .tiles span { font-size: 22px; border-radius: 11px; }
 }
 @media (max-width: 380px) {
   .wrap { width: calc(100% - 24px); }
@@ -479,7 +410,6 @@ dd { color: #525251; }
   .sticker { width: 56px; }
   .shortcut h3 { font-size: 19px; }
   .shortcut p { font-size: 13px; }
-  .tiles { gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -498,6 +428,52 @@ dd { color: #525251; }
 @media (max-width: 640px) {
   .messages { grid-template-columns: minmax(0, 1fr); }
   .trace { padding: 15px; }
+}
+
+/* Аккаунт в общей шапке */
+.profile-actions { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.profile-actions .profile { min-width: 0; padding-right: 7px; }
+.profile span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 104px; }
+.profile-actions .sign-in, #logout {
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.4;
+  padding: 10px 17px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: white;
+}
+.profile-actions .sign-in:hover { background: #373737; }
+#logout { background: white; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+#logout:hover { background: var(--canvas); }
+#logout:disabled { opacity: .6; }
+#account-error {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  width: min(260px, 85vw);
+  background: #fff1eb;
+  border-radius: 12px;
+  padding: 12px;
+  color: #962910;
+  font-size: 14px;
+}
+.welcome h1 { min-width: 0; }
+#greeting { overflow-wrap: anywhere; }
+.language { flex: none; }
+@media (min-width: 901px) and (max-width: 1190px) {
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding-right: 5px; }
+  .header-inner nav { gap: 0; }
+  .header-inner nav a { padding-inline: 10px; }
+}
+@media (max-width: 560px) {
+  .profile-actions { gap: 3px; }
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding: 4px; }
+  .profile-actions .sign-in, #logout { font-size: 14px; padding: 9px 13px; }
 }
 
 /* Озвучка и запись в Speaking */
