@@ -178,12 +178,16 @@ function showVocabulary() {
   render(relatives);
 }
 
-async function loadVocabulary() {
+async function loadVocabulary(focusWord) {
   const request = ++revision;
   try {
     const data = await api("/api/vocabulary");
     if (request !== revision) return;
     words.items = data.cards.slice().reverse();
+    if (focusWord) {
+      const index = words.items.findIndex(item => item.word.toLowerCase() === focusWord.toLowerCase());
+      if (index >= 0) words.page = Math.floor(index / words.size);
+    }
     relatives.items = data.relatives || [];
     showVocabulary();
   } catch {
@@ -201,26 +205,34 @@ function saved(card) {
   relatives.items = relatives.items.filter(other);
   showVocabulary();
   // Аяз пополняет список связанных слов при каждом добавлении.
-  return loadVocabulary();
+  return loadVocabulary(card.word);
 }
 
-async function addCandidate(word) {
-  if (adding) return;
+async function addToDictionary(word, relative = false) {
+  if (adding) throw new Error("Сначала дождись добавления слова «" + adding + "».");
   adding = word;
-  const status = byId("add-status");
-  status.textContent = "Добавляем «" + word + "»…";
   for (const button of document.querySelectorAll("[data-add]")) button.disabled = true;
   try {
-    const result = await api("/api/vocabulary", { method: "POST", body: { text: word, relative: true } });
-    if (!result?.card?.word) throw new Error();
-    status.textContent = "«" + word + "» теперь в словаре.";
+    const body = relative ? { text: word, relative: true } : { text: word };
+    const result = await api("/api/vocabulary", { method: "POST", body });
+    if (!result?.card?.word) throw new Error("Не удалось получить добавленное слово.");
     await saved(result.card);
-  } catch (error) {
-    status.textContent = error.message || "Не удалось добавить слово. Попробуй ещё раз.";
+    return result;
   } finally {
     adding = "";
     for (const button of document.querySelectorAll("[data-add]")) button.disabled = false;
     loadNext();
+  }
+}
+
+async function addCandidate(word) {
+  const status = byId("add-status");
+  status.textContent = "Добавляем «" + word + "»…";
+  try {
+    await addToDictionary(word, true);
+    status.textContent = "«" + word + "» теперь в словаре.";
+  } catch (error) {
+    status.textContent = error.message || "Не удалось добавить слово. Попробуй ещё раз.";
   }
 }
 
