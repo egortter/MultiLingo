@@ -99,7 +99,7 @@ class Selection(BaseModel):
 @app.exception_handler(vocabulary.Unavailable)
 async def vocabulary_error(request, error):
     busy = isinstance(error, vocabulary.Busy)
-    message = ("Предыдущий запрос ещё выполняется. Попробуй чуть позже." if busy
+    message = ("Словарь занят. Подожди несколько секунд и попробуй ещё раз." if busy
                else "Словарь временно недоступен. Попробуй ещё раз.")
     return JSONResponse({"detail": message}, status_code=429 if busy else 503,
                         headers={"Cache-Control": "no-store"})

@@ -32,7 +32,18 @@
   document.body.append(menu);
   const [sound, translate, save] = menu.querySelectorAll("button");
   const [translation, note] = menu.querySelectorAll("p");
-  let current, playback;
+  let current, playback, pending, lastSaved;
+
+  // Запрос принадлежит странице. Смена выделения не отменяет запись на сервере.
+  function showState() {
+    if (!current) return;
+    const saved = lastSaved?.key === current.text.toLowerCase();
+    translate.disabled = Boolean(pending || current.translation);
+    save.disabled = Boolean(pending || saved);
+    translation.textContent = current.translation || "";
+    note.textContent = pending?.message || current.error || (saved ? lastSaved.message : "");
+    place();
+  }
 
   function stop() {
     if (!playback) return;
@@ -97,13 +108,11 @@
         /[^a-z0-9 ,.!?;:'"()&…–—-]/i.test(text)) return close();
     if (current?.text !== text) {
       stop();
-      translate.disabled = save.disabled = false;
-      translation.textContent = note.textContent = "";
       save.hidden = text.length > 64 || !single;
       current = {text};
     }
     current.range = range.cloneRange();
-    place();
+    showState();
   }
 
   sound.onclick = async () => {
@@ -116,8 +125,8 @@
     playback = clip;
     sound.setAttribute("aria-pressed", "true");
     sound.querySelector("span").textContent = "Стоп";
-    note.textContent = "";
-    place();
+    current.error = "";
+    showState();
     try {
       const response = await fetch("/api/selection/audio", {
         method: "POST", signal: clip.request.signal,
@@ -133,43 +142,46 @@
     } catch {
       if (playback !== clip) return;
       stop();
-      note.textContent = "Не удалось озвучить. Попробуй ещё раз.";
-      place();
+      current.error = "Не удалось озвучить. Попробуй ещё раз.";
+      showState();
     }
   };
 
-  translate.onclick = async () => {
-    const item = current;
-    translate.disabled = true;
-    translation.textContent = "Переводим…";
-    place();
+  async function requestWord(adding) {
+    if (!current || pending || (adding ? save.hidden || save.disabled : translate.disabled)) return;
+    const {text} = current;
+    const key = text.toLowerCase();
+    const request = {
+      message: adding ? `Добавляем «${text}» в словарь. Это может занять до полутора минут.` : "Переводим…",
+    };
+    pending = request;
+    current.error = "";
+    showState();
     try {
-      const result = await api("/api/selection/translate", {method: "POST", body: {text: item.text}});
-      if (item === current) translation.textContent = result.translation;
+      const result = await api(adding ? "/api/vocabulary" : "/api/selection/translate",
+        {method: "POST", body: {text}});
+      if (pending !== request) return;
+      if (adding) {
+        lastSaved = {key, message: result.added ? "Слово добавлено" : "Уже в словаре"};
+        window.dispatchEvent(new CustomEvent("vocabularychange", {detail: result.card}));
+      } else if (current?.text === text) {
+        current.translation = result.translation;
+      }
     } catch (error) {
-      if (item !== current) return;
-      translate.disabled = false;
-      translation.textContent = error.message;
+      if (pending !== request || current?.text.toLowerCase() !== key) return;
+      current.error = error.status === 429
+        ? "Словарь занят. Подожди несколько секунд и попробуй ещё раз."
+        : error.message;
+    } finally {
+      if (pending === request) {
+        pending = null;
+        showState();
+      }
     }
-    place();
-  };
+  }
 
-  save.onclick = async () => {
-    const item = current;
-    save.disabled = true;
-    note.textContent = "Добавляем слово…";
-    place();
-    try {
-      const result = await api("/api/vocabulary", {method: "POST", body: {text: item.text}});
-      if (item === current) note.textContent = result.added ? "Слово добавлено" : "Уже в словаре";
-      window.dispatchEvent(new CustomEvent("vocabularychange", {detail: result.card}));
-    } catch (error) {
-      if (item !== current) return;
-      save.disabled = false;
-      note.textContent = error.message;
-    }
-    place();
-  };
+  translate.onclick = () => requestWord(false);
+  save.onclick = () => requestWord(true);
 
   // При перетаскивании мыши ждём окончания выделения. На телефоне границы
   // можно менять и после отпускания пальца, а с клавиатуры — без указателя.
@@ -215,6 +227,9 @@
   });
   document.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
-  window.addEventListener("pagehide", close);
+  window.addEventListener("pagehide", () => {
+    pending = lastSaved = null;
+    close();
+  });
   window.addEventListener("hashchange", close);
 })();

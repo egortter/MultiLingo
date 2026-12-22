@@ -1,4 +1,5 @@
-"""Личный словарь гостя. Идентификатор назначает сервер сайта."""
+"""Личный словарь. Идентификатор назначает сервер сайта."""
+from concurrent.futures import Future
 from functools import lru_cache
 import json
 import os
@@ -13,7 +14,8 @@ from threading import BoundedSemaphore, Lock
 WORKER = Path(__file__).resolve().parents[1] / "dictionary_service.py"
 RUN = token_hex(12)
 _slots = BoundedSemaphore(3)
-_writers = [Lock() for _ in range(32)]
+_pending = {}
+_guard = Lock()
 
 
 class Unavailable(RuntimeError):
@@ -29,8 +31,18 @@ def _local():
     return TemporaryDirectory(prefix="multilingo-words-")
 
 
+def _scope():
+    # Только рабочий сайт со входом. У гостей и проверок свой временный словарь,
+    # даже когда host.py --check подключён к тому же сокету.
+    if (os.getenv("MULTILINGO_ACCOUNT_MODE") == "1"
+            and os.getenv("MULTILINGO_DB_PATH") == "/var/lib/multilingo-web/site.sqlite3"
+            and os.getenv("MULTILINGO_WORDS_SOCKET")):
+        return "account"
+    return RUN
+
+
 def _call(action, user_id, text=""):
-    payload = json.dumps({"user": user_id, "run": RUN, "action": action, "text": text}).encode() + b"\n"
+    payload = json.dumps({"user": user_id, "run": _scope(), "action": action, "text": text}).encode() + b"\n"
     if not _slots.acquire(blocking=False):
         raise Busy
     try:
@@ -62,13 +74,28 @@ def get_words(user_id):
 
 
 def add_word(word, user_id):
-    lock = _writers[user_id % len(_writers)]
-    if not lock.acquire(blocking=False):
-        raise Busy
+    word = word.lower()
+    # Повтор того же слова из другой вкладки ждёт результат первого запроса.
+    # Ожидание не занимает второй слот службы словаря.
+    with _guard:
+        existing = _pending.get(user_id)
+        if existing is None:
+            result = Future()
+            _pending[user_id] = (word, result)
+        elif existing[0] != word:
+            raise Busy
+    if existing is not None:
+        return {**existing[1].result(), "added": False}
     try:
-        return _call("add", user_id, word.lower())
+        response = _call("add", user_id, word)
+        result.set_result(response)
+        return response
+    except Exception as error:
+        result.set_exception(error)
+        raise
     finally:
-        lock.release()
+        with _guard:
+            del _pending[user_id]
 
 
 def translate(text, user_id):

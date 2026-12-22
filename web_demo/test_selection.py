@@ -74,3 +74,60 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(self.student.get("/src/" + name).status_code, 200)
         self.assertIn("selection.js", self.student.get("/src/header.js").text)
         self.assertEqual(self.student.get("/dictionary_service.py").status_code, 404)
+
+
+class DictionaryRequests(unittest.TestCase):
+    def test_only_live_accounts_use_persistent_scope(self):
+        import os
+        with patch.dict(os.environ, {"MULTILINGO_ACCOUNT_MODE": "1",
+                                     "MULTILINGO_WORDS_SOCKET": "local",
+                                     "MULTILINGO_DB_PATH": "/var/lib/multilingo-web/site.sqlite3"}):
+            self.assertEqual(vocabulary._scope(), "account")
+            with patch.object(vocabulary, "RUN", "new-run"):
+                self.assertEqual(vocabulary._scope(), "account")
+            os.environ["MULTILINGO_DB_PATH"] = "/tmp/test.sqlite3"
+            self.assertEqual(vocabulary._scope(), vocabulary.RUN)
+            os.environ["MULTILINGO_DB_PATH"] = "/var/lib/multilingo-web/site.sqlite3"
+            os.environ["MULTILINGO_ACCOUNT_MODE"] = "0"
+            self.assertEqual(vocabulary._scope(), vocabulary.RUN)
+
+    def test_same_word_joins_without_taking_another_slot(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        started, joined, release = Event(), Event(), Event()
+
+        def request(action, uid, word):
+            if uid == 11:
+                started.set()
+                self.assertTrue(release.wait(5))
+            return {"added": True, "card": CARD}
+
+        real_result = vocabulary.Future.result
+
+        def observe(future, *args, **kwargs):
+            joined.set()
+            return real_result(future, *args, **kwargs)
+
+        with patch.object(vocabulary, "_call", side_effect=request) as call, ThreadPoolExecutor(2) as pool:
+            first = pool.submit(vocabulary.add_word, "Journey", 11)
+            try:
+                self.assertTrue(started.wait(5))
+                with patch.object(vocabulary.Future, "result", observe):
+                    second = pool.submit(vocabulary.add_word, "journey", 11)
+                    self.assertTrue(joined.wait(5))
+                with self.assertRaises(vocabulary.Busy):
+                    vocabulary.add_word("other", 11)
+                self.assertTrue(vocabulary.add_word("journey", 43)["added"])
+            finally:
+                release.set()
+            self.assertTrue(first.result()["added"])
+            self.assertEqual(second.result(), {"added": False, "card": CARD})
+            self.assertEqual(call.call_count, 2)
+            self.assertEqual(vocabulary._pending, {})
+
+    def test_failure_does_not_leave_write_lock(self):
+        with patch.object(vocabulary, "_call", side_effect=[vocabulary.Unavailable(),
+                                                           {"added": True, "card": CARD}]):
+            with self.assertRaises(vocabulary.Unavailable):
+                vocabulary.add_word("journey", 11)
+            self.assertTrue(vocabulary.add_word("journey", 11)["added"])

@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly dictionary backup
+
+[Timer]
+OnCalendar=*-*-* 01:20:00 UTC
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

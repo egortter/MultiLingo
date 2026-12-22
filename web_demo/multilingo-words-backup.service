@@ -1,0 +1,24 @@
+[Unit]
+Description=Verify and back up MultiLingo account dictionaries
+After=multilingo-words.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=multilingo-words
+StateDirectory=multilingo-words multilingo-words-backups
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /opt/multilingo-words/web_demo/words_backup.py
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/etc/multilingo-web -/var/lib/multilingo-web -/var/lib/multilingo-db-backups
+MemoryMax=128M
+TimeoutStartSec=180
+LimitCORE=0

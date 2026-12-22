@@ -1,9 +1,11 @@
 [Unit]
-Description=MultiLingo guest vocabulary
+Description=MultiLingo personal vocabulary
 After=network-online.target
 
 [Service]
 DynamicUser=yes
+StateDirectory=multilingo-words
+StateDirectoryMode=0700
 RuntimeDirectory=multilingo-words
 RuntimeDirectoryMode=0755
 WorkingDirectory=/opt/multilingo-words
