@@ -23,6 +23,11 @@ def save_attempt(user_id, exercise_id, is_correct):
     return attempt_id
 
 
+def solved_exercises(user_id):
+    with lock:
+        return {number for _, number, correct in attempts.get(user_id, []) if correct}
+
+
 def get_progress(user_id):
     with lock:
         rows = list(attempts.get(user_id, []))

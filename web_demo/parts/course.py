@@ -1,4 +1,10 @@
-"""Временные данные урока. Здесь будут вызовы модуля курса."""
+"""Фиксированный курс. Задания и разборы пока не требуют генератора."""
+import re
+from string import ascii_lowercase
+
+from .exercises import EXERCISES
+
+# Прежний учебный пример оставляем для /api/lesson и его сохранённых попыток.
 
 TASK = {
     "exercise_id": 1,
@@ -25,7 +31,63 @@ def get_lesson(user_id):
     return TASK
 
 
+def get_course(solved):
+    """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
+    exercises = []
+    fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
+    for number, task in EXERCISES.items():
+        item = {key: task[key] for key in fields if key in task}
+        if "choices" in task:
+            item["choices"] = [{"id": key, "text": text}
+                               for key, text in zip(ascii_lowercase, task["choices"])]
+        exercises.append(dict(item, exercise_id=number, solved=number in solved))
+    return exercises
+
+
+def normalize(text):
+    text = text.casefold().replace("’", "'").replace(",", " ")
+    return " ".join(text.strip().rstrip(".!?").split())
+
+
+def check_choices(task, answer):
+    keys = set(ascii_lowercase[:len(task["choices"])])
+    if task["kind"] == "single":
+        if not isinstance(answer, str) or answer not in keys:
+            raise ValueError("Выбери один из вариантов.")
+        return answer == task["solution"]
+
+    if not isinstance(answer, list) or not answer or not set(answer) <= keys:
+        raise ValueError("Проверь выбранные варианты.")
+    if len(set(answer)) != len(answer):
+        raise ValueError("Используй каждый вариант только один раз.")
+    if task["kind"] == "pairs":
+        if len(answer) != len(task["words"]):
+            raise ValueError("Для каждого слова нужен перевод.")
+        return answer == task["solution"]
+    return set(answer) == set(task["solution"])
+
+
 def check_answer(user_id, exercise_id, answer):
-    if get_lesson(user_id)["exercise_id"] != exercise_id or answer not in FEEDBACK:
-        raise ValueError("Неизвестное задание или ответ")
-    return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
+    if exercise_id == TASK["exercise_id"] and isinstance(answer, str) and answer in FEEDBACK:
+        return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
+    task = EXERCISES.get(exercise_id)
+    if not task:
+        raise ValueError("Задание или вариант не найден. Обнови страницу.")
+
+    if task["kind"] in ("text", "writing"):
+        if not isinstance(answer, str) or not normalize(answer):
+            raise ValueError("Введи ответ.")
+        if task["kind"] == "writing":
+            # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
+            count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
+            enough = task["min_words"] <= count <= task["max_words"]
+            detail = task["explanation"] if enough else (
+                f"Нужно от {task['min_words']} до {task['max_words']} слов."
+            )
+            return {"correct": enough, "feedback": f"Слов в ответе — {count}. {detail}"}
+        correct = normalize(answer) in map(normalize, task["solution"])
+    else:
+        correct = check_choices(task, answer)
+
+    message = "Верно! " if correct else "Попробуй ещё раз. "
+    return {"correct": correct, "feedback": message + task["explanation"]}
