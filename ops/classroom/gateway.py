@@ -63,7 +63,13 @@ def fail(status):
 
 def for_client(data, version, slot):
     tables = json.loads(data)["tables"]
-    if version != "2":
+    student = slot in {"1", "2", "3", "4", "5"}
+    for name in ("cards", "relatives"):
+        if version != "3":
+            tables.pop(name, None)
+        elif not student:
+            tables[name]["rows"] = []
+    if version not in ("2", "3"):
         # Old clients require the original schema. Project it here, outside SQLite.
         users = tables["users"]
         if users["columns"][:2] != ["id", "learning_goal"]:
@@ -71,7 +77,7 @@ def for_client(data, version, slot):
         users["columns"] = users["columns"][:2]
         users["rows"] = [row[:2] for row in users["rows"]]
         tables["web_profiles"] = {"columns": ["user_id", "occupation"], "rows": []}
-    elif slot not in {"1", "2", "3", "4", "5"}:
+    elif not student:
         # Temporary connectivity checks don't need authentication data.
         for row in tables["users"]["rows"]:
             row[2:] = ["[скрыто]", "[скрыто]"]

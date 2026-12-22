@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import export_tables
+import ml_sql
 import projection
 
 
@@ -24,6 +25,14 @@ class ProjectionTest(unittest.TestCase):
             CREATE TABLE goals(id INTEGER, user_id INTEGER, item_key TEXT, item_type TEXT,
                                attempts_count INTEGER, correct_count INTEGER, wrong_count INTEGER, status TEXT);
             CREATE TABLE sessions(user_id INTEGER, token_hash TEXT);
+            CREATE TABLE cards(id INTEGER, user_id INTEGER, word TEXT, meaning TEXT, translation TEXT,
+                               frequency_rank INTEGER, easy_factor REAL, repetitions INTEGER, interval INTEGER,
+                               reviewed_at TIMESTAMP, next_due_at TIMESTAMP, private_note TEXT);
+            CREATE TABLE relatives(id INTEGER, user_id INTEGER, word TEXT, frequency_rank INTEGER, private_note TEXT);
+            INSERT INTO cards VALUES
+                (2,2,'apple',NULL,'яблоко',100,2.5,0,0,NULL,NULL,'SECRET'),
+                (1,1,'apple','fruit',NULL,100,2.25,1,3,'2026-01-01','2026-01-04','SECRET');
+            INSERT INTO relatives VALUES (1,2,'pear',110,'SECRET');
             INSERT INTO users VALUES (1,'travel','test-login','test-password','SECRET','test-date'),(2,'SECRET','SECRET','SECRET',NULL,'other');
             INSERT INTO sessions VALUES (1,'SECRET'),(1,'SECRET');
             INSERT INTO interests VALUES (1,1,'music'),(2,2,'SECRET'),(3,2,'SPORT');
@@ -42,12 +51,15 @@ class ProjectionTest(unittest.TestCase):
         self.assertFalse(self.db.in_transaction)
         self.assertEqual({name: data["rows"] for name, data in result.items()}, {
             "users": [[1, "travel"], [2, None]],
+            "cards": [[1, 1, "apple", "fruit", None, 100, 2.25, 1, 3, "2026-01-01", "2026-01-04"],
+                      [2, 2, "apple", None, "яблоко", 100, 2.5, 0, 0, None, None]],
+            "relatives": [[1, 2, "pear", 110]],
             "interests": [[1, 1, "music"]], "attempts": [[1, 1, "lesson:1", 1, 1]],
             "observations": [[1, 1, 1, "lesson:1", 1]],
             "goals": [[1, 1, "lesson:1", 1, 1, 0, "learning"]], "sessions": [[1, 2]],
         })
 
-    def test_six_tables_with_both_schemas(self):
+    def test_eight_tables_with_both_schemas(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "sample.sqlite3"
             for old_schema in (False, True):
@@ -68,6 +80,10 @@ class ProjectionTest(unittest.TestCase):
         for grants in ({}, {"1": "another date"}, {"1": "test-date"}):
             result = projection.export(self.db, grants)
             self.assertNotIn("SECRET", json.dumps(result))
+            self.assertEqual({name: " ".join(data["columns"]) for name, data in result.items()},
+                             ml_sql.COLUMNS)
+            self.assertEqual([row[1] for row in result["cards"]["rows"]], [1, 2])
+            self.assertEqual(result["relatives"]["rows"], [[1, 2, "pear", 110]])
             rows = result["users"]["rows"]
             if grants.get("1") == "test-date":
                 self.assertEqual(rows[0][2:], ["test-login", "test-password"])
@@ -84,11 +100,11 @@ class ProjectionTest(unittest.TestCase):
         self.assertEqual(projection.export(self.db)["goals"]["rows"][0][4], 1)
 
     def test_limit_no_partial_answer(self):
-        with patch.object(projection, "MAX_ROWS", 5), self.assertRaises(ValueError):
+        with patch.object(projection, "MAX_ROWS", 9), self.assertRaises(ValueError):
             projection.export(self.db)
         self.assertFalse(self.db.in_transaction)
-        with patch.object(projection, "MAX_ROWS", 7):
-            self.assertEqual(len(projection.export(self.db)), 6)
+        with patch.object(projection, "MAX_ROWS", 10):
+            self.assertEqual(len(projection.export(self.db)), 8)
 
 
 if __name__ == "__main__":

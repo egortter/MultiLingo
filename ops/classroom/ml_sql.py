@@ -20,9 +20,13 @@ COLUMNS = {
     "observations": "id user_id attempt_id item_key is_correct",
     "goals": "id user_id item_key attempts_count correct_count wrong_count status",
     "sessions": "user_id session_count",
+    "cards": ("id user_id word meaning translation frequency_rank easy_factor repetitions "
+              "interval reviewed_at next_due_at"),
+    "relatives": "id user_id word frequency_rank",
 }
-TEXT = {"login_hash", "password_hash", "learning_goal", "category", "activity_type", "item_key", "status"}
-REAL = {"score", "max_score"}
+TEXT = {"login_hash", "password_hash", "learning_goal", "category", "activity_type", "item_key", "status",
+        "word", "meaning", "translation", "reviewed_at", "next_due_at"}
+REAL = {"score", "max_score", "easy_factor"}
 FUNCTIONS = set("""
     abs avg coalesce count dense_rank first_value group_concat ifnull instr lag last_value
     lead length like glob lower ltrim max min nullif rank replace round row_number rtrim
@@ -37,7 +41,7 @@ class ServiceError(Exception):
 def fetch(code):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{32}", code):
         raise ServiceError("Проверь код доступа. В нём должно быть 32 символа.")
-    headers = {"Authorization": "Bearer " + code, "User-Agent": "MultiLingo-SQL/2", "X-MultiLingo-SQL": "2",
+    headers = {"Authorization": "Bearer " + code, "User-Agent": "MultiLingo-SQL/3", "X-MultiLingo-SQL": "3",
                "Cache-Control": "no-store"}
     try:
         # HTTPSConnection не переходит по перенаправлениям. Запрос не содержит SQL.
@@ -164,6 +168,7 @@ def main():
 Один запрос на строку. Примеры
 SELECT id, learning_goal FROM users;
 SELECT user_id, COUNT(*) FROM attempts GROUP BY user_id;
+SELECT user_id, word, translation FROM cards ORDER BY user_id, word;
 """)
     while True:
         line = input("SQL > ").strip()

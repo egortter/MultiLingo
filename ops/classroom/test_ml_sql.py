@@ -16,6 +16,9 @@ class SQLTest(unittest.TestCase):
         self.tables = {k: {"columns": v.split(), "rows": []} for k, v in client.COLUMNS.items()}
         self.tables["users"]["rows"] = [[1, "travel", "a" * 64, "b" * 104], [2, "study", None, None]]
         self.tables["sessions"]["rows"] = [[1, 3], [2, 1]]
+        self.tables["cards"]["rows"] = [[1, 1, "apple", None, "яблоко", 100, 2.25, 1, 3,
+                                         "2026-01-01", "2026-01-04"]]
+        self.tables["relatives"]["rows"] = [[1, 1, "pear", 110]]
         self.tables["attempts"]["rows"] = [[1, 1, "lesson:1", 1, 1]]
         network = patch.object(client.http.client, "HTTPSConnection")
         self.addCleanup(network.stop)
@@ -40,7 +43,18 @@ class SQLTest(unittest.TestCase):
         rendered = self.sql("SELECT login_hash, password_hash FROM users")
         self.assertIn("a" * 64 + " | " + "b" * 104, rendered)
         self.assertIn("NULL | NULL", rendered)
-        self.assertEqual(self.conn.request.call_args.kwargs["headers"]["X-MultiLingo-SQL"], "2")
+        self.assertEqual(self.conn.request.call_args.kwargs["headers"]["X-MultiLingo-SQL"], "3")
+
+    def test_vocabulary(self):
+        self.assertIn("cards", self.sql(".tables"))
+        self.assertIn("next_due_at", self.sql(".schema cards"))
+        self.assertIn("frequency_rank", self.sql(".schema relatives"))
+        self.assertIn("1 | apple | яблоко | 2.25 | 2026-01-04 | pear | 110",
+                      self.sql("SELECT u.id, c.word, c.translation, c.easy_factor, c.next_due_at, "
+                               "r.word, r.frequency_rank FROM users u JOIN cards c ON c.user_id=u.id "
+                               "JOIN relatives r ON r.user_id=u.id"))
+        self.assertIn("real | integer | text",
+                      self.sql("SELECT typeof(easy_factor), typeof(interval), typeof(reviewed_at) FROM cards"))
 
     def test_select_and_refresh(self):
         self.assertIn("1 | travel", self.sql("users"))
@@ -74,7 +88,8 @@ class SQLTest(unittest.TestCase):
 
     def test_read_only(self):
         for line in ("ATTACH ':memory:' AS copy", "PRAGMA query_only=0", "BEGIN", "DELETE FROM users",
-                     "DROP TABLE users", "SELECT load_extension('file')", "SELECT * FROM sqlite_master"):
+                     "DELETE FROM relatives", "UPDATE cards SET interval=3", "DROP TABLE users",
+                     "SELECT load_extension('file')", "SELECT * FROM sqlite_master"):
             with self.subTest(line=line), self.assertRaises(sqlite3.Error):
                 self.sql(line)
 

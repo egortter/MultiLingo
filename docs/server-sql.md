@@ -45,6 +45,8 @@ SELECT COUNT(*) FROM users;
 | `.tables` | Все таблицы и количество строк |
 | `.schema users` | Доступные поля таблицы пользователей |
 | `attempts` | Первые попытки решения заданий |
+| `.schema cards` | Поля карточек словаря |
+| `relatives` | Первые слова для изучения |
 | `.quit` | Выход из программы |
 
 Каждый запрос вводи одной строкой. Например, чтобы посчитать попытки каждого ученика, включая тех, кто ещё не решал задания, выполни
@@ -53,9 +55,21 @@ SELECT COUNT(*) FROM users;
 SELECT u.id, COUNT(a.id) AS attempts FROM users u LEFT JOIN attempts a ON a.user_id = u.id GROUP BY u.id ORDER BY u.id;
 ```
 
+Чтобы увидеть карточки каждого ученика и дату следующего повторения, выполни
+
+```sql
+SELECT user_id, word, translation, next_due_at FROM cards ORDER BY user_id, next_due_at;
+```
+
+Чтобы посмотреть, какие слова есть в `relatives`, но ещё не добавлены в карточки **того же ученика**, выполни
+
+```sql
+SELECT r.user_id, r.word, r.frequency_rank FROM relatives r LEFT JOIN cards c ON c.user_id = r.user_id AND c.word = r.word WHERE c.id IS NULL ORDER BY r.user_id, r.frequency_rank;
+```
+
 ## 4. Как зайти в следующий раз
 
-Если в `.schema users` нет `login_hash`, один раз повтори загрузку из пункта 1. Дальше скачивать программу повторно не нужно. Открой терминал, выполни команду для своей системы и снова вставь код из `.txt` по приглашению.
+Если в `.tables` нет `cards` и `relatives`, выйди командой `.quit` и один раз повтори загрузку из пункта 1. Действующий код подходит и для новой версии. Дальше скачивать программу повторно не нужно. Открой терминал, выполни команду для своей системы и снова вставь код из `.txt` по приглашению.
 
 | Система | Команда |
 | --- | --- |
@@ -80,9 +94,13 @@ SELECT u.id, COUNT(a.id) AS attempts FROM users u LEFT JOIN attempts a ON a.user
 | `users` | `id`, `learning_goal`, `login_hash`, `password_hash` |
 | `sessions` | `user_id`, `session_count` |
 | `interests` | `id`, `user_id`, `category` |
+| `cards` | `id`, `user_id`, `word`, `meaning`, `translation`, `frequency_rank`, `easy_factor`, `repetitions`, `interval`, `reviewed_at`, `next_due_at` |
+| `relatives` | `id`, `user_id`, `word`, `frequency_rank` |
 | `attempts` | `id`, `user_id`, `activity_type`, `score`, `max_score` |
 | `observations` | `id`, `user_id`, `attempt_id`, `item_key`, `is_correct` |
 | `goals` | `id`, `user_id`, `item_key`, `attempts_count`, `correct_count`, `wrong_count`, `status` |
+
+В словаре видны записи всех пользователей. Поле `user_id` в обеих таблицах соответствует `users.id`. Не добавляй личные данные в слова и переводы.
 
 Для проверки регистрации выполни `SELECT id, login_hash, password_hash FROM users;`. Полные хеши видны у разрешённых учебных аккаунтов. У остальных значения помечены `[скрыто, N знаков]`. Только настоящее отсутствие значения отображается как `NULL` в этих двух столбцах. Не пересылай хеши и снимки экрана.
 

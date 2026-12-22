@@ -19,6 +19,12 @@ _QUERIES = {
     "interests": """
         SELECT id, user_id, name AS category FROM main.interests
         WHERE name COLLATE BINARY IN ('music','film','science','games','sport','arts') ORDER BY id""",
+    "cards": """
+        SELECT id, user_id, word, meaning, translation, frequency_rank, easy_factor, repetitions,
+               interval, reviewed_at, next_due_at
+        FROM main.cards ORDER BY id""",
+    "relatives": """
+        SELECT id, user_id, word, frequency_rank FROM main.relatives ORDER BY id""",
     "attempts": f"""
         SELECT a.id, a.user_id, a.activity_type, a.score, a.max_score
         FROM main.attempts a WHERE {_ATTEMPT} ORDER BY a.id""",

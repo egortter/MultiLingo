@@ -14,13 +14,24 @@ class Requests(unittest.IsolatedAsyncioTestCase):
     def test_client_versions(self):
         users = {"columns": ["id", "learning_goal", "login_hash", "password_hash"],
                  "rows": [[1, "study", "test-login", "test-password"]]}
-        body = json.dumps({"tables": {"users": users}}).encode()
+        tables = {"users": users,
+                  "cards": {"columns": ["word"], "rows": [["apple"]]},
+                  "relatives": {"columns": ["word"], "rows": [["pear"]]}}
+        body = json.dumps({"tables": tables}).encode()
         old = json.loads(gateway.for_client(body, None, "1"))["tables"]
+        self.assertEqual(set(old), {"users", "web_profiles"})
         self.assertEqual(old["users"]["rows"], [[1, "study"]])
         self.assertEqual(old["web_profiles"]["rows"], [])
         self.assertEqual(json.loads(gateway.for_client(body, "2", "1"))["tables"], {"users": users})
 
         self.assertNotIn(b"test-password", gateway.for_client(body, "2", "0"))
+        for slot in ("1", "2", "3", "4", "5"):
+            self.assertEqual(json.loads(gateway.for_client(body, "3", slot))["tables"], tables)
+        for slot in ("0", "6"):
+            limited = json.loads(gateway.for_client(body, "3", slot))["tables"]
+            self.assertEqual(limited["users"]["rows"][0][2:], ["[скрыто]"] * 2)
+            for name in ("cards", "relatives"):
+                self.assertEqual(limited[name], {"columns": ["word"], "rows": []})
 
     async def test_access(self):
         with tempfile.TemporaryDirectory() as d:
