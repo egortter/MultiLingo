@@ -19,7 +19,7 @@ import ai
 import requests
 
 
-def request(accounts, uid, action, word="", level=None):
+def request(accounts, uid, action, word="", level=None, *, calls=None, fail_related=False):
     # Each worker imports the student's modules only after the adapter binds its DB.
     with tempfile.TemporaryDirectory() as work:
         result = Path(work) / "response.json"
@@ -28,17 +28,22 @@ def request(accounts, uid, action, word="", level=None):
             assert os.waitpid(pid, 0)[1] == 0, (uid, action, word, level)
             return json.loads(result.read_text(encoding="utf-8"))
         try:
-            with patch.object(ai, "get_frequency", return_value=60), \
+            with patch.object(ai, "get_everything", return_value={
+                    "frequency": 60, "meaning": "Test", "translation": "Тест"}) as get_all, \
                     patch.object(ai, "get_meaning", return_value="Test"), \
                     patch.object(ai, "translate", return_value="Тест"), \
                     patch.object(ai, "get_sentence", return_value=f"I know {word}.\nЯ знаю это слово."), \
                     patch.object(requests.sessions.Session, "request", side_effect=AssertionError("Network")), \
                     patch.object(requests, "get") as external:
                 external.return_value.json.return_value = []
+                if fail_related:
+                    external.side_effect = requests.Timeout("failed recommendation")
                 data = word_store.dispatch(
                     accounts / "site.sqlite3",
                     dict(user=uid, action=action, text=word, level=level),
                     lambda payload: dictionary_service.handle(payload, Path(work)))
+                if calls is not None:
+                    assert get_all.call_count == calls, (action, get_all.call_count, calls)
                 assert "_change" not in data
                 result.write_text(json.dumps(data), encoding="utf-8")
         except Exception:
@@ -77,20 +82,29 @@ def check():
         with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
             db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
             db.executemany("INSERT INTO users VALUES (?)", [(first,), (second,)])
+            db.execute("CREATE TABLE relatives (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, "
+                       "word TEXT NOT NULL, frequency_rank INTEGER NOT NULL, UNIQUE(user_id,word))")
+            db.execute("INSERT INTO relatives VALUES (1, ?, 'present', 5)", (second,))
             word_store.initialize(db)
-        initial = request(accounts, first, "list")
+            word_store.initialize(db)
+        assert request(accounts, second, "list", calls=0)["relatives"][0]["word"] == "present"
+        initial = request(accounts, first, "list", calls=0)
         assert initial["cards"] == []
-        words = [row["word"] for row in initial["relatives"][:4]]
+        words = ["time", "hand", "way", "day"]
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
+            db.executemany("INSERT INTO relatives(user_id, word, frequency_rank) VALUES (?,?,?)",
+                           [(first, word, 60) for word in words])
         assert len(set(words)) == 4
         assert all(isinstance(row["frequency_rank"], int) for row in initial["relatives"])
         shared = words[0]
         assert request(accounts, first, "details", "unlisted") == {"error": "missing"}
         assert request(accounts, first, "relative", "unlisted") == {"error": "missing"}
-        assert_details(request(accounts, first, "details", shared), shared)
+        assert_details(request(accounts, first, "details", shared, calls=1), shared)
+        assert_details(request(accounts, first, "details", shared, calls=0), shared)
         assert request(accounts, first, "list")["cards"] == []
 
         for word in words:
-            added = request(accounts, first, "relative", word)
+            added = request(accounts, first, "relative", word, calls=0 if word == shared else 1)
             assert added["added"] is True
             assert_card(added["card"], word)
         assert request(accounts, first, "add", shared)["added"] is False
@@ -130,6 +144,12 @@ def check():
             db.execute("UPDATE cards SET next_due_at = ? WHERE user_id = ? AND word = ?",
                        ("2001-01-01T00:00:00", first, shared))
         assert [row["word"] for row in request(accounts, first, "cards")["cards"]] == [shared]
+        added = request(accounts, first, "add", "listening", calls=1, fail_related=True)
+        assert added["added"] is True
+        assert_card(added["card"], "listening")
+        assert request(accounts, first, "add", "listening", calls=0)["added"] is False
+        assert len(request(accounts, first, "list", calls=0)["cards"]) == 5
+        assert len(request(accounts, second, "list", calls=0)["cards"]) == 1
         assert [p.name for p in accounts.iterdir()] == ["site.sqlite3"]
     print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, duplicates and two accounts")
 

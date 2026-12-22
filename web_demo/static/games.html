@@ -6,42 +6,37 @@
   <title>Games · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/games.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="games">
   <header id="site-header"></header>
-  <main class="wrap games">
+  <main class="wrap catalog">
     <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
-    <div class="games-heading">
-      <h1>Games</h1>
-      <p>Preview only</p>
-    </div>
-    <p id="status">Loading round…</p>
-    <div class="pair" id="games" hidden>
-      <section class="paper">
-        <div class="game-title peach">
-          <h2 lang="en">Vocbuster</h2>
-          <p>Choose one letter to fill each gap.</p>
+    <h1>Games</h1>
+    <div class="game-list">
+      <a class="paper game-card" href="snake.html">
+        <div class="cover mint">
+          <img src="assets/snake.svg" width="720" height="432" alt="">
         </div>
-        <div class="board">
-          <ol class="gaps" id="pairs"></ol>
-          <div class="tiles" id="letters" lang="en" aria-label="Available letters"></div>
-        </div>
-      </section>
-      <section class="paper">
-        <div class="game-title mint">
+        <div class="game-copy">
           <h2>Snake</h2>
-          <p>Collect the letters in order. Pick the wrong letter and the round ends.</p>
+          <p>Use the arrows to steer the snake and spell five English words.</p>
+          <span class="primary">Play</span>
         </div>
-        <div class="board snake">
-          <p id="clue" lang="en"></p>
-          <div class="tiles" lang="en"><span>C</span><span>_</span><span>_</span></div>
-          <img src="assets/snake.svg" width="720" height="432" alt="The snake has collected C and is heading for A. T, M, O and R are also on the board.">
+      </a>
+      <a class="paper game-card" href="wordblast.html">
+        <div class="cover peach" aria-hidden="true">
+          <span>C</span><span>?</span><span>T</span>
         </div>
-      </section>
+        <div class="game-copy">
+          <h2>Word Blast</h2>
+          <p>Use the Russian clues to find the missing letter in each word.</p>
+          <span class="primary">Play</span>
+        </div>
+      </a>
     </div>
   </main>
   <script src="src/api.js"></script>
-  <script src="src/games.js"></script>
 </body>
 </html>

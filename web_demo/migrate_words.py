@@ -33,9 +33,12 @@ def check(db):
         raise ValueError("SQLite foreign key check failed")
 
 
-def projection(db, table):
+def projection(db, table, *, target=False):
     names = {r[1] for r in db.execute(f"PRAGMA table_xinfo({table})")}
-    if names != {"id", *FIELDS[table]}:
+    expected = {"id", *FIELDS[table]}
+    if target and table == "relatives":
+        expected.update(("meaning", "translation"))
+    if names != expected:
         raise ValueError("Unexpected dictionary schema")
     return db.execute(f"SELECT {', '.join(FIELDS[table])} FROM {table} ORDER BY id")
 
@@ -81,7 +84,7 @@ def migrate(site: Path, folder: Path):
                         db.executemany(f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({marks})", rows)
 
             for table, values in expected.items():
-                if Counter(projection(db, table)) != values:
+                if Counter(projection(db, table, target=True)) != values:
                     raise ValueError("Imported data differs from source")
             check(db)
             db.commit()

@@ -70,7 +70,10 @@ class TestWordsImport(unittest.TestCase):
             for path in self.sources:
                 with closing(sqlite3.connect(path)) as src:
                     rows.extend(row[1:] for row in src.execute("SELECT * FROM " + table))
-            self.assertCountEqual([row[1:] for row in self.read("SELECT * FROM " + table)], rows)
+            query = ("SELECT id, user_id, word, frequency_rank FROM relatives" if table == "relatives"
+                     else "SELECT * FROM cards")
+            self.assertCountEqual([row[1:] for row in self.read(query)], rows)
+        self.assertEqual(self.read("SELECT meaning, translation FROM relatives"), [(None, None)] * 2)
         self.assertEqual(self.read("PRAGMA foreign_key_check"), [])
         self.assertEqual(self.read("PRAGMA integrity_check"), [("ok",)])
         with self.assertRaises(ValueError):

@@ -1,4 +1,10 @@
-"""Временные данные урока. Здесь будут вызовы модуля курса."""
+"""Фиксированный курс. Задания и разборы пока не требуют генератора."""
+import re
+from string import ascii_lowercase
+
+from .exercises import EXERCISES
+
+# Прежний учебный пример оставляем для /api/lesson и его сохранённых попыток.
 
 TASK = {
     "exercise_id": 1,
@@ -25,7 +31,97 @@ def get_lesson(user_id):
     return TASK
 
 
+# Display strings for the course. Keep exercise IDs, answer keys and section values unchanged.
+SECTIONS = {"Слова": "Vocabulary", "Грамматика": "Grammar", "Чтение": "Reading", "Письмо": "Writing"}
+ENGLISH = {
+    101: ("Fill in the gap", "Which word fits the gap?",
+          "An adventure is an exciting experience. An address tells you where someone lives."),
+    102: ("Odd one out", "Which word doesn’t belong to the topic of travel?",
+          "A kitchen is a room for cooking. The other words are all about trips."),
+    103: ("Word matching", "Match each word to its translation. Use each translation once.",
+          "Holiday — отпуск, bookstore — книжный магазин, family — семья, hotel — гостиница, souvenir — сувенир."),
+    104: ("Translate a word", "What’s the English word for «бизнес, дело»? It has eight letters and starts with b.",
+          "Business — бизнес, дело. To start a business — открыть своё дело."),
+    105: ("Correct the sentence", "Fix the mistake in the past continuous. Write the whole sentence.",
+          "In the past continuous, use we were followed by the -ing form of the verb."),
+    106: ("Actions in progress", "How do you say «Она сейчас фотографирует мост» in the present continuous?",
+          "The action is happening now. Use she is followed by taking."),
+    107: ("First conditional", "Use the correct forms of rain and stay in the first conditional. Write the whole sentence.",
+          "Use the present simple after if (rains) and will stay for the result."),
+    108: ("Choose a title", "Read the passage and choose the best title.",
+          "The phrase “as we watched the film” tells you the musicians played during the screening."),
+    109: ("True statements", "Read the passage and select all the true statements.",
+          "Maya studied engineering and taught maths. The driver suggested changing the route, "
+          "and the students cut the journey by fifteen minutes."),
+    110: ("Translate a sentence", "Translate «Наш пункт назначения — Лондон». Start with Our and use destination.",
+          "Our destination is London. Use is between the subject and the name of the city."),
+    111: ("My hobby", "Answer the question in English. Write 20 to 40 words.",
+          "Compare your answer with this example. “My favourite hobby is taking photos of birds. "
+          "I started last summer when my grandfather gave me his old camera and took me to the park.”"),
+}
+
+
+def get_course(solved):
+    """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
+    exercises = []
+    fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
+    for number, task in EXERCISES.items():
+        item = {key: task[key] for key in fields if key in task}
+        if number in ENGLISH:
+            item["title"], item["question"], _ = ENGLISH[number]
+        item["section_label"] = SECTIONS.get(task["section"], task["section"])
+        if "choices" in task:
+            item["choices"] = [{"id": key, "text": text}
+                               for key, text in zip(ascii_lowercase, task["choices"])]
+        exercises.append(dict(item, exercise_id=number, solved=number in solved))
+    return exercises
+
+
+def normalize(text):
+    text = text.casefold().replace("’", "'").replace(",", " ")
+    return " ".join(text.strip().rstrip(".!?").split())
+
+
+def check_choices(task, answer):
+    keys = set(ascii_lowercase[:len(task["choices"])])
+    if task["kind"] == "single":
+        if not isinstance(answer, str) or answer not in keys:
+            raise ValueError("Выбери один из вариантов.")
+        return answer == task["solution"]
+
+    if not isinstance(answer, list) or not answer or not set(answer) <= keys:
+        raise ValueError("Проверь выбранные варианты.")
+    if len(set(answer)) != len(answer):
+        raise ValueError("Используй каждый вариант только один раз.")
+    if task["kind"] == "pairs":
+        if len(answer) != len(task["words"]):
+            raise ValueError("Для каждого слова нужен перевод.")
+        return answer == task["solution"]
+    return set(answer) == set(task["solution"])
+
+
 def check_answer(user_id, exercise_id, answer):
-    if get_lesson(user_id)["exercise_id"] != exercise_id or answer not in FEEDBACK:
-        raise ValueError("Unknown task or answer")
-    return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
+    if exercise_id == TASK["exercise_id"] and isinstance(answer, str) and answer in FEEDBACK:
+        return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
+    task = EXERCISES.get(exercise_id)
+    if not task:
+        raise ValueError("Задание или вариант не найден. Обнови страницу.")
+
+    explanation = ENGLISH[exercise_id][2] if exercise_id in ENGLISH else task["explanation"]
+    if task["kind"] in ("text", "writing"):
+        if not isinstance(answer, str) or not normalize(answer):
+            raise ValueError("Введи ответ.")
+        if task["kind"] == "writing":
+            # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
+            count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
+            enough = task["min_words"] <= count <= task["max_words"]
+            detail = explanation if enough else (
+                f"Write between {task['min_words']} and {task['max_words']} words."
+            )
+            return {"correct": enough, "feedback": f"Word count · {count}. {detail}"}
+        correct = normalize(answer) in map(normalize, task["solution"])
+    else:
+        correct = check_choices(task, answer)
+
+    message = "Correct! " if correct else "Try again. "
+    return {"correct": correct, "feedback": message + explanation}

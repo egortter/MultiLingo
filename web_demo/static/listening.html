@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listening · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/listening.css">
+  <script defer src="src/header.js"></script>
+  <script defer src="src/api.js"></script>
+  <script defer src="src/listening.js"></script>
+</head>
+<body data-page="listening">
+  <header id="site-header"></header>
+  <main class="wrap listening">
+    <div class="page-title">
+      <h1>Listening</h1>
+      <span class="practice-count" id="progress" title="Progress in this tab"></span>
+    </div>
+    <p role="status" id="loading">Loading exercises…</p>
+    <div id="workbook" hidden>
+      <div class="toolbar">
+        <div id="blocks" role="group" aria-label="EGE exam section"></div>
+        <div class="variants">
+          <button type="button" id="prev" aria-label="Previous set"><img class="icon" src="assets/icons/arrow-left.svg" alt=""></button>
+          <select id="variant" aria-label="Choose a set"></select>
+          <button type="button" id="next" aria-label="Next set"><img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+        </div>
+      </div>
+      <div class="workspace">
+        <aside>
+          <section class="track" aria-label="Exercise audio">
+            <img class="headphones" src="assets/headphones.svg" width="132" height="116" alt="">
+            <p class="track-tag" id="track-tag"></p>
+            <h2 id="track-title"></h2>
+            <audio id="track" preload="metadata"></audio>
+            <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Playback position">
+            <div class="times"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
+            <div class="controls">
+              <button id="restart" title="Restart" aria-label="Play from the beginning">
+                <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></svg>
+              </button>
+              <button id="backward" aria-label="Go back 10 seconds">
+                <svg viewBox="0 0 26 26"><path d="M9 2 6 6l4 3M6 6a10 10 0 1 1-2 12"/><text x="12" y="19">10</text></svg>
+              </button>
+              <button id="play" aria-label="Play" aria-pressed="false"></button>
+              <button id="forward" aria-label="Skip ahead 10 seconds">
+                <svg viewBox="0 0 26 26"><path d="m17 2 3 4-4 3m4-3a10 10 0 1 0 2 12"/><text x="14" y="19">10</text></svg>
+              </button>
+              <select id="speed" aria-label="Playback speed">
+                <option value="0.75">0.75×</option><option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+              </select>
+            </div>
+            <p class="error" id="audio-error" role="status"></p>
+          </section>
+          <section class="directions">
+            <h3>How to answer</h3>
+            <p id="guide"></p>
+            <p class="voice-help">Select the speaker icon next to a sentence to hear it in English.</p>
+            <details>
+              <summary>Exam instructions</summary>
+              <p id="instruction"></p>
+            </details>
+          </section>
+          <div class="actions">
+            <p id="score" role="status" tabindex="-1"></p>
+            <p id="error" class="error" role="alert"></p>
+            <button type="button" class="primary" id="check">Check answers</button>
+            <button type="button" class="secondary" id="retry" hidden>Try again</button>
+          </div>
+        </aside>
+        <section class="paper answer-sheet" aria-labelledby="sheet-title">
+          <div class="sheet-head">
+            <div><h2 id="sheet-title"></h2><span id="filled" aria-live="polite"></span></div>
+            <div id="slots" role="group" aria-label="Answers by speaker"></div>
+            <p id="voice-error" class="error" role="status"></p>
+          </div>
+          <div id="rows"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

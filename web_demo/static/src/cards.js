@@ -6,7 +6,11 @@
   const status = byId("status");
   const retry = byId("retry");
   const listen = byId("listen");
-  let queue = [], index = 0, completed = 0, total = 0, busy = false, audio;
+  // Оценки меняют только очередь повторения. В словаре остаются все слова.
+  const due = { cards: [], index: 0 };
+  const all = { cards: [], index: 0 };
+  let deck = due, completed = 0, total = 0, busy = false, audio;
+  const currentCard = () => deck.cards[deck.index];
 
   function stopAudio() {
     if (audio) audio.pause();
@@ -17,7 +21,7 @@
 
   listen.onclick = async () => {
     if (audio) return stopAudio();
-    const clip = new Audio("/api/vocabulary/audio?word=" + encodeURIComponent(queue[index].word));
+    const clip = new Audio("/api/vocabulary/audio?word=" + encodeURIComponent(currentCard().word));
     audio = clip;
     listen.setAttribute("aria-pressed", "true");
     clip.onended = () => { if (clip === audio) stopAudio(); };
@@ -50,13 +54,13 @@
     } finally {
       pending.delete(word);
       // Пока ждали, ученик мог перевернуть, сменить или оценить карточку.
-      const current = queue[index]?.word;
+      const current = currentCard()?.word;
       if (current && !sentence.hidden && (current === word || !examples.has(current))) showExample();
     }
   }
 
   function showExample() {
-    const word = queue[index].word;
+    const word = currentCard().word;
     const text = examples.get(word);
     sentenceRetry.hidden = text !== null;
     sentence.setAttribute("aria-busy", String(text === undefined));
@@ -83,13 +87,13 @@
   }
 
   sentenceRetry.onclick = () => {
-    examples.delete(queue[index].word);
+    examples.delete(currentCard().word);
     showExample();
     flip.focus();
   };
 
   function turn(back) {
-    ratings.hidden = !back;
+    ratings.hidden = !back || deck === all;
     flip.setAttribute("aria-expanded", String(back));
     byId("side").textContent = back ? "Translation & definition" : "Recall the translation";
     sentence.hidden = back;
@@ -99,32 +103,48 @@
     byId("turn-label").textContent = back ? "Show example" : "Show answer";
     if (!back) showExample();
   }
-  flip.onclick = () => { if (!busy) turn(ratings.hidden); };
+  flip.onclick = () => { if (!busy && currentCard()) turn(!sentence.hidden); };
+
+  function syncControls() {
+    const bounds = deck === due;
+    byId("previous").disabled = busy || (bounds && deck.index === 0);
+    byId("next").disabled = busy || (bounds && deck.index >= deck.cards.length - 1);
+    byId("due").disabled = busy || !due.cards.length;
+    byId("all").disabled = busy;
+  }
 
   function show(focus) {
     stopAudio();
-    byId("round").hidden = !queue.length;
-    byId("summary").hidden = Boolean(queue.length);
-    progress.hidden = !queue.length && !completed;
-    progress.max = completed + queue.length || 1;
+    const length = deck.cards.length;
+    byId("round").hidden = !length;
+    byId("summary").hidden = Boolean(length);
+    byId("modes").hidden = !total;
+    byId("due").setAttribute("aria-pressed", String(deck === due));
+    byId("all").setAttribute("aria-pressed", String(deck === all));
+    byId("due-count").textContent = due.cards.length;
+    byId("all-count").textContent = total;
+    progress.hidden = deck === all || (!length && !completed);
+    progress.max = completed + due.cards.length || 1;
     progress.value = completed;
-    byId("browse").hidden = queue.length < 2;
-    byId("previous").disabled = index === 0;
-    byId("next").disabled = index >= queue.length - 1;
-    byId("position").textContent = queue.length
-      ? `Card ${index + 1} of ${queue.length} · Reviewed ${completed} of ${progress.max}` : "";
-    if (!queue.length) {
+    byId("browse").hidden = length < 2;
+    syncControls();
+    const note = deck === due ? `Reviewed ${completed} of ${progress.max}`
+      : !due.cards.length && completed ? "Review complete! Keep practicing without ratings."
+      : "Free practice · Your review schedule stays the same.";
+    byId("position").textContent = length ? `Card ${deck.index + 1} of ${length} · ${note}` : "";
+    if (!length) {
       const title = byId("summary-title");
       title.textContent = completed ? "Review complete!" : total ? "You’re up to date" : "No words yet";
       byId("summary-text").textContent = completed ? "Cards reviewed this session · " + completed + "."
-        : total ? "You have no more cards due today. Check back later."
+        : total ? "No cards due right now. Practice with all your words."
         : "Highlight a word in a lesson and select “Save word”.";
       byId("next-step").href = total ? "vocabulary.html" : "lesson.html";
       byId("next-step").textContent = total ? "My dictionary" : "Go to lesson";
-      if (focus) title.focus();
+      if (total) selectDeck(all, focus);
+      else if (focus) title.focus();
       return;
     }
-    const card = queue[index];
+    const card = currentCard();
     byId("word").textContent = card.word;
     byId("meaning").textContent = card.meaning || "";
     byId("translation").textContent = card.translation || "No translation available";
@@ -134,20 +154,53 @@
   }
 
   function move(offset) {
-    if (busy || index + offset < 0 || index + offset >= queue.length) return;
-    index += offset;
+    const length = deck.cards.length;
+    if (busy || length < 2) return false;
+    const next = deck.index + offset;
+    if (deck === due && (next < 0 || next >= length)) return false;
+    deck.index = (next + length) % length;
     status.textContent = "";
     show(true);
   }
   byId("previous").onclick = () => move(-1);
   byId("next").onclick = () => move(1);
-  enablePaging(byId("flip").parentElement, byId("browse"), move);
+  enablePaging(flip.parentElement, byId("browse"), move, document);
 
   function lock(value) {
-    byId("previous").disabled = value || index === 0;
-    byId("next").disabled = value || index >= queue.length - 1;
     busy = flip.disabled = ratings.disabled = retry.disabled = value;
+    listen.disabled = sentenceRetry.disabled = value;
+    syncControls();
   }
+
+  function validCards(cards) {
+    return Array.isArray(cards) && cards.every(card => typeof card?.word === "string" && card.word.trim());
+  }
+
+  async function selectDeck(next, focus) {
+    if (busy || next === deck) return;
+    if (next === all && !all.cards.length) {
+      stopAudio();
+      lock(true);
+      status.textContent = "Loading all words…";
+      try {
+        const { cards } = await api("/api/vocabulary");
+        if (!validCards(cards) || !cards.length) throw new Error("Missing cards");
+        all.cards = cards;
+        total = cards.length;
+      } catch {
+        status.textContent = "Couldn’t load your dictionary. Select All words to retry.";
+        lock(false);
+        if (focus) byId("all").focus();
+        return;
+      }
+      lock(false);
+    }
+    deck = next;
+    status.textContent = "";
+    show(focus);
+  }
+  byId("due").onclick = () => selectDeck(due, true);
+  byId("all").onclick = () => selectDeck(all, true);
 
   async function load(conflict = false) {
     const focus = conflict || !retry.hidden;
@@ -155,14 +208,14 @@
     status.textContent = "Loading flashcards…";
     try {
       const result = await api("/api/cards");
-      if (!Array.isArray(result.cards) || !Number.isInteger(result.total)
-          || result.total < result.cards.length
-          || result.cards.some(card => typeof card?.word !== "string" || !card.word.trim())) {
+      if (!validCards(result.cards) || !Number.isInteger(result.total) || result.total < result.cards.length) {
         throw new Error("Invalid list");
       }
       total = result.total;
-      queue = result.cards.slice();
-      index = 0;
+      deck = due;
+      due.cards = result.cards;
+      all.cards = [];
+      due.index = all.index = 0;
       retry.hidden = true;
       status.textContent = conflict ? "This card was already rated. Your deck has been refreshed." : "";
       lock(false);
@@ -175,9 +228,9 @@
 
   ratings.onclick = async event => {
     const button = event.target.closest("[data-level]");
-    if (!button || busy || ratings.hidden || !queue.length) return;
+    if (!button || busy || deck !== due || ratings.hidden || !currentCard()) return;
     lock(true);
-    const word = queue[index].word;
+    const word = currentCard().word;
     status.textContent = "Saving rating…";
     try {
       const result = await api("/api/cards/answer", {
@@ -192,8 +245,8 @@
       button.focus();
       return;
     }
-    queue.splice(index, 1);
-    if (index >= queue.length) index = 0;
+    due.cards.splice(due.index, 1);
+    if (due.index >= due.cards.length) due.index = 0;
     completed++;
     status.textContent = "";
     lock(false);

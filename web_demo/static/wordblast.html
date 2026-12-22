@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word Blast · Games · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/wordblast.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="games">
+  <header id="site-header"></header>
+  <main class="wrap blast">
+    <a class="back" href="games.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">All games</a>
+    <div class="blast-heading">
+      <h1>Word Blast</h1>
+      <span id="source" hidden></span>
+      <div class="blast-levels" role="group" aria-label="Choose level">
+        <button type="button" data-level="1" aria-pressed="true">Level 1</button>
+        <button type="button" data-level="2" aria-pressed="false">Level 2</button>
+        <button type="button" data-level="3" aria-pressed="false">Level 3</button>
+      </div>
+    </div>
+    <div id="loading" role="status">
+      <p id="status">Choosing five words…</p>
+      <button type="button" id="retry" class="primary" hidden>Try again</button>
+    </div>
+    <section class="paper blast-game" id="round" aria-label="Fill in the missing letters" hidden>
+      <div class="blast-stats">
+        <span id="progress"></span>
+        <progress id="meter" aria-label="Words completed" value="0" max="5"></progress>
+        <strong id="score"></strong>
+      </div>
+      <div id="slots" role="group" aria-label="Choose a word"></div>
+      <div class="blast-tray">
+        <div id="tiles" role="group" aria-label="Choose a letter"></div>
+        <button id="next" type="button" class="primary" hidden>Next round<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+        <p id="message" role="status"></p>
+      </div>
+    </section>
+    <p id="demo-note" hidden>These are sample words. <a href="vocabulary.html">Save five words with translations</a> to play with your own.</p>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/wordblast.js"></script>
+</body>
+</html>

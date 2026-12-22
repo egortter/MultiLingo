@@ -6,15 +6,16 @@ from secrets import token_urlsafe
 from tempfile import SpooledTemporaryFile
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Query, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from parts import course, data, games, speaking, vocabulary, voice
+from parts import course, data, games, listening, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
+app.include_router(listening.router)
 sessions = {}
 
 
@@ -39,7 +40,12 @@ class Attempt(BaseModel):
     # Браузер присылает выбор. Ученика определяет API, правильность — модуль урока.
     model_config = ConfigDict(extra="forbid")
     exercise_id: int = Field(strict=True, gt=0)
-    answer: str = Field(min_length=1, max_length=80)
+    answer: str | list[str] = Field(min_length=1, max_length=1000)
+
+
+@app.get("/api/course")
+def exercises(user_id: int = Depends(current_user)):
+    return course.get_course(data.solved_exercises(user_id))
 
 
 @app.get("/api/lesson")
@@ -51,8 +57,8 @@ def lesson(user_id: int = Depends(current_user)):
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
         result = course.check_answer(user_id, attempt.exercise_id, attempt.answer)
-    except ValueError:
-        raise HTTPException(422, "Задание или вариант не найден. Обнови страницу.") from None
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
 
     attempt_id = data.save_attempt(user_id, attempt.exercise_id, result["correct"])
     return {
@@ -255,6 +261,29 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     return {"text": text}
+
+
+@app.get("/api/games/snake")
+def snake(user_id: int = Depends(current_user), demo: bool = False):
+    if demo:
+        return games.snake_round([])
+    try:
+        dictionary = vocabulary.get_words(user_id)
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
+    return games.snake_round(dictionary.get("cards", []))
+
+
+@app.get("/api/games/wordblast")
+def wordblast(response: Response, level: int = Query(1, ge=1, le=3),
+              user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return games.wordblast_round(vocabulary.get_words(user_id)["cards"], level)
+    except vocabulary.Unavailable:
+        raise
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Could not load a round. Try again.") from None
 
 
 @app.get("/api/games/round")

@@ -47,6 +47,7 @@ small { color: var(--muted); font-weight: 450; font-size: 14px; letter-spacing: 
 .narrow { max-width: 760px; }
 main { padding-block: 36px 56px; }
 .icon { width: 21px; height: 21px; flex: none; }
+.sky { background: #d7ecff; }
 .lilac { background: var(--lilac); }
 .mint { background: var(--mint); }
 .peach { background: var(--peach); }
@@ -147,7 +148,7 @@ nav a[aria-current], .profile[aria-current] { color: var(--ink); background: var
   z-index: -1;
 }
 .practice { margin-top: 34px; }
-.shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 18px; }
+.shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-top: 18px; }
 .shortcut {
   position: relative;
   padding: 19px 27px 24px;
@@ -366,9 +367,14 @@ dd { color: #525251; }
 .snake img { width: 100%; height: auto; border-radius: 16px; }
 
 /* Небольшие экраны */
+@media (max-width: 1170px) {
+  nav a { padding-inline: 9px; gap: 5px; font-size: 14px; }
+  .header-inner { gap: 6px; }
+}
 @media (max-width: 1030px) {
   .wrap { width: 93%; }
-  nav a { padding-inline: 12px; }
+  nav a { padding-inline: 7px; }
+  .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   nav { gap: 2px; }
   .header-inner { gap: 6px; }
   .brand { font-size: 24px; }
@@ -378,7 +384,7 @@ dd { color: #525251; }
   .board { padding: 22px; }
   .game-title { padding: 22px; min-height: 128px; }
 }
-@media (max-width: 900px) {
+@media (max-width: 995px) {
   .header-inner { flex-wrap: wrap; padding-block: 13px 10px; gap: 10px; }
   nav { order: 3; width: 100%; justify-content: space-between; gap: 4px; }
   nav a { flex: 1; justify-content: center; padding: 10px 0; white-space: nowrap; }
@@ -636,6 +642,17 @@ dd { color: #525251; }
   .speech .lesson-band { min-height: 98px; }
   .speech .sheet { padding-block: 20px; }
   .word-audio { gap: 6px; padding-inline: 9px; }
+}
+
+
+/* Пять разделов на узком экране */
+@media (max-width: 670px) {
+  nav { overflow-x: auto; }
+  nav a { min-width: max-content; flex-direction: column; font-size: 12px; gap: 4px; padding: 8px 4px; }
+}
+@media (max-width: 420px) {
+  nav { gap: 2px; }
+  nav a { padding-inline: 3px; font-size: 11px; }
 }
 
 /* Шесть разделов курса, включая карточки. */

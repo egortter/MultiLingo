@@ -15,13 +15,17 @@
     <a class="back" href="vocabulary.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My dictionary</a>
     <div class="review-heading">
       <h1>Flashcards</h1>
-      <p aria-live="polite" id="position"></p>
+      <div id="modes" role="group" aria-label="Flashcard mode" hidden>
+        <button type="button" id="due" aria-pressed="true" aria-controls="round">Due now <span id="due-count"></span></button>
+        <button type="button" id="all" aria-pressed="false" aria-controls="round">All words <span id="all-count"></span></button>
+      </div>
     </div>
+    <p aria-live="polite" id="position"></p>
     <progress id="progress" aria-label="Cards reviewed this session" hidden></progress>
 
     <section id="round" aria-label="Word review" hidden>
       <div class="deck">
-        <button id="flip" type="button" aria-expanded="false" aria-controls="ratings">
+        <button id="flip" type="button" aria-expanded="false" aria-controls="translation meaning ratings">
           <span class="side" id="side">Recall the translation</span>
           <span class="prompt">
             <span lang="en" id="word"></span>
@@ -58,8 +62,9 @@
       </div>
       <button type="button" id="sentence-retry" hidden>Retry example</button>
       <div id="browse" hidden>
-        <button type="button" id="previous"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Previous</button>
-        <button type="button" id="next">Next<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+        <button type="button" id="previous" aria-keyshortcuts="ArrowLeft"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Previous</button>
+        <span class="paging-hint" aria-hidden="true">Use <kbd>←</kbd> <kbd>→</kbd> keys</span>
+        <button type="button" id="next" aria-keyshortcuts="ArrowRight">Next<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
       </div>
       <p id="audio-status" role="status"></p>
       <fieldset id="ratings" hidden>

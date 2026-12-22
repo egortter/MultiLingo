@@ -1,13 +1,15 @@
 // Buttons, arrow keys and horizontal swipes use the same bounds checks in move().
-function enablePaging(content, controls, move) {
+function enablePaging(content, controls, move, keyboardTarget) {
   function onKey(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    move(event.key === "ArrowRight" ? 1 : -1);
+    if (event.defaultPrevented || event.isComposing || event.target.isContentEditable ||
+        event.target.closest?.("input, textarea, select, [contenteditable], [role=slider], audio, video")) return;
+    if (move(event.key === "ArrowRight" ? 1 : -1) !== false) event.preventDefault();
   }
-  content.addEventListener("keydown", onKey);
-  controls.addEventListener("keydown", onKey);
+  // The dictionary has several independent lists. Flashcards have just one.
+  const targets = keyboardTarget ? [keyboardTarget] : [content, controls];
+  for (const target of targets) target.addEventListener("keydown", onKey);
 
   let start;
   content.addEventListener("touchstart", event => {

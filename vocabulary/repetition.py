@@ -1,10 +1,8 @@
-from db import get_conn
 from datetime import datetime, timedelta
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from app.db import get_connection
 
-from ai import topic
+from db_Vocabulary import get_conn
 
 def update_word(word, last_res, user_id):
     conn = get_conn()
@@ -47,32 +45,3 @@ def update_word(word, last_res, user_id):
     conn.execute("UPDATE cards SET easy_factor = ?, repetitions = ?, interval = ?, reviewed_at = ?, next_due_at = ? WHERE word = ? AND user_id = ?", (ef, rep, inter, t, nxt, word, user_id))        
     conn.commit()
     conn.close()
-    
-def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
-    update_word(word, last_res, user_id)
-    
-def get_topic(user_id):
-    conn = get_conn()
-    
-    rows = conn.execute("SELECT word, frequency_rank, easy_factor, next_due_at, reviewed_at FROM cards WHERE user_id = ?", (user_id, )).fetchall()
-    
-    conn.close()
-    
-    table_words = "\n".join(str(row) for row in rows)
-    
-    with get_connection() as conn2:
-        rows = conn2.execute(
-            "SELECT name, priority FROM interests WHERE user_id = ?",
-            (user_id,)
-        ).fetchall()
-        table_interests = "\n".join(str(row) for row in rows) or "пока пусто"
-
-        rows = conn2.execute(
-            "SELECT display, next_review_at, status FROM goals WHERE user_id = ?",
-            (user_id,)
-        ).fetchall()
-        table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
-    
-    # table_goals = table_interests = "пока пусто"
-    
-    return topic(table_words, table_goals, table_interests)

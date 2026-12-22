@@ -38,7 +38,8 @@ def check():
                 return
             try:
                 with tempfile.TemporaryDirectory() as temp, \
-                        patch.object(ai, "get_frequency", return_value=60), \
+                        patch.object(ai, "get_everything", return_value={
+                            "frequency": 60, "meaning": "Test", "translation": "Тест"}), \
                         patch.object(ai, "translate", return_value="Тест"), \
                         patch.object(ai, "get_meaning", return_value="Test"), \
                         patch.object(requests, "get") as external:

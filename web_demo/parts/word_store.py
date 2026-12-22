@@ -3,9 +3,9 @@ from contextlib import closing
 from pathlib import Path
 import sqlite3
 
-# Порядок полей соответствует vocabulary/db.py и main.show_table.
+# Порядок полей соответствует vocabulary/db_Vocabulary.py и main.show_table.
 CARD = "word, meaning, translation, frequency_rank, easy_factor, repetitions, interval, reviewed_at, next_due_at"
-RELATIVE = "word, frequency_rank"
+RELATIVE = "word, frequency_rank, meaning, translation"
 
 
 def initialize(db):
@@ -25,9 +25,16 @@ def initialize(db):
         CREATE TABLE IF NOT EXISTS relatives (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            word TEXT NOT NULL, frequency_rank INTEGER NOT NULL,
+            word TEXT NOT NULL, meaning TEXT, translation TEXT,
+            frequency_rank INTEGER NOT NULL,
             UNIQUE(user_id, word)
         )""")
+    # Старые рекомендации содержат только частотность. Порядок столбцов в
+    # файле и в чистой базе может различаться, поэтому везде указываем имена.
+    columns = {row[1] for row in db.execute("PRAGMA table_info(relatives)")}
+    for name in ("meaning", "translation"):
+        if name not in columns:
+            db.execute(f"ALTER TABLE relatives ADD COLUMN {name} TEXT")
 
 
 def dispatch(path, request, invoke):
@@ -69,12 +76,20 @@ def dispatch(path, request, invoke):
                     result["added"] = False
                 db.execute("DELETE FROM relatives WHERE user_id=? AND word=? COLLATE NOCASE", (uid, word))
 
+            if "definition" in change:
+                meaning, translation, frequency = change["definition"]
+                db.execute("""
+                    UPDATE relatives SET meaning=?, translation=?, frequency_rank=?
+                    WHERE user_id=? AND word=? COLLATE NOCASE
+                """, (meaning, translation, frequency, uid, request["text"]))
+
             # Стартовый набор и вновь найденные слова. Не возвращаем в кандидаты
             # слово, которое уже успели сохранить из другой вкладки.
             db.executemany("""
-                INSERT INTO relatives (user_id, word, frequency_rank)
-                SELECT ?, ?, ? WHERE NOT EXISTS (
+                INSERT INTO relatives (user_id, word, frequency_rank, meaning, translation)
+                SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (
                     SELECT 1 FROM cards WHERE user_id=? AND word=? COLLATE NOCASE
                 ) ON CONFLICT(user_id,word) DO NOTHING
-            """, [(uid, word, rank, uid, word) for word, rank in change.get("relatives", [])])
+            """, [(uid, word, rank, meaning, translation, uid, word)
+                  for word, rank, meaning, translation in change.get("relatives", [])])
         return result

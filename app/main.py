@@ -6,6 +6,8 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+import math
+from datetime import date
 
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Query, status
@@ -77,6 +79,8 @@ def _public_user(row: sqlite3.Row | dict) -> dict:
     data.pop("password_hash", None)
     data.pop("login_hash", None)
     data.pop("_session_id", None)
+    data.pop("session_id", None)
+    data.pop("session_expires_at", None)
     return data
 
 
@@ -319,6 +323,122 @@ def _without_user_id(row: sqlite3.Row | dict) -> dict:
     return data
 
 
+def _effective_streak(current: int, last_day_str: str | None, today: date) -> int:
+    """Актуальный стрик с грейсом: если вчера занимался — стрик жив."""
+    if not last_day_str:
+        return 0
+    last_day = datetime.strptime(last_day_str, "%Y-%m-%d").date()
+    if last_day == today:
+        return current
+    if last_day == today - timedelta(days=1):
+        return current
+    return 0
+
+
+def _update_streak(connection: sqlite3.Connection, user_id: int, today: date) -> None:
+    """Инкрементально обновляет current_streak / best_streak при активности."""
+    row = connection.execute(
+        "SELECT current_streak, best_streak, last_active_day "
+        "FROM user_streaks WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+
+    if row is None:
+        connection.execute(
+            "INSERT INTO user_streaks (user_id, current_streak, best_streak, last_active_day) "
+            "VALUES (?, 1, 1, ?)",
+            (user_id, today.isoformat()),
+        )
+        return
+
+    last_day_str = row["last_active_day"]
+    if last_day_str == today.isoformat():
+        return  # уже занимался сегодня — ничего не меняем
+
+    current = row["current_streak"]
+    best = row["best_streak"]
+    last_day = datetime.strptime(last_day_str, "%Y-%m-%d").date() if last_day_str else None
+
+    if last_day is not None and last_day == today - timedelta(days=1):
+        current += 1
+    else:
+        current = 1
+
+    best = max(best, current)
+
+    connection.execute(
+        "UPDATE user_streaks SET current_streak = ?, best_streak = ?, "
+        "last_active_day = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') "
+        "WHERE user_id = ?",
+        (current, best, today.isoformat(), user_id),
+    )
+
+
+def _level_score(connection: sqlite3.Connection, user_id: int) -> dict:
+    mastery_row = connection.execute(
+        "SELECT AVG(mastery_score) AS avg_mastery, COUNT(*) AS goals_count "
+        "FROM goals WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    accuracy_row = connection.execute(
+        "SELECT AVG(score * 100.0 / max_score) AS avg_acc "
+        "FROM attempts WHERE user_id = ? AND score IS NOT NULL AND max_score > 0",
+        (user_id,),
+    ).fetchone()
+
+    avg_mastery = mastery_row["avg_mastery"] or 0.0
+    avg_acc = accuracy_row["avg_acc"] or 0.0
+    goals_count = mastery_row["goals_count"] or 0
+
+    coverage = min(100.0, math.log1p(goals_count) / math.log1p(50) * 100.0)
+    level = round(0.5 * avg_mastery + 0.3 * avg_acc + 0.2 * coverage, 1)
+
+    if level >= 85:
+        cefr = "C1+"
+    elif level >= 70:
+        cefr = "B2"
+    elif level >= 55:
+        cefr = "B1"
+    elif level >= 40:
+        cefr = "A2"
+    else:
+        cefr = "A1"
+
+    return {
+        "level_score": level,
+        "cefr_estimate": cefr,
+        "avg_mastery": round(avg_mastery, 1),
+        "avg_accuracy": round(avg_acc, 1),
+        "coverage": round(coverage, 1),
+        "goals_count": goals_count,
+    }
+
+
+def _activity_breakdown(connection: sqlite3.Connection, user_id: int) -> dict:
+    rows = connection.execute(
+        """
+        SELECT activity_type,
+               SUM(attempts_count) AS count,
+               SUM(total_seconds) AS total_seconds,
+               CASE WHEN SUM(score_max_count) > 0
+                    THEN SUM(score_sum) / SUM(score_max_count)
+                    ELSE NULL END AS avg_score_pct
+        FROM daily_stats
+        WHERE user_id = ?
+        GROUP BY activity_type
+        ORDER BY count DESC
+        """,
+        (user_id,),
+    ).fetchall()
+    return {
+        row["activity_type"]: {
+            "count": row["count"],
+            "total_seconds": row["total_seconds"],
+            "avg_score_percent": round(row["avg_score_pct"], 2) if row["avg_score_pct"] is not None else None,
+        }
+        for row in rows
+    }
+
 @app.post("/api/v1/attempts", status_code=201)
 def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user)):
     now = datetime.now(timezone.utc)
@@ -389,6 +509,36 @@ def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user
             "SELECT * FROM observations WHERE attempt_id = ? AND user_id = ? ORDER BY id",
             (attempt_id, user["id"]),
         ).fetchall()
+
+
+        # daily_stats upsert (с разбивкой по activity_type)
+        day = now.strftime("%Y-%m-%d")
+        score_pct = None
+        if payload.score is not None and payload.max_score is not None and payload.max_score > 0:
+            score_pct = payload.score * 100.0 / payload.max_score
+
+        connection.execute(
+            """
+            INSERT INTO daily_stats
+                (user_id, day, activity_type, total_seconds, attempts_count, score_sum, score_max_count)
+            VALUES (?, ?, ?, ?, 1, ?, ?)
+            ON CONFLICT(user_id, day, activity_type) DO UPDATE SET
+                total_seconds = total_seconds + excluded.total_seconds,
+                attempts_count = attempts_count + 1,
+                score_sum = score_sum + excluded.score_sum,
+                score_max_count = score_max_count + excluded.score_max_count,
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            """,
+            (
+                user["id"], day, payload.activity_type,
+                payload.duration_seconds,
+                score_pct if score_pct is not None else 0.0,
+                1 if score_pct is not None else 0,
+            ),
+        )
+
+        # streak (общий, не по типам)
+        _update_streak(connection, user["id"], now.date())
 
     result = _without_user_id(attempt)
     result["observations"] = [_without_user_id(row) for row in observations]
@@ -510,3 +660,76 @@ def dashboard(user: dict = Depends(get_current_user)):
         "goals": {row["status"]: row["count"] for row in goal_counts},
         "due_items": due_items,
     }
+
+
+@app.get("/api/v1/stats")
+def stats(user: dict = Depends(get_current_user)):
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    week_ago = today - timedelta(days=6)
+    month_ago = today - timedelta(days=29)
+
+    with get_connection() as connection:
+        total_seconds = connection.execute(
+            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()["s"]
+        week_seconds = connection.execute(
+            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats "
+            "WHERE user_id = ? AND day >= ?",
+            (user["id"], week_ago.isoformat()),
+        ).fetchone()["s"]
+        month_seconds = connection.execute(
+            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats "
+            "WHERE user_id = ? AND day >= ?",
+            (user["id"], month_ago.isoformat()),
+        ).fetchone()["s"]
+
+        streak_row = connection.execute(
+            "SELECT current_streak, best_streak, last_active_day "
+            "FROM user_streaks WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+        if streak_row is None:
+            current_streak = 0
+            best_streak = 0
+        else:
+            current_streak = _effective_streak(
+                streak_row["current_streak"], streak_row["last_active_day"], today
+            )
+            best_streak = streak_row["best_streak"]
+
+        last_activity = connection.execute(
+            "SELECT MAX(created_at) AS last FROM attempts WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()["last"]
+
+        level = _level_score(connection, user["id"])
+        activities = _activity_breakdown(connection, user["id"])
+
+    return {
+        "total_seconds": total_seconds,
+        "week_seconds": week_seconds,
+        "month_seconds": month_seconds,
+        "current_streak_days": current_streak,
+        "best_streak_days": best_streak,
+        "last_activity_at": last_activity,
+        "level": level,
+        "activities": activities,
+    }
+
+
+@app.get("/api/v1/stats/daily")
+def stats_daily(days: int = Query(default=30, ge=1, le=365), user: dict = Depends(get_current_user)):
+    since = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT day, activity_type, total_seconds, attempts_count, score_sum, score_max_count
+            FROM daily_stats
+            WHERE user_id = ? AND day >= ?
+            ORDER BY day ASC, activity_type ASC
+            """,
+            (user["id"], since),
+        ).fetchall()
+    return [dict(row) for row in rows]

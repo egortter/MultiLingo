@@ -20,7 +20,7 @@ def check(client, path):
 
     for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
         call("GET", url, 200)
-    for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress"):
+    for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course"):
         call("GET", url, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     student = {"login": "test_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
@@ -60,6 +60,14 @@ def check(client, path):
         call("POST", "/api/attempts", 200, {"exercise_id": 1, "answer": letter})
     expected = {"attempts": 3, "correct": 2, "solved": 1}
     assert call("GET", "/api/me/progress", 200).json() == expected
+
+    def completed():
+        return [task["exercise_id"] for task in call("GET", "/api/course", 200).json() if task["solved"]]
+
+    assert completed() == []
+    call("POST", "/api/attempts", 200, {"exercise_id": 109, "answer": ["a", "d", "e"]})
+    assert completed() == [109]
+    expected = {"attempts": 4, "correct": 3, "solved": 2}
     old = client.cookies["multilingo_session"]
     call("POST", "/api/auth/logout", 204)
     assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
@@ -67,10 +75,12 @@ def check(client, path):
     call("POST", "/api/auth/register", 201, other)
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
+    assert completed() == []
     call("POST", "/api/auth/logout", 204)
     call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected
+    assert completed() == [109]
     with closing(sqlite3.connect(path)) as db:
         with db:
             db.execute("UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE revoked_at IS NULL")

@@ -294,3 +294,135 @@ test("Пустое предложение и ответ для другого с
   $("flip").click();
   checkBack($, first);
 });
+
+function arrow(w, key, target = w.document, opts = {}) {
+  const event = new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...opts });
+  target.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+test("После последней оценки все слова доступны без повторного выставления оценок", async t => {
+  const { w, $, rate, calls, details } = page(t);
+  await calls[0].ok({ cards: [first], total: 2 });
+  await details[0].ok(journey);
+  $("flip").click();
+  rate(3);
+  assert.ok($("all").disabled);
+  await calls[1].ok({ saved: true });
+  assert.equal(calls[2].method, "GET");
+  assert.equal(calls[2].url, "/api/vocabulary");
+  await calls[2].ok({ cards: [first, second], relatives: [{ word: "map" }] });
+  assert.ok(!$("round").hidden && $("summary").hidden && $("progress").hidden);
+  assert.equal($("due-count").textContent, "0");
+  assert.equal($("all-count").textContent, "2");
+  assert.equal($("all").getAttribute("aria-pressed"), "true");
+  assert.match($("position").textContent, /Review complete/);
+  assert.ok($("due").disabled && !$("previous").disabled && !$("next").disabled);
+  checkFront($, journey);
+  $("flip").click();
+  assert.equal($("translation").textContent, journey.translation);
+  assert.equal($("meaning").textContent, journey.meaning);
+  assert.ok(!$("translation").hidden && !$("meaning").hidden && $("ratings").hidden);
+  rate(1);
+  $("flip").click();
+  checkFront($, journey);
+  $("previous").click();
+  assert.equal($("word").textContent, second.word);
+  await details[1].ok(calm);
+  checkFront($, calm);
+  $("next").click();
+  assert.equal(w.document.activeElement, $("flip"));
+  checkFront($, journey);
+  assert.equal(calls.length, 3);
+  assert.equal(details.length, 2);
+});
+
+test("Повторное открытие пустой очереди показывает весь словарь. Стрелки работают без фокуса", async t => {
+  const { $, w, calls } = page(t);
+  await calls[0].ok({ cards: [], total: 3 });
+  assert.equal(calls[1].url, "/api/vocabulary");
+  await calls[1].ok({ cards: [first, second, { word: "map" }] });
+  assert.equal(w.document.activeElement, w.document.body);
+  assert.equal($("word").textContent, first.word);
+  assert.ok(arrow(w, "ArrowLeft"));
+  assert.equal($("word").textContent, "map");
+  assert.ok(arrow(w, "ArrowRight", $("flip")));
+  assert.equal($("word").textContent, first.word);
+  assert.ok(arrow(w, "ArrowRight", $("next")));
+  assert.equal($("word").textContent, second.word);
+  const input = w.document.createElement("input");
+  w.document.body.append(input);
+  assert.ok(!arrow(w, "ArrowLeft", input));
+  assert.ok(!arrow(w, "ArrowLeft", w.document.body, { altKey: true }));
+  assert.equal($("word").textContent, second.word);
+  assert.equal(calls.length, 2);
+});
+
+test("Смена режима сохраняет позицию в очереди и не засчитывает свободную практику", async t => {
+  const { $, w, rate, calls } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 3 });
+  arrow(w, "ArrowRight");
+  assert.equal($("word").textContent, second.word);
+  $("all").click();
+  assert.equal(calls[1].url, "/api/vocabulary");
+  assert.ok(!arrow(w, "ArrowLeft"));
+  await calls[1].ok({ cards: [first, second, { word: "map" }] });
+  $("previous").click();
+  assert.equal($("word").textContent, "map");
+  $("flip").click();
+  rate(2);
+  assert.equal(calls.length, 2);
+  $("due").click();
+  assert.equal($("word").textContent, second.word);
+  assert.equal($("progress").value, 0);
+  assert.ok(!$("progress").hidden && $("ratings").hidden);
+  $("flip").click();
+  rate(4);
+  assert.equal(calls[2].url, "/api/cards/answer");
+  assert.deepEqual(calls[2].body, { word: second.word, level: 4 });
+  await calls[2].ok({ saved: true });
+  $("all").click();
+  assert.equal($("word").textContent, "map");
+  assert.equal($("due-count").textContent, "1");
+  assert.equal(calls.length, 3);
+});
+
+test("После сбоя загрузки всех слов можно повторить. Единственная карточка переворачивается без навигации", async t => {
+  const { $, w, calls } = page(t);
+  await calls[0].ok({ cards: [], total: 1 });
+  await calls[1].fail(503);
+  assert.match($("status").textContent, /All words/);
+  assert.ok(!$("all").disabled);
+  $("all").click();
+  await calls[2].ok({ cards: [first] });
+  assert.ok(!$("round").hidden && $("browse").hidden);
+  $("flip").click();
+  assert.ok(!arrow(w, "ArrowRight"));
+  assert.ok(!$("translation").hidden && $("ratings").hidden);
+  assert.equal(calls.length, 3);
+});
+
+test("Свайп в свободной практике сбрасывает звук и показывает лицевую сторону", async t => {
+  const { $, w, calls, details } = page(t);
+  let paused = false;
+  w.Audio = class {
+    play() {}
+    pause() { paused = true; }
+  };
+  await calls[0].ok({ cards: [], total: 2 });
+  await calls[1].ok({ cards: [first, second] });
+  $("listen").click();
+  $("flip").click();
+  assert.equal($("listen").getAttribute("aria-pressed"), "true");
+  const swipe = (type, touches, changedTouches) => {
+    const event = new w.Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, { touches, changedTouches });
+    $("flip").dispatchEvent(event);
+  };
+  swipe("touchstart", [{ clientX: 220, clientY: 40 }], []);
+  swipe("touchend", [], [{ clientX: 60, clientY: 45 }]);
+  await details[1].ok(calm);
+  assert.ok(paused);
+  assert.equal($("listen").getAttribute("aria-pressed"), "false");
+  checkFront($, calm);
+});
