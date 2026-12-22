@@ -225,12 +225,12 @@ input:checked + span { background: #fff5c9; border-color: var(--ink); }
 /* знакомство */
 .chips { margin-bottom: 24px; }
 .options { display: flex; flex-wrap: wrap; gap: 9px; }
-.chips legend, .hobby { font-size: 19px; font-weight: 650; letter-spacing: -.014em; margin-bottom: 12px; }
+.chips legend, .profile-input { font-size: 19px; font-weight: 650; letter-spacing: -.014em; margin-bottom: 12px; }
 .chips small { display: inline-block; margin-left: 6px; }
 .chips span { font-size: 15px; border-radius: 25px; padding: 9px 16px; font-weight: 510; }
 .chips span:hover, .choices input:enabled + span:hover { border-color: #686866; }
-.hobby { display: block; }
-.hobby input {
+.profile-input { display: block; }
+.profile-input input {
   display: block;
   width: 100%;
   margin-top: 10px;
@@ -460,7 +460,7 @@ dd { color: #525251; }
   .record { flex-direction: column; align-items: start; gap: 12px; }
   .chips small { display: block; margin: 4px 0 0; }
   .chips span { padding: 9px 13px; font-size: 14px; }
-  .hobby input { padding-inline: 12px; }
+  .profile-input input { padding-inline: 12px; }
   .choices span, .speech .sheet > p, dt, dd { font-size: 16px; }
   .choices span { padding: 14px 12px; }
   .back { font-size: 15px; margin-bottom: 15px; }
@@ -498,6 +498,52 @@ dd { color: #525251; }
 @media (max-width: 640px) {
   .messages { grid-template-columns: minmax(0, 1fr); }
   .trace { padding: 15px; }
+}
+
+/* Аккаунт в общей шапке */
+.profile-actions { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.profile-actions .profile { min-width: 0; padding-right: 7px; }
+.profile span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 104px; }
+.profile-actions .sign-in, #logout {
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.4;
+  padding: 10px 17px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: white;
+}
+.profile-actions .sign-in:hover { background: #373737; }
+#logout { background: white; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+#logout:hover { background: var(--canvas); }
+#logout:disabled { opacity: .6; }
+#account-error {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  width: min(260px, 85vw);
+  background: #fff1eb;
+  border-radius: 12px;
+  padding: 12px;
+  color: #962910;
+  font-size: 14px;
+}
+.welcome h1 { min-width: 0; }
+#greeting { overflow-wrap: anywhere; }
+.language { flex: none; }
+@media (min-width: 901px) and (max-width: 1190px) {
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding-right: 5px; }
+  .header-inner nav { gap: 0; }
+  .header-inner nav a { padding-inline: 10px; }
+}
+@media (max-width: 560px) {
+  .profile-actions { gap: 3px; }
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding: 4px; }
+  .profile-actions .sign-in, #logout { font-size: 14px; padding: 9px 13px; }
 }
 
 /* Озвучка и запись в Speaking */
