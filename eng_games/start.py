@@ -1,18 +1,28 @@
 import random
-from db import get_conn
+from contextlib import closing
 
 # Алфавит для генерации лишних букв
 ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 
 
+DEMO_CARDS = (
+    ("apple", "яблоко", 2.5),
+    ("house", "дом", 2.1),
+    ("water", "вода", 1.8),
+    ("chair", "стул", 2.4),
+    ("bread", "хлеб", 1.9),
+)
+
+
 def get_user_cards(user_id):
-    """Возвращает все слова пользователя: (word, definition, easy_factor)."""
-    conn = get_conn()
-    rows = conn.execute(
-        "SELECT word, definition, easy_factor FROM cards WHERE user_id = ?",
-        (user_id,),
-    ).fetchall()
-    conn.close()
+    """Только для запуска из терминала. Сайт передаёт готовые карточки."""
+    from .db import get_conn
+
+    with closing(get_conn()) as conn:
+        rows = conn.execute(
+            "SELECT word, definition, easy_factor FROM cards WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
     return [(r["word"], r["definition"], float(r["easy_factor"])) for r in rows]
 
 
@@ -23,7 +33,7 @@ def make_round_word(word, definition, easy_factor, extra_count=3):
     """
     letters = list(word.lower())  # правильные буквы в порядке слова
 
-    # Лишние буквы, которых нет в слове (или могут быть, но не обязательны)
+    # Дополнительная буква может совпасть с одной из букв слова.
     extra_letters = [random.choice(ALPHABET) for _ in range(extra_count)]
 
     # Банк букв на поле = буквы слова + лишние, перемешанные
@@ -52,51 +62,23 @@ def is_correct_letter(round_word, step, eaten_letter):
     return eaten_letter.lower() == letters[step].lower()
 
 
+def prepare_round(cards, count=5, extra_count=3):
+    """Выбираем разные слова. Чем больше easy_factor, тем выше шанс выбора."""
+    remaining = list(cards)
+    if len(remaining) < count:
+        return None
+    max_ef = max(ef for _, _, ef in remaining)
+    weights = [0.01 + 0.98 * ef / max_ef for _, _, ef in remaining] if max_ef > 0 else None
+    result = []
+    for _ in range(count):
+        index = random.choices(range(len(remaining)), weights=weights)[0]
+        if weights:
+            weights.pop(index)
+        word, definition, ef = remaining.pop(index)
+        result.append(make_round_word(word, definition, ef, extra_count))
+    return result
+
+
 def get_five_words(user_id, count=5, extra_count=3):
-    """
-    Выбирает count уникальных слов пользователя с учётом easy_factor.
-    Вероятность = EF / max_EF, масштабированная в (0, 1).
-    Возвращает список подготовленных слов для раунда или None.
-    """
-    cards = get_user_cards(user_id)
-
-    # Недостаточно слов для раунда
-    if len(cards) < count:
-        print("Пройди больше уроков, чтобы играть")
-        return None
-
-    max_ef = max(ef for _, _, ef in cards)
-    min_ef = min(ef for _, _, ef in cards)
-
-    # Если все EF одинаковые — равные вероятности
-    if max_ef == min_ef:
-        weights = [0.5] * len(cards)
-    else:
-        # Масштабируем в открытый интервал (0, 1):
-        # максимум → 0.99, минимум → 0.01
-        weights = [0.01 + 0.98 * (ef / max_ef) for _, _, ef in cards]
-
-    # Случайный выбор count слов с учётом весов
-    chosen = random.choices(cards, weights=weights, k=count)
-
-    # Убираем дубликаты, сохраняя порядок
-    unique = []
-    seen = set()
-    for w, d, ef in chosen:
-        if w not in seen:
-            seen.add(w)
-            unique.append((w, d, ef))
-
-    # Если дубликатов было много — добираем из оставшихся
-    if len(unique) < count:
-        rest = [(w, d, ef) for w, d, ef in cards if w not in seen]
-        random.shuffle(rest)
-        unique.extend(rest[:count - len(unique)])
-
-    # Финальная проверка
-    if len(unique) < count:
-        print("Пройди больше уроков, чтобы играть")
-        return None
-
-    # Превращаем каждое слово в структуру для змейки
-    return [make_round_word(w, d, ef, extra_count=extra_count) for w, d, ef in unique]
+    """Локальный пример. Ученика явно задают при запуске python -m eng_games."""
+    return prepare_round(get_user_cards(user_id), count, extra_count)

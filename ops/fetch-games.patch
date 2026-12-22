@@ -1,0 +1,34 @@
+--- a/fetch_site.py
++++ b/fetch_site.py
+@@ -25,4 +25,5 @@
+     AUDIO.update(f"Audio/{folder}/{file}" for file in names.split())
+ MB = 1024 * 1024
++GAME = "eng_games/start.py"
+ INTERVIEWS = "Audio/Speaking/task_41/"
+ QUESTION = re.compile(r"[1-9][0-9]*_[1-5]\.txt")
+@@ -62,5 +63,5 @@
+     if name.startswith("web_demo/static/") and ("eng_1_9" in parts or "Listening" in parts or name.endswith("_ans.txt")):
+         return False
+-    return name in AUDIO or (
++    return name == GAME or name in AUDIO or (
+         parts[0] == "web_demo" and Path(name).suffix[1:].lower() in TYPES
+         and not any(p.startswith(".") or p.lower() in {"", "data", "__pycache__", "venv", "node_modules"}
+@@ -104,9 +105,9 @@
+              "--no-write-fetch-head", "--filter=blob:none")
+     git(*fetch, "--depth=1", "origin", sha)
+-    blobs = tree_files(repo, sha, "web_demo/", INTERVIEWS, *sorted(AUDIO))
++    blobs = tree_files(repo, sha, "web_demo/", GAME, INTERVIEWS, *sorted(AUDIO))
+     with_listening = "web_demo/parts/listening_bank.py" in blobs or LIVE_SECTIONS.is_file()
+     if with_listening:
+         blobs.update(listening_files(repo, sha))
+-    check(AUDIO | {"web_demo/app.py", "web_demo/static/index.html"} <= blobs.keys(), "missing files")
++    check(AUDIO | {GAME, "web_demo/app.py", "web_demo/static/index.html"} <= blobs.keys(), "missing files")
+     check(len(blobs) <= 1500, "too many files")
+     ids = b"\n".join(sorted(set(blobs.values()))) + b"\n"
+@@ -171,5 +172,5 @@
+     # Apply as the isolated fetch user, only within the new copy. A conflict
+     # stops this release before the running site or its sessions are touched.
+-    git("-C", str(site), "apply", "--include=web_demo/*", str(LIVE_SECTIONS))
++    git("-C", str(site), "apply", "--include=web_demo/*", f"--include={GAME}", str(LIVE_SECTIONS))
+     for name in ("parts/listening_bank.py", "dictionary_service.py", "static/src/selection.js"):
+         check((site / "web_demo" / name).is_file(), "missing live section " + name)

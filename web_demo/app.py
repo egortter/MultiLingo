@@ -165,6 +165,17 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
     return {"text": text}
 
 
+@app.get("/api/games/snake")
+def snake(user_id: int = Depends(current_user), demo: bool = False):
+    if demo:
+        return games.snake_round([])
+    try:
+        dictionary = vocabulary.get_words(user_id)
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
+    return games.snake_round(dictionary.get("cards", []))
+
+
 @app.get("/api/games/round")
 def game(user_id: int = Depends(current_user)):
     return games.get_round(user_id)

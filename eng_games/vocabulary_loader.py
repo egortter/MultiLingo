@@ -4,7 +4,7 @@ import os
 
 def load_vocabulary(vocabulary_file="vocabulary"):
     """Загружает словарь как список пар (слово, easy_factor)."""
-    if not os.path.exists(vocabulary_file):
+    if not os.path.isfile(vocabulary_file):
         return []
 
     words = []

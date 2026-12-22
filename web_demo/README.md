@@ -49,14 +49,14 @@
 | История | `data.py` — `save_attempt`, `get_progress` | `POST /api/attempts`, `GET /api/me/progress` | `lesson.js`, `home.js` |
 | Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
 | Speaking | `speaking.py` — `interviews`, `get_prompt` | `GET /api/speaking/interviews`, `GET /api/speaking` | `speaking.js` |
-| Игры | `games.py` — `get_round` | `GET /api/games/round` | `games.js` |
+| [Змейка](../docs/games-snake.md) | `games.py` — `snake_round`, [eng_games/start.py](../eng_games/start.py) — `prepare_round` | `GET /api/games/snake` | `snake.js`, `snake-engine.js` |
 
 Например, попробуй добавить в список `upcoming` внутри `get_words` элемент `{"word": "train", "meaning": "поезд"}`. После перезапуска приложения слово появится в разделе «Впереди». Чтобы проверить ответ Python отдельно от страницы, открой [словарь в JSON](http://127.0.0.1:8000/api/vocabulary).
 
 ## Границы примера
 
 - В `parts/` лежат учебные функции. Анкета и попытки сохраняются в памяти одного процесса до перезапуска. Входа по паролю и постоянной базы здесь нет. Используй вымышленные данные. Запускай только локально.
-- Без дополнительных зависимостей доступны текст задания и остальные страницы. В играх подключены данные раунда, игровая механика остаётся макетом.
+- Для «Змейки» нужна соседняя папка `eng_games`. Если скачал только часть проекта, выполни `git sparse-checkout add eng_games` из корня. Без личного словаря доступны пять пробных слов. Счёт и ошибки остаются на странице. Вторая игра, Vocbuster, пока в разработке.
 - Папка `static/` доступна браузеру. Держи ключи, файлы доступа и базы вне неё. Для озвучки и распознавания нужны локальные модели.
 
 Для проверки API установи `httpx` в то же окружение и выполни в папке `web_demo` команду `python -m unittest -v` тем же интерпретатором. Для проверки озвучки и распознавания с установленными моделями задай перед запуском тестов переменную окружения `MULTILINGO_TEST_AUDIO=1`.
