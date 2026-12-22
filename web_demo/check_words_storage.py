@@ -11,6 +11,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "web_demo"), str(ROOT / "vocabulary"), str(ROOT)]
 import dictionary_service
+import sqlite3
+from contextlib import closing
+from parts import word_store
 import ai
 import requests
 
@@ -22,7 +25,11 @@ def check():
         raise RuntimeError("Run under Linux without -O")
 
     with tempfile.TemporaryDirectory() as state:
-        accounts = Path(state)
+        site = Path(state) / "site.sqlite3"
+        with closing(sqlite3.connect(site)) as db, db:
+            db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
+            db.executemany("INSERT INTO users VALUES (?)", [(1,), (2,)])
+            word_store.initialize(db)
 
         def request(action, uid, run, expected_count, added=None):
             pid = os.fork()
@@ -36,9 +43,12 @@ def check():
                         patch.object(ai, "get_meaning", return_value="Test"), \
                         patch.object(requests, "get") as external:
                     external.return_value.json.return_value = []
-                    data = dictionary_service.handle(
-                        dict(action=action, user=uid, run=run, text="london" if action == "add" else ""),
-                        Path(temp), accounts)
+                    payload = dict(action=action, user=uid, run=run, text="london" if action == "add" else "")
+
+                    def invoke(body):
+                        return dictionary_service.handle(body, Path(temp))
+
+                    data = word_store.dispatch(site, payload, invoke) if run == "account" else invoke(payload)
                     if action == "add":
                         assert data["added"] is added
                     else:
@@ -56,7 +66,7 @@ def check():
         request("add", 1, "account", 1, False)
         for uid in (1, 2):
             request("list", uid, "account", 1)
-        assert sorted(p.name for p in accounts.iterdir()) == ["account-1.sqlite3", "account-2.sqlite3"]
+        assert list(Path(state).iterdir()) == [site]
     print("OK: durable cards across processes, isolated guest and two accounts, duplicate ignored")
 
 

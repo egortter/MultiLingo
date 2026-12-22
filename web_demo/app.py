@@ -19,7 +19,7 @@ sessions = {}
 
 
 async def current_user(request: Request, response: Response):
-    """Только для показа на своём компьютере. При подключении входа заменить эту функцию."""
+    """Временный номер в гостевом режиме."""
     token = request.cookies.get("multilingo_demo")
     if token not in sessions:
         token = token_urlsafe(24)
@@ -27,6 +27,12 @@ async def current_user(request: Request, response: Response):
         response.set_cookie("multilingo_demo", token, httponly=True, samesite="strict")
     response.headers["Cache-Control"] = "no-store"
     return sessions[token]
+
+
+# Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
+from accounts import configured_accounts
+
+current_user, data = configured_accounts(app, current_user, data)
 
 
 class Attempt(BaseModel):
@@ -63,13 +69,16 @@ def progress(user_id: int = Depends(current_user)):
 
 
 class Profile(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # goal сохраняет совместимость с ранее выпущенной формой и проверкой сайта.
     goal: Optional[Literal["travel", "study", "friends", "work"]] = None
-    occupation: Optional[Literal["school", "college", "work", "other"]] = None
+    display_name: str = Field(default="Learner", min_length=1, max_length=80)
+    native_language: str = Field(default="", max_length=60)
+    english_level: str = Field(default="A1", min_length=1, max_length=10)
+    study_frequency: str = Field(default="", max_length=120)
     interests: list[Literal["music", "film", "science", "games", "sport", "arts"]] = Field(
         default_factory=list, max_length=6
     )
-    hobbies: str = Field(default="", max_length=160)
 
 
 @app.get("/api/me")
@@ -79,7 +88,7 @@ def profile(user_id: int = Depends(current_user)):
 
 @app.put("/api/me")
 def update_profile(profile: Profile, user_id: int = Depends(current_user)):
-    data.save_profile(user_id, profile.model_dump())
+    data.save_profile(user_id, profile.model_dump(exclude_unset=True))
     return {"saved": True}
 
 
@@ -200,6 +209,19 @@ def speech(user_id: int = Depends(current_user)):
     return speaking.get_prompt(user_id)
 
 
+@app.get("/api/speaking/interviews")
+def interviews(user_id: int = Depends(current_user)):
+    return list(speaking.interviews().values())
+
+
+@app.get("/api/speaking/interviews/{variant_id}/audio/{number}")
+def interview_question(variant_id: int, number: int, user_id: int = Depends(current_user)):
+    variant = speaking.interviews().get(variant_id)
+    if not variant or not 1 <= number <= len(variant["questions"]):
+        raise HTTPException(404, "Вопрос не найден.")
+    return audio_response(speaking.for_voice(variant["questions"][number - 1]))
+
+
 @app.get("/api/speaking/audio/{clip}")
 def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(current_user)):
     # Только готовые реплики задания. Текст и имена файлов от клиента не принимаем.
@@ -208,7 +230,7 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 
 
 @app.post("/api/speaking/transcribe")
-async def recognize(request: Request, response: Response):
+async def recognize(request: Request, response: Response, user_id: int = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:

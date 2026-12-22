@@ -37,8 +37,8 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
 
     def test_profile(self):
-        profile = {"goal": "travel", "occupation": "school",
-                   "interests": ["music", "arts"], "hobbies": "гитара"}
+        profile = {"goal": "travel", "display_name": "Rook", "native_language": "Русский",
+                   "english_level": "B1", "study_frequency": "3 раза в неделю", "interests": ["music", "sport"]}
         self.assertEqual(self.student.put("/api/me", json=profile).status_code, 200)
         self.assertEqual(self.student.get("/api/me").json(), profile)
         with TestClient(app) as other:

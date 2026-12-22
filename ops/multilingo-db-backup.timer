@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily MultiLingo database backup
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 Europe/Moscow
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

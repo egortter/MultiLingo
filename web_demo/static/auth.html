@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/auth.css">
+</head>
+<body data-page="auth">
+  <header id="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" lang="en"><img src="assets/logo.svg" alt="" width="43" height="43">Multilingo</a>
+      <a id="course-link" href="index.html" hidden>Мой курс <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+    </div>
+  </header>
+  <main class="wrap access">
+    <div class="postcard">
+      <p class="badge"><img src="assets/flag.svg" width="21" height="14" alt="">Английский · A2</p>
+      <p class="hello" lang="en">Hello, London!</p>
+      <p class="postcard-copy">На первом уроке научимся спрашивать дорогу и понимать ответ.</p>
+      <img class="postcard-art" src="assets/london.svg" alt="Кот в наушниках с картой Лондона">
+    </div>
+    <section class="account" aria-labelledby="account-title">
+      <div class="modes" aria-label="Действие с аккаунтом" role="group">
+        <a href="#login" aria-current="page">Вход</a>
+        <a href="#register">Регистрация</a>
+      </div>
+      <h1 id="account-title">С возвращением!</h1>
+      <form method="post" id="auth-form">
+        <label for="login">Логин</label>
+        <input id="login" aria-describedby="auth-message" name="login" maxlength="64" placeholder="Например, london_cat" required
+          autocomplete="username" autocapitalize="none" spellcheck="false" disabled>
+        <label for="password">Пароль</label>
+        <div class="secret">
+          <input type="password" id="password" aria-describedby="auth-message" name="password" maxlength="128" placeholder="Введи пароль"
+            autocomplete="current-password" required disabled>
+          <button type="button" id="toggle-password" aria-label="Показать пароль" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+              <path class="slash" d="M4 4 20 20"/>
+            </svg>
+          </button>
+        </div>
+        <div id="confirmation" hidden>
+          <label for="confirm-password">Повтори пароль</label>
+          <input type="password" id="confirm-password" maxlength="128" aria-describedby="auth-message" autocomplete="new-password" placeholder="Ещё раз для проверки" disabled>
+        </div>
+        <p id="auth-message" role="status" aria-live="polite">Проверяем доступ…</p>
+        <button id="submit-auth" class="primary" type="submit" disabled>
+          <span>Войти</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+        </button>
+        <a class="primary" id="guest-link" href="index.html" hidden>
+          <span>Продолжить как гость</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+        </a>
+        <button class="primary" id="retry-auth" type="button" hidden>Попробовать ещё раз</button>
+        <noscript>Для входа нужен JavaScript.</noscript>
+      </form>
+    </section>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/auth.js"></script>
+</body>
+</html>

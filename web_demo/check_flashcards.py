@@ -14,6 +14,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "web_demo"), str(ROOT / "vocabulary"), str(ROOT)]
 import dictionary_service
+from parts import word_store
 import ai
 import requests
 
@@ -34,9 +35,11 @@ def request(accounts, uid, action, word="", level=None):
                     patch.object(requests.sessions.Session, "request", side_effect=AssertionError("Network")), \
                     patch.object(requests, "get") as external:
                 external.return_value.json.return_value = []
-                data = dictionary_service.handle(
-                    dict(user=uid, run="account", action=action, text=word, level=level),
-                    Path(work), accounts)
+                data = word_store.dispatch(
+                    accounts / "site.sqlite3",
+                    dict(user=uid, action=action, text=word, level=level),
+                    lambda payload: dictionary_service.handle(payload, Path(work)))
+                assert "_change" not in data
                 result.write_text(json.dumps(data), encoding="utf-8")
         except Exception:
             traceback.print_exc()
@@ -55,7 +58,7 @@ def assert_details(details, word):
 
 
 def schedule(accounts, uid, word):
-    path = accounts / f"account-{uid}.sqlite3"
+    path = accounts / "site.sqlite3"
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         rows = db.execute(
             "SELECT easy_factor, repetitions, interval, reviewed_at, next_due_at "
@@ -71,6 +74,10 @@ def check():
     with tempfile.TemporaryDirectory() as state:
         accounts = Path(state)
         first, second = 101, 202
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
+            db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
+            db.executemany("INSERT INTO users VALUES (?)", [(first,), (second,)])
+            word_store.initialize(db)
         initial = request(accounts, first, "list")
         assert initial["cards"] == []
         words = [row["word"] for row in initial["relatives"][:4]]
@@ -119,11 +126,12 @@ def check():
         assert [row["word"] for row in request(accounts, second, "cards")["cards"]] == [shared]
 
         # Advance only one test card to its next review without waiting a day.
-        with closing(sqlite3.connect(accounts / f"account-{first}.sqlite3")) as db, db:
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
             db.execute("UPDATE cards SET next_due_at = ? WHERE user_id = ? AND word = ?",
                        ("2001-01-01T00:00:00", first, shared))
         assert [row["word"] for row in request(accounts, first, "cards")["cards"]] == [shared]
-    print("OK: candidate details, durable cards, levels 1–4, review schedule, duplicates and two accounts")
+        assert [p.name for p in accounts.iterdir()] == ["site.sqlite3"]
+    print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, duplicates and two accounts")
 
 
 if __name__ == "__main__":

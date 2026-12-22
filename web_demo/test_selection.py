@@ -122,16 +122,17 @@ class SelectionTests(unittest.TestCase):
 
 
 class DictionaryRequests(unittest.TestCase):
-    def test_only_live_accounts_use_persistent_scope(self):
+    def test_accounts_follow_the_configured_database(self):
         import os
-        with patch.dict(os.environ, {"MULTILINGO_ACCOUNT_MODE": "1",
+        with patch.dict(os.environ, {"MULTILINGO_ACCOUNT_MODE": "1", "ENGLISH_APP_DB_PATH": "",
                                      "MULTILINGO_WORDS_SOCKET": "local",
                                      "MULTILINGO_DB_PATH": "/var/lib/multilingo-web/site.sqlite3"}):
             self.assertEqual(vocabulary._scope(), "account")
             with patch.object(vocabulary, "RUN", "new-run"):
                 self.assertEqual(vocabulary._scope(), "account")
             os.environ["MULTILINGO_DB_PATH"] = "/tmp/test.sqlite3"
-            self.assertEqual(vocabulary._scope(), vocabulary.RUN)
+            self.assertEqual(vocabulary._scope(), "account")
+            self.assertEqual(vocabulary._account_path(), "/tmp/test.sqlite3")
             os.environ["MULTILINGO_DB_PATH"] = "/var/lib/multilingo-web/site.sqlite3"
             os.environ["MULTILINGO_ACCOUNT_MODE"] = "0"
             self.assertEqual(vocabulary._scope(), vocabulary.RUN)

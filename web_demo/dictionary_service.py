@@ -1,8 +1,9 @@
 """Адаптер словаря Аяза. Каждый вызов выполняется в отдельном процессе.
 
-Сохраняем отдельные файлы аккаунтов, в том числе созданные со старым
-ограничением UNIQUE(word). Функции словаря выполняются вне процесса сайта.
+Общую БД открывает только сайт. Процесс с доступом к моделям получает
+снимок слов одного ученика через локальный сокет. Рабочая копия живёт в ОЗУ.
 """
+from contextlib import closing
 from functools import partial
 import json
 import os
@@ -16,14 +17,23 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def handle(request, directory, accounts=None):
+def handle(request, directory):
+    if request.get("run") != "shared":
+        return process(request, directory)
+    # Отдельный процесс на запрос. Именованная база в памяти нужна потому,
+    # что функции Аяза каждый раз открывают и закрывают своё соединение.
+    connect = partial(sqlite3.connect, "file:words?mode=memory&cache=shared", uri=True)
+    with closing(connect()) as snapshot:
+        return process(request, directory, snapshot, connect)
+
+
+def process(request, directory, snapshot=None, connect=None):
     uid, run, action, text = (request[key] for key in ("user", "run", "action", "text"))
     if not (type(uid) is int and 0 < uid < 2**63):
         raise ValueError
-    if run == "account":
-        if accounts is None:
-            raise ValueError("Persistent storage not configured")
-        directory = accounts
+    if run == "shared":
+        if snapshot is None:
+            raise ValueError
     elif not re.fullmatch("[0-9a-f]{24}", run):
         raise ValueError
     if not isinstance(text, str) or len(text) > 240:
@@ -41,23 +51,36 @@ def handle(request, directory, accounts=None):
         raise ValueError
 
     import db
-    # Привязываем соединение до импорта функций, которые используют from db import get_conn.
-    # Файл dictionary.db из репозитория не открывается.
-    path = directory / f"{run}-{uid}.sqlite3"
-    if path.is_symlink():
-        raise ValueError("Unexpected dictionary path")
-    if not path.exists():
-        # Параллельное открытие списка не должно получить наполовину созданную БД.
-        with tempfile.TemporaryDirectory(dir=directory) as folder:
-            fresh = Path(folder) / "new.sqlite3"
-            db.get_conn = partial(sqlite3.connect, fresh, timeout=10)
-            db.init(uid)
-            fresh.chmod(0o600)
-            try:
-                os.link(fresh, path)
-            except FileExistsError:
-                pass
-    db.get_conn = partial(sqlite3.connect, path, timeout=10)
+    if snapshot is not None:
+        db.get_conn = connect
+        db.init(uid)
+        with snapshot:
+            if request["cards"] or request["relatives"]:
+                snapshot.execute("DELETE FROM relatives")
+            snapshot.executemany(
+                "INSERT INTO cards VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(uid, *row) for row in request["cards"]])
+            snapshot.executemany(
+                "INSERT INTO relatives VALUES (NULL, ?, ?, ?)",
+                [(uid, *row) for row in request["relatives"]])
+    else:
+        # Привязываем соединение до импорта функций, которые используют from db import get_conn.
+        # Файл dictionary.db из репозитория не открывается.
+        path = directory / f"{run}-{uid}.sqlite3"
+        if path.is_symlink():
+            raise ValueError("Unexpected dictionary path")
+        if not path.exists():
+            # Параллельное открытие списка не должно получить наполовину созданную БД.
+            with tempfile.TemporaryDirectory(dir=directory) as folder:
+                fresh = Path(folder) / "new.sqlite3"
+                db.get_conn = partial(sqlite3.connect, fresh, timeout=10)
+                db.init(uid)
+                fresh.chmod(0o600)
+                try:
+                    os.link(fresh, path)
+                except FileExistsError:
+                    pass
+        db.get_conn = partial(sqlite3.connect, path, timeout=10)
     from main import answer_card, get_cards, get_sentence_api, show_table
     from words import add_word
     from ai import get_meaning
@@ -66,16 +89,29 @@ def handle(request, directory, accounts=None):
         level = request.get("level")
         if type(level) is not int or not 1 <= level <= 4:
             raise ValueError
-        # Две вкладки могут одновременно прислать оценку одной карточки.
-        # На VPS процессы службы разделяют эту блокировку до записи нового срока.
-        with path.open("rb") as lock:
-            if os.name == "posix":
-                import fcntl
-                fcntl.flock(lock, fcntl.LOCK_EX)
-            if not any(row["word"] == text for row in get_cards(uid)):
-                return {"saved": False}
-            answer_card(text, level, uid)
-            return {"saved": True}
+        if not any(row["word"] == text for row in get_cards(uid)):
+            return {"saved": False}
+        answer_card(text, level, uid)
+        result = {"saved": True}
+        if snapshot is not None:
+            review = snapshot.execute(
+                "SELECT easy_factor, repetitions, interval, reviewed_at, next_due_at "
+                "FROM cards WHERE user_id=? AND word=?", (uid, text)).fetchone()
+            result["_change"] = {"review": review}
+        return result
+
+    def changes(result, added=None):
+        if snapshot is None:
+            return result
+        # Возвращаем стартовые слова при первом открытии и новые рекомендации
+        # после добавления. Сайт сам привязывает изменения к сеансу.
+        if added or not (request["cards"] or request["relatives"]):
+            known = {row[0] for row in request["relatives"]}
+            rows = snapshot.execute("SELECT word, frequency_rank FROM relatives WHERE user_id=?", (uid,))
+            result["_change"] = {"relatives": [row for row in rows if row[0] not in known]}
+            if added:
+                result["_change"]["rank"] = added["frequency_rank"]
+        return result
 
     def public_card(row):
         return {key: row[key] or "" for key in ("word", "translation", "meaning")}
@@ -84,7 +120,7 @@ def handle(request, directory, accounts=None):
     saved = {row["word"].casefold(): public_card(row)
              for row in table["cards"] if row["user_id"] == uid}
     if action == "cards":
-        return {"cards": [public_card(row) for row in get_cards(uid)], "total": len(saved)}
+        return changes({"cards": [public_card(row) for row in get_cards(uid)], "total": len(saved)})
 
     candidates = {}
     for row in sorted(table["relatives"], key=lambda r: -float(r["frequency_rank"])):
@@ -92,7 +128,7 @@ def handle(request, directory, accounts=None):
         if row["user_id"] == uid and key not in saved and key not in candidates:
             candidates[key] = {"word": row["word"], "frequency_rank": row["frequency_rank"]}
     if action == "list":
-        return {"cards": list(saved.values()), "relatives": list(candidates.values())}
+        return changes({"cards": list(saved.values()), "relatives": list(candidates.values())})
 
     card = saved.get(text.casefold())
     candidate = candidates.get(text.casefold())
@@ -110,15 +146,15 @@ def handle(request, directory, accounts=None):
     add_word(word, uid)
     added = next(row for row in show_table(uid)["cards"]
                  if row["user_id"] == uid and row["word"] == word)
-    return {"added": True, "card": public_card(added)}
+    return changes({"added": True, "card": public_card(added)}, added)
 
 
-def reply(raw, directory, accounts=None):
+def reply(raw, directory):
     # Внутри add_word есть несколько сетевых запросов, в том числе без таймаута.
     if hasattr(signal, "alarm"):
         signal.alarm(80)
     try:
-        result = handle(json.loads(raw), directory, accounts)
+        result = handle(json.loads(raw), directory)
     except Exception as error:
         # Не отправляем внутренние адреса, подробности запроса и пути к базе.
         print("Dictionary:", type(error).__name__, file=sys.stderr)
@@ -136,7 +172,7 @@ def serve():
     class Connection(socketserver.StreamRequestHandler):
         def handle(self):
             self.connection.settimeout(4)
-            self.wfile.write(reply(self.rfile.readline(2048), directory, accounts))
+            self.wfile.write(reply(self.rfile.readline(4 * 1024 * 1024), directory))
 
     class Server(socketserver.ForkingMixIn, socketserver.UnixStreamServer):
         max_children = 4
@@ -148,7 +184,6 @@ def serve():
             except KeyError:
                 return False
 
-    accounts = Path(os.environ["STATE_DIRECTORY"]).resolve(strict=True)
     path = Path(os.environ["RUNTIME_DIRECTORY"]) / "words.sock"
     path.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as work, Server(str(path), Connection) as server:
@@ -161,4 +196,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--serve"]:
         serve()
     else:
-        sys.stdout.buffer.write(reply(sys.stdin.buffer.readline(2048), Path(sys.argv[1])))
+        sys.stdout.buffer.write(reply(sys.stdin.buffer.readline(4 * 1024 * 1024), Path(sys.argv[1])))

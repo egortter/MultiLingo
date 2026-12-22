@@ -1,0 +1,175 @@
+.step-row, .prompt-bar, .advance, .time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.speech-heading { margin-bottom: 24px; }
+#speaking {
+  display: grid;
+  grid-template-columns: minmax(290px, 31%) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.topic {
+  padding: 24px 28px 22px;
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.topic > img { margin: 0 auto 15px; }
+.topic .eyebrow {
+  display: inline-block;
+  color: #514384;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.topic h2 { font-size: 30px; }
+.topic h2 + p { margin: 10px 0 20px; color: #41395c; }
+.picker { min-width: 0; padding-top: 17px; border-top: 1px solid #ccc2ef; }
+.picker label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+.picker select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 36px 13px 14px;
+  appearance: none;
+  border: none;
+  border-radius: 15px;
+  font: inherit;
+  font-weight: 580;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background: white url("../assets/icons/chevron-right.svg") no-repeat right 12px center / 18px;
+}
+.picker select:focus-visible { outline: 3px solid #5546b6; outline-offset: 3px; }
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #514493;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+}
+.quiet:hover:enabled { text-decoration: underline; }
+#shuffle { margin: 8px auto 0; display: flex; }
+#shuffle svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#speaking .sheet { padding: clamp(22px, 3vw, 36px); }
+#steps { display: flex; gap: 7px; }
+#steps button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 15px;
+  background: #f2f2ef;
+  color: #55554f;
+  font-weight: 640;
+}
+#steps .answered { background: var(--mint); color: #245c46; }
+#steps [aria-current=step] { background: var(--yellow); color: var(--ink); }
+#steps button:hover:enabled { box-shadow: inset 0 0 0 1.5px currentColor; }
+.prompt {
+  margin-block: 24px 10px;
+  padding: 20px 24px 26px;
+  background: #f4f1ff;
+  border-radius: 22px 22px 22px 4px;
+}
+.prompt .clip {
+  padding: 0;
+  gap: 11px;
+  font-size: 15px;
+  color: #483983;
+  background: transparent;
+  border-radius: 26px;
+}
+.prompt .clip .play-icon { background: #5746ae; color: white; }
+.prompt .clip:hover:enabled .play-icon { background: #392989; }
+.prompt .clip::after { left: 54px; width: min(var(--played, 0%), 66%); bottom: 4px; height: 2px; }
+.prompt p { font-size: clamp(23px, 2.2vw, 29px); line-height: 1.32; font-weight: 630; letter-spacing: -.025em; margin-top: 16px; }
+.prompt #listen-hint { font-size: 19px; font-weight: 500; color: #5b5577; }
+#sound:empty { margin-right: auto; }
+.listen-options label { min-height: 36px; }
+.speech #speaking .record { gap: 24px; flex-direction: row; align-items: center; }
+#clock { flex: 1 1 120px; max-width: 215px; font-variant-numeric: tabular-nums; }
+.time { justify-content: flex-start; align-items: baseline; gap: 5px; font-weight: 650; }
+.meter { height: 6px; border-radius: 4px; background: #eeeae2; margin-top: 5px; overflow: hidden; }
+#fill { width: 0; height: 100%; background: #6454bf; }
+.overtime .time { color: #a43828; }
+.overtime #fill { background: #b9442d; }
+.advance { margin-top: 24px; }
+#next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--yellow);
+  font-size: 16px;
+  font-weight: 620;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 15px;
+}
+#next:hover:enabled { background: #ffd53b; }
+#review > p { font-size: 16px; color: var(--muted); }
+#answers { display: grid; gap: 10px; margin-block: 20px; }
+#answers button {
+  display: grid;
+  gap: 5px;
+  background: var(--canvas);
+  border-radius: 17px;
+  text-align: left;
+  padding: 14px 18px;
+  overflow-wrap: anywhere;
+}
+#answers button:hover { background: #f4f1ff; }
+#answers small { color: #514493; font-weight: 600; }
+#answers strong { font-weight: 630; }
+#answers span { color: #474742; }
+#review > small { display: block; margin-bottom: 16px; }
+
+@media (max-width: 900px) {
+  #speaking { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .topic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 40%); gap: 20px; align-items: center; }
+  .topic > img { display: none; }
+  .topic h2 + p { margin: 6px 0 0; font-size: 15px; }
+  .topic h2 { font-size: 24px; }
+  .picker { padding: 0; border: 0; }
+}
+@media (max-width: 620px) {
+  .speech-heading { font-size: 29px; margin-bottom: 16px; }
+  .topic { grid-template-columns: minmax(0, 1fr) 76px; gap: 12px; padding: 16px 18px; }
+  .topic > img { display: block; grid-column: 2; grid-row: 1; width: 100%; height: auto; margin: 0; }
+  .topic h2 { display: inline; font-size: 17px; }
+  .topic .eyebrow { margin: 0 8px 0 0; }
+  .topic h2 + p { font-size: 14px; }
+  .picker { display: flex; grid-column: 1 / -1; gap: 6px; }
+  .picker label { display: none; }
+  #shuffle { font-size: 0; background: #ffffffb3; padding: 0 13px; gap: 0; border-radius: 14px; margin: 0; }
+  #speaking .sheet { padding: 18px; }
+  .step-row h2 { font-size: 18px; }
+  #steps { gap: 4px; }
+  #steps button { width: 33px; height: 33px; }
+  .prompt { margin-top: 16px; padding: 12px 15px 20px; }
+  .prompt-bar { gap: 5px; }
+  .prompt .clip { font-size: 14px; gap: 6px; }
+  .prompt .clip::after { left: 42px; }
+  .prompt p { margin-top: 12px; font-size: 21px; }
+  .speech #speaking .record { margin-top: 10px; padding-top: 16px; gap: 14px; }
+  #record { padding-inline: 15px; }
+  #clock { flex-basis: 84px; max-width: none; }
+  .advance { margin-top: 16px; gap: 6px; }
+  #next { padding: 0 12px; font-size: 14px; gap: 4px; }
+}
+@media (max-width: 390px) {
+  .topic { grid-template-columns: minmax(0, 1fr); }
+  .topic > img { display: none; }
+  .step-row { gap: 8px; }
+  #steps { justify-content: space-between; width: 100%; }
+  #steps button { width: 38px; height: 38px; }
+  .prompt-bar .quiet { min-height: 30px; }
+}

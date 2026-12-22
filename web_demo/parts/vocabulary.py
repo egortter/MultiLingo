@@ -6,10 +6,13 @@ import os
 from pathlib import Path
 from secrets import token_hex
 import socket
+import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore, Lock
+
+from parts import word_store
 
 WORKER = Path(__file__).resolve().parents[1] / "dictionary_service.py"
 RUN = token_hex(12)
@@ -38,18 +41,34 @@ def _local():
 
 
 def _scope():
-    # Только рабочий сайт со входом. У гостей и проверок свой временный словарь,
-    # даже когда host.py --check подключён к тому же сокету.
-    if (os.getenv("MULTILINGO_ACCOUNT_MODE") == "1"
-            and os.getenv("MULTILINGO_DB_PATH") == "/var/lib/multilingo-web/site.sqlite3"
-            and os.getenv("MULTILINGO_WORDS_SOCKET")):
+    # При входе используем тот же файл, что и у accounts. При проверке сайта
+    # путь ведёт во временный каталог, вне папки с рабочими данными.
+    if os.getenv("MULTILINGO_ACCOUNT_MODE") == "1" and _account_path():
         return "account"
     return RUN
 
 
+def _account_path():
+    return os.getenv("ENGLISH_APP_DB_PATH") or os.getenv("MULTILINGO_DB_PATH")
+
+
 def _call(action, user_id, text="", level=None):
-    payload = json.dumps({"user": user_id, "run": _scope(), "action": action, "text": text,
-                          "level": level}, ensure_ascii=False).encode() + b"\n"
+    request = {"user": user_id, "run": _scope(), "action": action, "text": text, "level": level}
+    if request["run"] == "account" and action != "translate":
+        try:
+            return word_store.dispatch(_account_path(), request, _invoke)
+        except (sqlite3.Error, OSError) as exc:
+            raise Unavailable from exc
+    if action == "translate":
+        request["run"] = RUN
+    return _invoke(request)
+
+
+def _invoke(request):
+    payload = json.dumps(request, ensure_ascii=False).encode() + b"\n"
+    if len(payload) > 4 * 1024 * 1024:
+        raise Unavailable
+    action = request["action"]
     slots = _slots
     if not slots.acquire(blocking=False):
         if action not in ("list", "cards", "answer") or not _quick.acquire(blocking=False):
