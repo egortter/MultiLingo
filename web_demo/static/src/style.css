@@ -591,3 +591,49 @@ dd { color: #525251; }
   .speech .sheet { padding-block: 20px; }
   .word-audio { gap: 6px; padding-inline: 9px; }
 }
+
+/* Аккаунт в общей шапке */
+.profile-actions { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.profile-actions .profile { min-width: 0; padding-right: 7px; }
+.profile span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 104px; }
+.profile-actions .sign-in, #logout {
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.4;
+  padding: 10px 17px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: white;
+}
+.profile-actions .sign-in:hover { background: #373737; }
+#logout { background: white; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+#logout:hover { background: var(--canvas); }
+#logout:disabled { opacity: .6; }
+#account-error {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  width: min(260px, 85vw);
+  background: #fff1eb;
+  border-radius: 12px;
+  padding: 12px;
+  color: #962910;
+  font-size: 14px;
+}
+.welcome h1 { min-width: 0; }
+#greeting { overflow-wrap: anywhere; }
+.language { flex: none; }
+@media (min-width: 901px) and (max-width: 1190px) {
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding-right: 5px; }
+  .header-inner nav { gap: 0; }
+  .header-inner nav a { padding-inline: 10px; }
+}
+@media (max-width: 560px) {
+  .profile-actions { gap: 3px; }
+  .profile-actions .profile span { display: none; }
+  .profile-actions .profile { padding: 4px; }
+  .profile-actions .sign-in, #logout { font-size: 14px; padding: 9px 13px; }
+}
