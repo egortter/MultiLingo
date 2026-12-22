@@ -1,9 +1,8 @@
-"""Локальный пример, например python vocloader.py 42. Не обращается к сайту."""
+"""Локальный пример, например python -m eng_games 42. Не обращается к сайту."""
 import argparse
 
-from db import init_db, add_word
-from start import get_five_words, is_correct_letter
-from web_demo.parts.games import DEMO_CARDS
+from .db import init_db, add_word
+from .start import DEMO_CARDS, get_five_words, is_correct_letter
 
 
 def start_game(user_id):

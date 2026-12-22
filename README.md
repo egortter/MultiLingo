@@ -25,7 +25,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo eng_games Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -51,7 +51,7 @@ py -3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo eng_games Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
@@ -77,7 +77,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo eng_games Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -95,7 +95,7 @@ python3.12 -m venv .venv
 3. В [Speaking](http://127.0.0.1:8000/speaking.html) выбери тему интервью и послушай вопрос. Нажми «Записать ответ», разреши микрофон и ответь по-английски. Нажми «Остановить». В «Моих ответах» можно вернуться к каждой записи. Без микрофона можно слушать вопросы и тренироваться вслух.
 4. В [играх](http://127.0.0.1:8000/games.html) выбери «Змейку». Нажми «Начать», поворачивай стрелками и собирай буквы по порядку. Пробел ставит игру на паузу.
 
-В локальном демо анкета и прогресс хранятся до перезапуска. [Как связаны страницы, API и ваши функции Python](web_demo/README.md).
+В локальном демо анкета и прогресс по урокам хранятся до перезапуска. В [«Змейке»](docs/games-snake.md) счёт и ошибки остаются на странице до нового раунда или перезагрузки. [Как связаны страницы, API и ваши функции Python](web_demo/README.md).
 
 ## Как запускать потом
 
@@ -107,6 +107,8 @@ python3.12 -m venv .venv
 | macOS или Linux | `.venv/bin/python app.py` |
 
 Чтобы обновить демо из `main`, останови сайт и в той же папке выполни `git pull --ff-only origin main`. Повтори две последние команды из инструкции для своей системы. Если ты разрабатываешь модуль в собственной ветке, обновляй демо в отдельной копии.
+
+Для уже скачанного сайта с выборочной загрузкой выполни в корне проекта `git sparse-checkout add eng_games`. Локальный пример без сайта запускается командой `python3 -m eng_games 42` (в Windows — `py -3.12 -m eng_games 42`).
 
 Если ты скачивал демо до появления интервью, после обновления из корня `MultiLingo-demo` выполни `git sparse-checkout add Audio/Speaking/task_41 Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12`. Проверь загрузку моделей по инструкции ниже.
 
@@ -120,5 +122,5 @@ python3.12 -m venv .venv
   git lfs install --local
   git lfs pull --include="Audio/vits-ljs/vits-ljs.onnx,Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12/*.onnx"
   ```
-- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo Audio/Speaking/task_41`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
+- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo eng_games Audio/Speaking/task_41`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
 - **Порт 8000 занят.** Останови ранее запущенный экземпляр через Ctrl+C. Или в последней команде замени `app.py` на `-m uvicorn app:app --host 127.0.0.1 --port 8001` и открой [порт 8001](http://127.0.0.1:8001/).

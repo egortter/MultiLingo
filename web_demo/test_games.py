@@ -41,6 +41,17 @@ class SnakeTests(unittest.TestCase):
                 self.assertEqual((payload["source"], payload["available"]), ("personal", 5))
                 self.assertCountEqual([row["word"] for row in payload["words"]], decks[own])
 
+    def test_site_passes_cards_to_eng_games_without_local_database(self):
+        cards = [{"word": word, "translation": "подсказка"}
+                 for word in ("moon", "sun", "star", "sky", "cloud", "rain")]
+        with patch.object(games.start, "get_user_cards", side_effect=AssertionError("local DB")), \
+                patch.object(games.start, "prepare_round", wraps=games.start.prepare_round) as prepare:
+            result = games.snake_round(cards)
+        prepare.assert_called_once_with([(card["word"], "подсказка", 2.5) for card in cards])
+        self.assertEqual((result["source"], result["available"]), ("personal", 6))
+        self.assertEqual(len(result["words"]), 5)
+        self.assertEqual(len({entry["word"] for entry in result["words"]}), 5)
+
     def test_session_required_even_for_demo(self):
         def logged_out():
             raise HTTPException(401, "Войди в аккаунт.")

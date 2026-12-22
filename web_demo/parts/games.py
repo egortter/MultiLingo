@@ -1,50 +1,14 @@
-"""Подготовка раунда для сайта и консольного примера без доступа к базе."""
-import random
+"""Преобразование карточек текущего ученика в данные для игры."""
+from pathlib import Path
 import re
-from string import ascii_lowercase
+import sys
 
+# При запуске из web_demo соседняя папка eng_games находится за пределами sys.path.
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.append(str(ROOT))
 
-DEMO_CARDS = (
-    ("apple", "яблоко", 2.5),
-    ("house", "дом", 2.1),
-    ("water", "вода", 1.8),
-    ("chair", "стул", 2.4),
-    ("bread", "хлеб", 1.9),
-)
-
-
-def make_round_word(word, definition, easy_factor, extra_count=3):
-    """На поле нужны все буквы слова, включая повторы, и три случайные."""
-    letters = list(word.lower())
-    extra_letters = random.choices(ascii_lowercase, k=extra_count)
-    bank = letters + extra_letters
-    random.shuffle(bank)
-    return {
-        "word": word,
-        "definition": definition,
-        "easy_factor": easy_factor,
-        "letters": letters,
-        "extra_letters": extra_letters,
-        "bank": bank,
-        "word_index": 0,
-    }
-
-
-def prepare_round(cards, count=5, extra_count=3):
-    """Выбираем разные слова. Чем больше easy_factor, тем выше шанс выбора."""
-    remaining = list(cards)
-    if len(remaining) < count:
-        return None
-    max_ef = max(ef for _, _, ef in remaining)
-    weights = [0.01 + 0.98 * ef / max_ef for _, _, ef in remaining] if max_ef > 0 else None
-    result = []
-    for _ in range(count):
-        index = random.choices(range(len(remaining)), weights=weights)[0]
-        if weights:
-            weights.pop(index)
-        word, definition, ef = remaining.pop(index)
-        result.append(make_round_word(word, definition, ef, extra_count))
-    return result
+from eng_games import start
 
 
 def snake_round(cards):
@@ -56,11 +20,10 @@ def snake_round(cards):
         if definition and re.fullmatch(r"[a-zA-Z]{1,10}", word):
             words.setdefault(word.lower(), definition)
 
-    # В учебном словаре main есть лишь общие примеры. Используем слова из vocloader.
-    selected = prepare_round([(word, meaning, 2.5) for word, meaning in words.items()])
+    selected = start.prepare_round([(word, meaning, 2.5) for word, meaning in words.items()])
     source = "personal" if selected else "demo"
     if not selected:
-        selected = [make_round_word(*card) for card in DEMO_CARDS]
+        selected = [start.make_round_word(*card) for card in start.DEMO_CARDS]
     return {
         "source": source,
         "available": len(words),
