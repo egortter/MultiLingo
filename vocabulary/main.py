@@ -3,9 +3,9 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.db import get_connection, init_db
+from app.db import init_db
 from datetime import datetime
-from db import init, get_conn
+from db_Vocabulary import init, get_conn
 from ai import get_sentence
 from words import add_word
 from repetition import update_word, get_topic
@@ -39,7 +39,9 @@ def show_table(user_id):
                 "id": row[0],
                 "user_id": row[1],
                 "word": row[2],
-                "frequency_rank": row[3],
+                "meaning": row[3],
+                "translation": row[4],
+                "frequency_rank": row[5],
             }
             for row in rows_rel
         ]
@@ -100,7 +102,7 @@ def check_myself(user_id):
 def push_new(user_id, n=3):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT r.word FROM relatives r "
+        "SELECT r.word, r.meaning, r.translation, r.frequency_rank FROM relatives r "
         "LEFT JOIN cards c ON r.word = c.word AND r.user_id = c.user_id "
         "WHERE r.user_id = ? AND c.word IS NULL "
         "ORDER BY r.frequency_rank DESC "
@@ -108,8 +110,8 @@ def push_new(user_id, n=3):
     ).fetchall()
     conn.close()
 
-    for (word,) in rows:
-        add_word(word, user_id)
+    for (word, meaning, translation, freq) in rows:
+        add_word(word, user_id, meaning, translation, freq)
 
 def main():
     user_id = 1

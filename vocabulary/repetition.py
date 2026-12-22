@@ -1,10 +1,10 @@
-from db import get_conn
 from datetime import datetime, timedelta
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.db import get_connection
 
 from ai import topic
+from db_Vocabulary import get_conn
 
 def update_word(word, last_res, user_id):
     conn = get_conn()

@@ -1,4 +1,33 @@
 from cloud_ru import ask
+import json
+
+def get_everything(word):
+    prompt = f"""Для английского слова {word!r} верни JSON-объект с тремя полями:
+- "meaning": значение на английском простыми словами (одна строка)
+- "frequency": целое число от 0 до 100, где 100 — очень частое слово, 0 — очень редкое
+- "translation": перевод на русский в самом популярном значении (одно слово или короткая фраза)
+
+Верни ТОЛЬКО JSON, без пояснений и без markdown-обёртки. Пример:
+{{"meaning": "a female parent", "frequency": 85, "translation": "мама"}}"""
+    
+    raw = ask(prompt)
+    
+    raw = raw.strip()
+    if raw.startswith("```"):
+        raw = raw.split("```")[1]
+        if raw.startswith("json"):
+            raw = raw[4:]
+        raw = raw.strip()
+    
+    try:
+        data = json.loads(raw)
+        return {
+            "meaning": data.get("meaning", ""),
+            "frequency": float(data.get("frequency", 0)),
+            "translation": data.get("translation", ""),
+        }
+    except (json.JSONDecodeError, ValueError):
+        return {"meaning": "-", "frequency": 0.0, "translation": "-"}
 
 def get_frequency(word):
     ans = ask(f"Оцени целым числом простоту слова {word!r} от 0 до 100 где 100 означает очень просто, 0 очень сложно. Выведи это число и ничего более")

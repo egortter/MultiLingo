@@ -1,6 +1,7 @@
 import requests
-from db import get_conn
-from ai import get_frequency, get_meaning, translate
+
+from db_Vocabulary import get_conn
+from ai import get_everything
 
 def get_related(word):
     result = []
@@ -18,7 +19,7 @@ def get_related(word):
             
     return result
 
-def add_word(word, user_id):
+def add_word(word, user_id, meaning = "-", translation = "-", freq = "-"):
     conn = get_conn()
     
     res = conn.execute("SELECT 1 FROM cards WHERE word = ? AND user_id = ?", (word, user_id)).fetchone()
@@ -26,10 +27,14 @@ def add_word(word, user_id):
     if res:
         conn.close()
         return
-        
-    freq = get_frequency(word)
-    meaning = get_meaning(word)
-    translation = translate(word)
+    
+    if freq == "-":
+        info = get_everything(word)
+            
+        freq = info["frequency"]
+        meaning = info["meaning"]
+        translation = info["translation"]
+                
     
     conn.execute("INSERT INTO cards (word, frequency_rank, meaning, translation, user_id) VALUES (?, ?, ?, ?, ?)", (word, freq, meaning, translation, user_id))    
 
@@ -42,8 +47,12 @@ def add_word(word, user_id):
         res = conn.execute("SELECT 1 FROM relatives WHERE word = ? AND user_id = ?", (new_word, user_id)).fetchone()
         
         if not res:
-            freq = get_frequency(new_word)
-            conn.execute("INSERT INTO relatives (user_id, word, frequency_rank) VALUES (?, ?, ?)", (user_id, new_word, freq))
+            info = get_everything(new_word)
+                        
+            freq = info["frequency"]
+            meaning = info["meaning"]
+            translation = info["translation"]
+            conn.execute("INSERT INTO relatives (user_id, word, frequency_rank, meaning, translation) VALUES (?, ?, ?, ?, ?)", (user_id, new_word, freq, meaning, translation))
 
     conn.commit()
     conn.close()
