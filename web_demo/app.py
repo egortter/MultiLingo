@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from parts import course, data, games, listening, speaking, vocabulary, voice
+from parts import course, data, games, listening, snake_check, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
 app.include_router(listening.router)
@@ -264,15 +264,32 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
     return {"text": text}
 
 
+class SnakeCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    round_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+    # За 30 минут при 320 мс на шаг получится не больше 5625 шагов.
+    moves: str = Field(min_length=1, max_length=6000, pattern=r"^[udlr]+$")
+
+
 @app.get("/api/games/snake")
-def snake(user_id: int = Depends(current_user), demo: bool = False):
-    if demo:
-        return games.snake_round([])
+def snake(response: Response, user_id: int = Depends(current_user), demo: bool = False):
+    response.headers["Cache-Control"] = "no-store"
     try:
-        dictionary = vocabulary.get_words(user_id)
+        cards = [] if demo else vocabulary.get_words(user_id).get("cards", [])
     except (OSError, RuntimeError):
         raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
-    return games.snake_round(dictionary.get("cards", []))
+    return snake_check.issue(user_id, games.snake_round(cards))
+
+
+@app.post("/api/games/snake/check")
+def check_snake(attempt: SnakeCheck, user_id: int = Depends(current_user)):
+    try:
+        result = snake_check.check(user_id, attempt.round_id, attempt.moves)
+    except ValueError:
+        raise HTTPException(422, "Invalid sequence of moves.") from None
+    if result is None:
+        raise HTTPException(410, "Start a new round.")
+    return result
 
 
 @app.get("/api/games/wordblast")
