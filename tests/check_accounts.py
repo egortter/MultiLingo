@@ -24,6 +24,8 @@ def check(client, path):
                 "/api/v1/stats", "/api/v1/stats/daily"):
         call("GET", url, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
+    route = "/api/games/snake"
+    call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})
     student = {"login": "test_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
     assert client.post("/api/auth/register", json=student,
                        headers={"Origin": "https://elsewhere.invalid"}).status_code == 403
@@ -48,6 +50,11 @@ def check(client, path):
         call("GET", "/api/auth/session", 401)
         raise AssertionError("Registration failed. Check the backend session creation.")
     assert first.json() == {"authenticated": True}
+    token = call("GET", route + "?demo=true", 200).json()["round_id"]
+    replay = {"round_id": token, "moves": "r" * 13}
+    assert call("POST", route + "/check", 200, replay).json() == {
+        "status": "lost", "score": 0, "reason": "wall",
+    }
     call("POST", "/api/auth/register", 409, {**student, "login": " " + student["login"].upper() + " "})
     assert {"secure", "httponly", "samesite=strict"} <= {
         item.strip().lower() for item in first.headers["set-cookie"].split(";")}
@@ -89,6 +96,7 @@ def check(client, path):
     assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
     other = {"login": "other_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
     call("POST", "/api/auth/register", 201, other)
+    call("POST", route + "/check", 410, replay)
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []

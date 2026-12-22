@@ -37,7 +37,7 @@ class SnakeTests(unittest.TestCase):
                 self.assertIn("no-store", response.headers["cache-control"])
                 get_words.assert_called_once_with(own)
                 payload = response.json()
-                self.assertEqual(set(payload), {"source", "available", "words"})
+                self.assertEqual(set(payload), {"source", "available", "words", "round_id"})
                 self.assertEqual((payload["source"], payload["available"]), ("personal", 5))
                 self.assertCountEqual([row["word"] for row in payload["words"]], decks[own])
 

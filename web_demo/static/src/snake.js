@@ -9,7 +9,7 @@
   const hint = $("hint");
   const arena = document.querySelector(".arena");
   const stepMs = 320;
-  let game, timer, phase, hinted;
+  let game, timer, phase, hinted, roundId, forceDemo;
 
   function center(n) { return 40 * n + 20; }
 
@@ -62,6 +62,9 @@
       letter: "You needed " + word[game.step] + " but picked up " + game.eaten?.toUpperCase() + ".",
     };
     const states = {
+      checking: ["Checking…", "Checking the letters and score…"],
+      retry: ["Retry check", "Couldn’t confirm the result. Your moves are still here."],
+      expired: ["New round", "This round can’t be verified. Start a new round to play again."],
       ready: ["Start", "Use the clue to spell the word. The snake starts moving to the right."],
       playing: ["Pause", "Steer the snake towards the next letter."],
       paused: ["Resume", "Paused. Resume when you’re ready."],
@@ -70,9 +73,27 @@
       lost: ["Play again", reason[game.reason] + " The word was " + word + "."],
     };
     [action.textContent, $("message").textContent] = states[value];
+    action.disabled = value === "checking";
     hint.hidden = game.status !== "playing";
     for (const button of arrows) button.disabled = hint.hidden;
     if (value === "playing") timer = setInterval(move, stepMs);
+  }
+
+  async function verify() {
+    showPhase("checking");
+    try {
+      const result = await api("/api/games/snake/check", {
+        method: "POST", body: { round_id: roundId, moves: game.moves },
+      });
+      if (result.status !== game.status || result.reason !== game.reason || result.score !== game.score) {
+        return showPhase("expired");
+      }
+      $("score").textContent = "Score " + result.score;
+      showPhase(result.status);
+    } catch (error) {
+      if (error.status === 401) return;
+      showPhase([404, 410, 422].includes(error.status) ? "expired" : "retry");
+    }
   }
 
   function move() {
@@ -84,7 +105,7 @@
       drawApples();
       showWord();
     }
-    if (game.status !== "playing") showPhase(game.status);
+    if (game.status !== "playing") verify();
   }
 
   function ready() {
@@ -104,6 +125,8 @@
     $("status").textContent = "Choosing words…";
     try {
       const result = await api("/api/games/snake" + (demo ? "?demo=true" : ""));
+      roundId = result.round_id;
+      forceDemo = demo;
       game = engine.create(result.words);
       ready();
       const personal = result.source === "personal";
@@ -121,12 +144,12 @@
   }
 
   function toggle() {
-    if (!game) return;
+    if (!game || phase === "checking") return;
     if (phase === "playing") return showPhase("paused");
-    if (phase === "won") return load();
-    if (phase === "word" || phase === "lost") {
-      if (phase === "word") engine.next(game);
-      else game = engine.create(game.words);
+    if (phase === "retry") return verify();
+    if (phase === "won" || phase === "lost" || phase === "expired") return load(forceDemo);
+    if (phase === "word") {
+      engine.next(game);
       return ready();
     }
     showPhase("playing");

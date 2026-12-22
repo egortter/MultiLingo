@@ -12,21 +12,13 @@ var SnakeEngine = (() => {
     game.reason = null;
     game.eaten = null;
 
-    // Между яблоками остаются два свободных ряда и проход вдоль стен.
-    // Змейка может объехать любую букву, а на старте весь её ряд свободен.
-    const cells = [];
-    for (const y of [1, 4, 8, 11]) {
-      for (const x of [2, 5, 8, 11, 14]) cells.push({ x, y });
-    }
-    game.apples = game.words[game.index].bank.map(letter => {
-      const i = Math.floor(game.random() * cells.length);
-      const [cell] = cells.splice(i, 1);
-      return { ...cell, letter };
-    });
+    // Координаты назначает API, чтобы на сервере можно было повторить каждый шаг.
+    const { bank, cells } = game.words[game.index];
+    game.apples = bank.map((letter, i) => ({ x: cells[i][0], y: cells[i][1], letter }));
   }
 
-  function create(words, random = Math.random) {
-    const game = { words, random, index: 0, score: 0 };
+  function create(words) {
+    const game = { words, moves: "", index: 0, score: 0 };
     startWord(game);
     return game;
   }
@@ -52,6 +44,7 @@ var SnakeEngine = (() => {
   function tick(game) {
     if (game.status !== "playing") return;
     game.dir = game.turns.shift() ?? game.dir;
+    game.moves += game.dir[0]; // Записываем шаг, в том числе проигрышный, а не нажатие.
     const [dx, dy] = moves[game.dir];
     const x = game.body[0].x + dx, y = game.body[0].y + dy;
     if (x < 0 || x >= cols || y < 0 || y >= rows) return lose(game, "wall");
