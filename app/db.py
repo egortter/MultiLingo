@@ -37,7 +37,6 @@ def _create_tables(connection: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             login_hash TEXT NOT NULL UNIQUE,
-            login TEXT NOT NULL,
             password_hash TEXT NOT NULL,
             display_name TEXT NOT NULL DEFAULT '',
             native_language TEXT NOT NULL DEFAULT '',

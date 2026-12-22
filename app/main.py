@@ -27,7 +27,6 @@ from .security import (
     hash_password,
     hash_login,
     hash_token,
-    normalize_login,
     verify_password,
 )
 
@@ -184,7 +183,6 @@ def register(payload: UserRegister):
     password = fields.pop("password")
     fields["password_hash"] = hash_password(password)
     fields["login_hash"] = hash_login(login)
-    fields["login"] = normalize_login(login)
     columns = ", ".join(fields.keys())
     placeholders = ", ".join("?" for _ in fields)
     try:
