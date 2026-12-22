@@ -93,6 +93,7 @@ test("Пароль можно показать и снова скрыть", asyn
   for (const type of ["text", "password"]) {
     $("toggle-password").click();
     assert.equal($("password").type, type);
+    assert.equal($("toggle-password").getAttribute("aria-label"), type === "text" ? "Hide password" : "Show password");
     assert.equal($("password").value, password);
   }
 });
@@ -118,11 +119,13 @@ for (const [mode, profile, next] of [
 test("Несовпадение паролей и занятый логин позволяют повторить ввод", async t => {
   const { $, submit, posts, routes } = await page(t, { url: "auth.html#register", post: 409 });
   await submit("Different password");
+  assert.match($("auth-message").textContent, /passwords don’t match/);
   assert.equal(posts().length, 0);
   await submit();
   assert.equal(posts().length, 1);
   assert.ok($("auth-message").textContent.trim());
   assert.doesNotMatch($("auth-message").textContent, /private-server-error/);
+  assert.match($("auth-message").textContent, /username is taken/);
   assert.ok(!$("submit-auth").matches(":disabled"));
   assert.deepEqual(routes, []);
 });
@@ -137,8 +140,8 @@ test("Без подтверждения сеанса не переходим к 
 
 test("После входа видны приветствие без имени, анкета и кнопка выхода", async t => {
   const { w, $, routes, posts } = await page(t, { url: "index.html", initial: 200 });
-  assert.equal($("greeting").textContent, "Привет!");
-  assert.equal(w.document.querySelector(".profile span").textContent, "Анкета");
+  assert.equal($("greeting").textContent, "Hello!");
+  assert.equal(w.document.querySelector(".profile span").textContent, "Profile");
   assert.equal($("signin").hidden, true);
   assert.equal($("logout").hidden, false);
   $("logout").click();
@@ -198,8 +201,14 @@ test("Вкладки входа и регистрации принимают н�
     }
   }
 
+  assert.equal(w.document.documentElement.lang, "en");
+  assert.equal(loginTab.textContent, "Sign in");
+  assert.equal(registerTab.textContent, "Sign up");
+  assert.equal($("password").placeholder, "Enter your password");
   checkTabs("auto");
   registerTab.click();
+  assert.equal($("password").placeholder, "Create a password");
+  assert.match($("auth-message").textContent, /at least 10 characters/);
   assert.equal($("confirm-password").required, true);
   assert.equal($("submit-auth").disabled, false);
   const pending = submit();
@@ -228,7 +237,7 @@ test("Смена формы очищает пароль и меняет подс
 test("Неверный пароль не оставляет секрет в форме", async t => {
   const { $, submit, routes } = await page(t, { post: 401 });
   await submit();
-  assert.match($("auth-message").textContent, /Неверный логин или пароль/);
+  assert.match($("auth-message").textContent, /Incorrect username or password/);
   assert.equal($("password").value, "");
   assert.equal($("submit-auth").disabled, false);
   assert.deepEqual(routes, []);
@@ -257,7 +266,7 @@ test("Ошибка выдачи сеанса не ведёт к анкете и 
   const { $, submit, posts, routes } = await page(t, { url: "auth.html#register", post: 503 });
   await submit();
   assert.equal(posts().length, 1);
-  assert.match($("auth-message").textContent, /Аккаунт мог сохраниться/);
+  assert.match($("auth-message").textContent, /Your account may have been created/);
   assert.equal($("password").value, "");
   assert.equal($("confirm-password").value, "");
   assert.deepEqual(routes, []);

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход · Multilingo</title>
+  <title>Sign in · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/auth.css">
@@ -12,31 +12,31 @@
   <header id="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="index.html" lang="en"><img src="assets/logo.svg" alt="" width="43" height="43">Multilingo</a>
-      <a id="course-link" href="index.html" hidden>Мой курс <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+      <a id="course-link" href="index.html" hidden>My course <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
     </div>
   </header>
   <main class="wrap access">
     <div class="postcard">
-      <p class="badge"><img src="assets/flag.svg" width="21" height="14" alt="">Английский · A2</p>
+      <p class="badge"><img src="assets/flag.svg" width="21" height="14" alt="">English · A2</p>
       <p class="hello" lang="en">Hello, London!</p>
-      <p class="postcard-copy">На первом уроке научимся спрашивать дорогу и понимать ответ.</p>
-      <img class="postcard-art" src="assets/london.svg" alt="Кот в наушниках с картой Лондона">
+      <p class="postcard-copy">In your first lesson, you’ll learn how to ask for directions and follow them.</p>
+      <img class="postcard-art" src="assets/london.svg" alt="A cat wearing headphones and holding a map of London">
     </div>
     <section class="account" aria-labelledby="account-title">
-      <div class="modes" aria-label="Действие с аккаунтом" role="group">
-        <a href="#login" aria-current="page">Вход</a>
-        <a href="#register">Регистрация</a>
+      <div class="modes" aria-label="Account options" role="group">
+        <a href="#login" aria-current="page">Sign in</a>
+        <a href="#register">Sign up</a>
       </div>
-      <h1 id="account-title">С возвращением!</h1>
+      <h1 id="account-title">Welcome back!</h1>
       <form method="post" id="auth-form">
-        <label for="login">Логин</label>
-        <input id="login" aria-describedby="auth-message" name="login" maxlength="64" placeholder="Например, london_cat" required
+        <label for="login">Username</label>
+        <input id="login" aria-describedby="auth-message" name="login" maxlength="64" placeholder="e.g. london_cat" required
           autocomplete="username" autocapitalize="none" spellcheck="false" disabled>
-        <label for="password">Пароль</label>
+        <label for="password">Password</label>
         <div class="secret">
-          <input type="password" id="password" aria-describedby="auth-message" name="password" maxlength="128" placeholder="Введи пароль"
+          <input type="password" id="password" aria-describedby="auth-message" name="password" maxlength="128" placeholder="Enter your password"
             autocomplete="current-password" required disabled>
-          <button type="button" id="toggle-password" aria-label="Показать пароль" aria-pressed="false" disabled>
+          <button type="button" id="toggle-password" aria-label="Show password" aria-pressed="false" disabled>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
                  stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
               <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
@@ -45,18 +45,18 @@
           </button>
         </div>
         <div id="confirmation" hidden>
-          <label for="confirm-password">Повтори пароль</label>
-          <input type="password" id="confirm-password" maxlength="128" aria-describedby="auth-message" autocomplete="new-password" placeholder="Ещё раз для проверки" disabled>
+          <label for="confirm-password">Confirm password</label>
+          <input type="password" id="confirm-password" maxlength="128" aria-describedby="auth-message" autocomplete="new-password" placeholder="Enter your password again" disabled>
         </div>
-        <p id="auth-message" role="status" aria-live="polite">Проверяем доступ…</p>
+        <p id="auth-message" role="status" aria-live="polite">Checking your sign-in status…</p>
         <button id="submit-auth" class="primary" type="submit" disabled>
-          <span>Войти</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          <span>Sign in</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
         </button>
         <a class="primary" id="guest-link" href="index.html" hidden>
-          <span>Продолжить как гость</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          <span>Continue as a guest</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
         </a>
-        <button class="primary" id="retry-auth" type="button" hidden>Попробовать ещё раз</button>
-        <noscript>Для входа нужен JavaScript.</noscript>
+        <button class="primary" id="retry-auth" type="button" hidden>Try again</button>
+        <noscript>Enable JavaScript to sign in.</noscript>
       </form>
     </section>
   </main>

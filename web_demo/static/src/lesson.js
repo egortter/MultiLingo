@@ -33,7 +33,7 @@ async function loadLesson() {
     trace("GET /api/lesson", null, lesson);
     button.disabled = false;
   } catch (error) {
-    form.querySelector("legend").textContent = "Не удалось открыть задание.";
+    form.querySelector("legend").textContent = "Couldn’t open the task.";
     feedback.textContent = error.message;
   }
 }
@@ -48,7 +48,7 @@ form.addEventListener("submit", async (event) => {
     answer: new FormData(form).get("answer"),
   };
   button.disabled = true;
-  button.textContent = "Проверяем…";
+  button.textContent = "Checking…";
   const choices = form.querySelectorAll("input");
   for (const input of choices) input.disabled = true;
   try {
@@ -68,7 +68,7 @@ form.addEventListener("submit", async (event) => {
     feedback.textContent = error.message;
     trace("POST /api/attempts", body, { error: error.message });
   } finally {
-    button.textContent = "Проверить";
+    button.textContent = "Check answer";
     if (!button.hidden) {
       button.disabled = false;
       for (const input of choices) input.disabled = false;

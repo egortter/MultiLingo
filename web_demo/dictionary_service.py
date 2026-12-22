@@ -45,7 +45,7 @@ def process(request, directory, snapshot=None, connect=None):
     if action == "translate":
         return {"translation": translate(text)}
 
-    if action not in ("list", "add", "relative", "details", "cards", "answer"):
+    if action not in ("list", "add", "relative", "details", "definition", "cards", "answer"):
         raise ValueError
     if action == "add" and not (len(text) <= 64 and re.fullmatch(r"[a-z]+(?:['-][a-z]+)*", text)):
         raise ValueError
@@ -132,12 +132,14 @@ def process(request, directory, snapshot=None, connect=None):
 
     card = saved.get(text.casefold())
     candidate = candidates.get(text.casefold())
-    if action in ("relative", "details") and not (card or candidate):
+    if action in ("relative", "details", "definition") and not (card or candidate):
         return {"error": "missing"}
-    if action == "details":
+    if action in ("details", "definition"):
         # В relatives есть только слово и частотность. Просмотр не добавляет слово.
         word = (card or candidate)["word"]
         entry = card or {"word": word, "translation": translate(word), "meaning": get_meaning(word)}
+        if action == "definition":
+            return entry
         return {**entry, "example": get_sentence_api(word)}
 
     if card:

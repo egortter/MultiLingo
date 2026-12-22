@@ -102,6 +102,13 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(self.student.post("/api/vocabulary/details", json=data).json(), call.return_value)
         _, guest, _ = call.call_args.args
         call.assert_called_once_with("details", guest, data["word"])
+        brief = {**data, "include_example": False}
+        call.return_value = {"word": data["word"], "translation": "вокзал", "meaning": "A station."}
+        for _ in range(2):
+            self.assertEqual(self.student.post("/api/vocabulary/details", json=brief).json(), call.return_value)
+        self.assertEqual(call.call_count, 2)
+        call.assert_called_with("definition", guest, data["word"])
+        self.assertEqual(self.student.post("/api/vocabulary/details", json={**brief, "include_example": "false"}).status_code, 422)
         with TestClient(app) as other:
             other.post("/api/vocabulary/details", json=data)
             self.assertNotEqual(call.call_args.args[1], guest)

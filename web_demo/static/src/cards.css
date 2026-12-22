@@ -75,3 +75,13 @@
   .levels button { min-height: 54px; gap: 5px; font-size: 13px; padding: 4px; }
   .levels span { width: 22px; height: 22px; }
 }
+
+#browse { display: flex; justify-content: space-between; gap: 12px; }
+#browse button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 17px;
+  min-height: 44px; border-radius: 14px; font-size: 15px; font-weight: 610; background: var(--lilac);
+}
+#browse .icon { width: 18px; height: 18px; }
+#browse button:disabled { opacity: .48; cursor: default; }
+#browse button:enabled:hover { background: var(--mint); }
+#browse:not([hidden]) ~ #ratings { margin-top: 16px; }

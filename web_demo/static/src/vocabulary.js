@@ -23,13 +23,13 @@ function playWord(word, button, status) {
   active = { player, button };
   button.setAttribute("aria-pressed", "true");
   button.setAttribute("aria-busy", "true");
-  button.title = "Остановить";
+  button.title = "Stop";
 
   // После переключения слова могут прийти события от предыдущего плеера.
   function failed() {
     if (active?.player !== player) return;
     stopWord();
-    status.textContent = "Не удалось озвучить слово. Нажми ещё раз.";
+    status.textContent = "Couldn’t play the word. Try again.";
     lastError = status;
   }
   player.onplaying = () => {
@@ -53,8 +53,9 @@ const waiting = new Set();
 let fetching = false;
 let adding = "";
 let revision = 0;
+let navigation = 0;
 
-// Показываем сохранённые значения сразу. Примеры и подсказки для новых
+// Показываем сохранённые значения сразу. Переводы и определения для новых
 // слов запрашиваем по одной строке, пока она видна на экране.
 const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
   for (const { target, isIntersecting } of entries) {
@@ -66,11 +67,9 @@ const observer = typeof IntersectionObserver === "function" ? new IntersectionOb
 
 function fill(row, data) {
   const { word, translation, meaning } = row.entry;
-  if (!data.example?.en || data.word !== word) throw new Error();
+  if (data.word !== word || !data.meaning || !data.translation) throw new Error();
   row.querySelector(".translation").textContent = translation || data.translation || "—";
   row.querySelector(".meaning").textContent = meaning || data.meaning || "—";
-  row.querySelector(".example").textContent = data.example.en;
-  row.querySelector(".example-ru").textContent = data.example.ru || "";
   row.querySelector(".loading").hidden = true;
   row.querySelector("[data-retry]").hidden = true;
 }
@@ -87,18 +86,18 @@ async function loadNext() {
       const word = row.entry.word;
       try {
         const data = details.get(word) || await api("/api/vocabulary/details", {
-          method: "POST", body: { word },
+          method: "POST", body: { word, include_example: false },
         });
         fill(row, data);
         details.set(word, data);
       } catch {
         const label = row.querySelector(".loading");
-        label.textContent = "Не удалось загрузить.";
+        label.textContent = "Couldn’t load the definition.";
         const retry = row.querySelector("[data-retry]");
         retry.hidden = false;
         retry.onclick = () => {
           retry.hidden = true;
-          label.textContent = "Загружаем…";
+          label.textContent = "Loading…";
           waiting.add(row);
           loadNext();
         };
@@ -115,22 +114,30 @@ function showRow(entry, candidate) {
   row.entry = entry;
   row.dataset.word = word;
   row.querySelector(".entry-word span").textContent = word;
-  row.querySelector(".meaning").textContent = meaning || "…";
+  row.querySelector(".meaning").textContent = meaning || "";
   row.querySelector(".translation").textContent = translation || "…";
   const button = row.querySelector(".pronounce");
-  button.title = "Послушать " + word;
+  button.title = "Listen to " + word;
   button.setAttribute("aria-label", button.title);
   button.onclick = () => playWord(word, button, row.querySelector("small"));
   if (candidate) {
     const add = row.querySelector("[data-add]");
     add.hidden = false;
-    add.setAttribute("aria-label", "Добавить в словарь " + word);
+    add.setAttribute("aria-label", "Save word · " + word);
     add.disabled = Boolean(adding);
     add.onclick = () => addCandidate(word);
   }
-  if (details.has(word)) fill(row, details.get(word));
-  else if (observer) observer.observe(row);
-  else waiting.add(row);
+  if (candidate && (!meaning || !translation)) {
+    if (details.has(word)) fill(row, details.get(word));
+    else {
+      row.querySelector(".loading").hidden = false;
+      if (observer) observer.observe(row);
+      else waiting.add(row);
+    }
+  } else {
+    row.querySelector(".meaning").textContent = meaning || "—";
+    row.querySelector(".translation").textContent = translation || "—";
+  }
   return row;
 }
 
@@ -143,27 +150,32 @@ function render(group) {
     waiting.delete(row);
   }
   const last = Math.max(0, Math.ceil(items.length / size) - 1);
-  group.page = Math.min(group.page, last);
+  group.page = Math.max(0, Math.min(group.page, last));
   const start = group.page * size;
   body.closest("table").hidden = !items.length;
   body.replaceChildren(...items.slice(start, start + size).map(item => showRow(item, group === relatives)));
   const pages = byId(id + "-pages");
   pages.hidden = !last;
-  pages.querySelector("span").textContent = (group.page + 1) + " из " + (last + 1);
+  pages.querySelector("span").textContent = (group.page + 1) + " of " + (last + 1);
   byId(id + "-prev").disabled = group.page === 0;
   byId(id + "-next").disabled = group.page === last;
   loadNext();
 }
 
 for (const group of [words, relatives]) {
-  for (const [direction, offset] of [["prev", -1], ["next", 1]]) {
-    byId(group.id + "-" + direction).onclick = () => {
-      group.page += offset;
-      render(group);
-      const table = byId(group.id).closest("table");
-      if (table.getBoundingClientRect().top < 0) table.scrollIntoView({ block: "start" });
-    };
+  const table = byId(group.id).closest("table");
+  const controls = byId(group.id + "-pages");
+  function move(offset) {
+    const next = group.page + offset;
+    if (next < 0 || next * group.size >= group.items.length) return;
+    if (group === words) navigation++;
+    group.page = next;
+    render(group);
+    if (table.getBoundingClientRect().top < 0) table.scrollIntoView({ block: "start" });
   }
+  byId(group.id + "-prev").onclick = () => move(-1);
+  byId(group.id + "-next").onclick = () => move(1);
+  enablePaging(table, controls, move);
 }
 
 function showVocabulary() {
@@ -180,11 +192,12 @@ function showVocabulary() {
 
 async function loadVocabulary(focusWord) {
   const request = ++revision;
+  const before = navigation;
   try {
     const data = await api("/api/vocabulary");
     if (request !== revision) return;
     words.items = data.cards.slice().reverse();
-    if (focusWord) {
+    if (focusWord && before === navigation) {
       const index = words.items.findIndex(item => item.word.toLowerCase() === focusWord.toLowerCase());
       if (index >= 0) words.page = Math.floor(index / words.size);
     }
@@ -193,7 +206,7 @@ async function loadVocabulary(focusWord) {
   } catch {
     if (request !== revision) return;
     byId("status").hidden = false;
-    byId("status").textContent = "Не удалось обновить словарь. Попробуй перезагрузить страницу.";
+    byId("status").textContent = "Couldn’t update the dictionary. Reload the page to try again.";
   }
 }
 
@@ -209,13 +222,13 @@ function saved(card) {
 }
 
 async function addToDictionary(word, relative = false) {
-  if (adding) throw new Error("Сначала дождись добавления слова «" + adding + "».");
+  if (adding) throw new Error("Please wait while we save “" + adding + "”.");
   adding = word;
   for (const button of document.querySelectorAll("[data-add]")) button.disabled = true;
   try {
     const body = relative ? { text: word, relative: true } : { text: word };
     const result = await api("/api/vocabulary", { method: "POST", body });
-    if (!result?.card?.word) throw new Error("Не удалось получить добавленное слово.");
+    if (!result?.card?.word) throw new Error("Couldn’t load the saved word.");
     await saved(result.card);
     return result;
   } finally {
@@ -227,12 +240,12 @@ async function addToDictionary(word, relative = false) {
 
 async function addCandidate(word) {
   const status = byId("add-status");
-  status.textContent = "Добавляем «" + word + "»…";
+  status.textContent = "Saving “" + word + "”…";
   try {
     await addToDictionary(word, true);
-    status.textContent = "«" + word + "» теперь в словаре.";
+    status.textContent = "“" + word + "” is now in your dictionary.";
   } catch (error) {
-    status.textContent = error.message || "Не удалось добавить слово. Попробуй ещё раз.";
+    status.textContent = error.message || "Couldn’t save the word. Try again.";
   }
 }
 

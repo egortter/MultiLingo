@@ -30,10 +30,10 @@
     const recording = voice?.device?.state === "recording";
     open.disabled = cancel.disabled = input.disabled = saving;
     save.disabled = saving || Boolean(voice);
-    save.textContent = saving ? "Добавляем…" : "Добавить";
+    save.textContent = saving ? "Saving…" : "Save";
     mic.disabled = !canRecord || saving || (voice !== null && !recording);
     mic.setAttribute("aria-pressed", String(recording));
-    byId("mic-label").textContent = recording ? "Остановить" : "Произнести";
+    byId("mic-label").textContent = recording ? "Stop" : "Speak";
   }
 
   function release(stream) {
@@ -66,7 +66,7 @@
   function recordingFailed(take) {
     if (voice !== take) return;
     cancelVoice();
-    report("Не удалось записать звук. Проверь доступ к микрофону или введи слово вручную.", true);
+    report("Couldn’t record audio. Check microphone access or type the word.", true);
   }
 
   async function recognize(take) {
@@ -74,7 +74,7 @@
     clearTimeout(take.timer);
     release(take.stream);
     refresh();
-    report("Распознаём слово…");
+    report("Transcribing…");
     take.timer = setTimeout(() => take.request.abort(), 30000);
     try {
       if (!take.chunks.length) throw new Error();
@@ -92,13 +92,13 @@
       if (!word) throw new Error();
       input.value = word;
       if (valid(word)) {
-        report("Проверь слово и нажми «Добавить».");
+        report("Check the word, then select “Save”.");
       } else {
-        report("Оставь в поле одно английское слово или произнеси его ещё раз.", true);
+        report("Keep just one English word or try speaking again.", true);
       }
       input.focus();
     } catch {
-      if (voice === take) report("Не удалось распознать слово. Повтори или введи его вручную.", true);
+      if (voice === take) report("Couldn’t recognize the word. Try again or type it in.", true);
     } finally {
       if (voice === take) cancelVoice();
     }
@@ -119,7 +119,7 @@
     const take = { request: new AbortController(), chunks: [] };
     voice = take;
     refresh();
-    report("Ждём доступа к микрофону…");
+    report("Waiting for microphone access…");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (take !== voice) return release(stream);
@@ -133,7 +133,7 @@
       device.start();
       take.timer = setTimeout(() => stopRecording(take), 5000);
       refresh();
-      report("Произнеси одно слово по-английски и нажми «Остановить».");
+      report("Say one word in English, then select “Stop”.");
     } catch {
       recordingFailed(take);
     }
@@ -161,23 +161,23 @@
     const word = normalize(input.value);
     if (!valid(word)) {
       input.setAttribute("aria-invalid", "true");
-      report("Введи одно английское слово до 64 символов. Можно использовать дефис и апостроф.", true);
+      report("Enter one English word of up to 64 characters. Hyphens and apostrophes are fine.", true);
       input.focus();
       return;
     }
     saving = true;
     refresh();
-    report("Добавляем «" + word + "». Подбираем перевод и определение…");
+    report("Saving “" + word + "”. Looking up the translation and definition…");
     try {
       const result = await addToDictionary(word);
       saving = false;
       refresh();
       closeEditor();
-      report("«" + result.card.word + (result.added === false ? "» уже есть в словаре." : "» теперь в словаре."));
+      report("“" + result.card.word + (result.added === false ? "” is already in your dictionary." : "” is now in your dictionary."));
     } catch (error) {
       saving = false;
       refresh();
-      report(error.message || "Не удалось добавить слово. Попробуй ещё раз.", true);
+      report(error.message || "Couldn’t save the word. Try again.", true);
       input.focus();
     }
   };
@@ -185,7 +185,7 @@
   function interrupt() {
     if (!voice) return;
     cancelVoice();
-    report("Запись отменена. Попробуй ещё раз или введи слово.");
+    report("Recording cancelled. Try again or type the word.");
   }
   window.addEventListener("pagehide", interrupt);
   document.addEventListener("visibilitychange", () => {
@@ -193,7 +193,7 @@
   });
   if (!canRecord) {
     mic.hidden = true;
-    byId("word-hint").textContent = "Голосовой ввод недоступен. Введи одно английское слово.";
+    byId("word-hint").textContent = "Voice input is unavailable. Type one English word.";
   }
   refresh();
 })();

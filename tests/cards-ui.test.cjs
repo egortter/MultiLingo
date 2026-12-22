@@ -32,6 +32,7 @@ function page(t) {
     });
   });
   assert.ok(w.document.querySelector('script[src="src/cards.js"]'));
+  runInContext(readFileSync(path.join(dir, "src/paging.js"), "utf8"), dom.getInternalVMContext(), { filename: "paging.js" });
   runInContext(source, dom.getInternalVMContext(), { filename: "cards.js" });
   assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/cards"]]);
   return { w, $, rate, calls };
@@ -80,7 +81,7 @@ test("Ошибка сервера и отсутствие saved не снима�
   await calls[1].fail(503);
   assert.equal($("word").textContent, first.word);
   assert.ok(!$("ratings").disabled);
-  assert.match($("status").textContent, /Не удалось/);
+  assert.match($("status").textContent, /Couldn’t/);
   rate(3);
   await calls[2].ok({ saved: false });
   assert.equal($("progress").value, 0);
@@ -124,4 +125,31 @@ test("После сбоя загрузки можно повторить зап�
   assert.equal($("meaning").textContent, "<b>text</b>");
   assert.equal($("meaning").children.length, 0);
   assert.ok($("retry").hidden && !$("round").hidden);
+});
+
+test("Карточки перелистываются без оценки, сохраняется только выбранное слово", async t => {
+  const { w, $, rate, calls } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  assert.ok($("previous").disabled);
+  $("flip").click();
+  $("next").click();
+  assert.ok($("ratings").hidden);
+  assert.equal($("word").textContent, second.word);
+  assert.ok($("next").disabled);
+  $("previous").click();
+  assert.equal($("word").textContent, first.word);
+  $("flip").dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert.equal($("word").textContent, second.word);
+  assert.equal(calls.length, 1);
+  $("flip").click();
+  rate(3);
+  assert.deepEqual(calls[1].body, { word: second.word, level: 3 });
+  $("previous").click();
+  await calls[1].fail(503);
+  assert.equal($("word").textContent, second.word);
+  rate(2);
+  await calls[2].ok({ saved: true });
+  assert.equal($("word").textContent, first.word);
+  assert.equal($("progress").value, 1);
+  assert.ok($("browse").hidden);
 });

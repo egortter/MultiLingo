@@ -81,7 +81,7 @@ async function page(t, { permission = () => {}, recorder = true } = {}) {
     return response.promise;
   };
 
-  for (const file of ["vocabulary.js", "add-word.js"]) {
+  for (const file of ["paging.js", "vocabulary.js", "add-word.js"]) {
     assert.ok(w.document.querySelector('script[src="src/' + file + '"]'));
     const src = path.join(dir, "src", file);
     runInContext(readFileSync(existsSync(src) ? src : path.join(dir, file), "utf8"),
@@ -138,7 +138,7 @@ test("Ошибка оставляет введённое слово, повто�
   await submit();
   saves[1].resolve(false);
   await tick();
-  assert.match($("word-status").textContent, /уже/i);
+  assert.match($("word-status").textContent, /already/i);
   assert.equal($("word-status").closest("[hidden]"), null);
 });
 
@@ -264,7 +264,7 @@ test("При ошибке распознавания остаётся введё
   await tick();
   assert.equal(input.value, "pen");
   assert.ok(!$("save-word").disabled);
-  assert.match($("word-status").textContent, /распознать/);
+  assert.match($("word-status").textContent, /recognize/);
   assert.deepEqual(calls, []);
 });
 

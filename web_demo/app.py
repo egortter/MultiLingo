@@ -128,6 +128,10 @@ class DictionaryWord(BaseModel):
     word: str = Field(strict=True, min_length=1, max_length=240)
 
 
+class WordDetails(DictionaryWord):
+    include_example: bool = Field(True, strict=True)
+
+
 class CardAnswer(DictionaryWord):
     level: int = Field(strict=True, ge=1, le=4)
 
@@ -138,8 +142,8 @@ async def missing_word(request, error):
 
 
 @app.post("/api/vocabulary/details")
-def word_details(item: DictionaryWord, user_id: int = Depends(current_user)):
-    return vocabulary.details(item.word, user_id)
+def word_details(item: WordDetails, user_id: int = Depends(current_user)):
+    return vocabulary.details(item.word, user_id, item.include_example)
 
 
 @app.get("/api/cards")

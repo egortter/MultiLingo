@@ -16,9 +16,8 @@
 #add-status:not(:empty), #word-status:not(:empty) { margin-bottom: 14px; padding: 10px 16px; border-radius: 14px; background: var(--canvas); }
 .entries { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; scroll-margin-top: 12px; }
 .entries thead th { padding-block: 4px 12px; color: var(--muted); font-size: 14px; font-weight: 580; }
-.entries thead th:nth-child(1) { width: 21%; }
-.entries thead th:nth-child(2) { width: 18%; }
-.entries thead th:nth-child(3) { width: 28%; }
+.entries thead th:nth-child(1) { width: 28%; }
+.entries thead th:nth-child(2) { width: 25%; }
 .entries tbody tr { border-top: 1px solid var(--line); }
 .entries th, .entries td { padding: 20px 20px 20px 0; overflow-wrap: anywhere; vertical-align: top; }
 .entries td:first-child { padding-top: 13px; }
@@ -26,9 +25,9 @@
 .entries :is(th, td):last-child { padding-right: 0; }
 .entry-word { display: flex; align-items: center; gap: 10px; font-weight: 660; font-size: 18px; }
 .entry-label { display: none; }
-.entries .meaning, .entries .example { white-space: pre-line; }
+.entries .meaning { white-space: pre-line; }
 .entries .translation { font-weight: 560; }
-.entries .example-ru:not(:empty) { display: block; margin-top: 6px; font-size: 15px; color: var(--muted); }
+.entries .loading:not([hidden]) { display: block; }
 .entries .loading { color: var(--muted); font-size: 14px; }
 .entries small:not(:empty) { display: block; color: #a43828; margin-top: 6px; }
 .entries [data-retry] { background: transparent; color: #5140ad; font-size: 14px; text-decoration: underline; }
@@ -39,8 +38,9 @@
 .entries [data-add]:hover { background: #ffd53d; }
 .entries [data-add]:disabled, .pager button:disabled { opacity: .48; cursor: default; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 26px; }
+.pager .icon { width: 17px; height: 17px; }
 .pager span { font-size: 14px; font-weight: 560; font-variant-numeric: tabular-nums; }
-.pager button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f3f2ee; }
+.pager button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; min-height: 44px; border-radius: 14px; font-size: 15px; font-weight: 610; background: #f3f2ee; }
 .pager button:enabled:hover { background: var(--mint); }
 
 .word-actions, .word-heading, .word-controls { display: flex; gap: 12px; align-items: center; }
@@ -93,6 +93,9 @@
   .entries small:empty { display: none; }
 }
 @media (max-width: 560px) {
+  .pager { justify-content: space-between; gap: 5px; }
+  .pager button { padding-inline: 9px; gap: 4px; font-size: 14px; }
+  .pager span { font-size: 13px; white-space: nowrap; }
   .word-actions { width: 100%; flex-direction: column; gap: 9px; }
   #open-add, .vocabulary .lesson-band a.primary { width: 100%; min-height: 46px; font-size: 15px; padding-inline: 8px; }
   .word-heading label { font-size: 16px; }

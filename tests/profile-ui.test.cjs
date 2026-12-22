@@ -52,7 +52,13 @@ test("Новая анкета начинает с A1 и не отправляе�
   form.dispatchEvent(new w.Event("submit", { cancelable: true }));
   assert.equal(calls.length, 1);
   await calls[0].reply(200, {});
+  assert.equal(w.document.documentElement.lang, "en");
   assert.equal(field("english_level").value, "A1");
+  assert.deepEqual(Array.from(form.querySelectorAll('[name="study_frequency"]'),
+    input => [input.value, input.nextElementSibling.textContent]), [
+    ["Каждый день", "Every day"], ["3 раза в неделю", "Three times a week"],
+    ["Раз в неделю", "Once a week"], ["По настроению", "Whenever I feel like it"],
+  ]);
   assert.equal(field("display_name").value, "");
   assert.equal(save.disabled, false);
   save.click();
@@ -99,7 +105,7 @@ test("Анкета загружает все ответы и сохраняет 
 test("При ошибке загрузки нельзя затереть анкету пустыми ответами", async t => {
   const { save, calls, status } = page(t);
   await calls[0].reply(503, { detail: "Не удалось загрузить анкету" });
-  assert.match(status.textContent, /Не удалось загрузить/);
+  assert.match(status.textContent, /load your profile/);
   assert.equal(save.disabled, true);
   save.click();
   assert.equal(calls.length, 1);
@@ -115,7 +121,7 @@ test("При ошибке записи ответы остаются в форм
   assert.equal(w.location.hash, "#start");
   assert.equal(save.disabled, false);
   assert.equal(field("display_name").value, "Кот");
-  assert.match(status.textContent, /Проверь ответы/);
+  assert.match(status.textContent, /Check your answers/);
   save.click();
   assert.deepEqual(calls[2].body, calls[1].body);
   await calls[2].reply(200, { saved: true });

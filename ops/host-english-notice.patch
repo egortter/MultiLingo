@@ -1,0 +1,13 @@
+--- a/update.py
++++ b/update.py
+@@ -66,8 +66,8 @@
+         "Речь распознаётся на этом компьютере.", "Максимальная длина записи — 2 минуты."))
+     page = static / "speaking.html"
+     anchor = '<div class="record">'
+-    notice = "<p>После остановки запись отправится на учебный сервер для распознавания. " \
+-             "Не называй личные данные. Говори до двух минут.</p>"
++    notice = ("<p>When you stop recording, the server transcribes your audio. "
++              "Keep personal details private. Speak for up to two minutes.</p>")
+     html = page.read_text()
+     if anchor not in html:
+         raise RuntimeError("check voice notice before publishing")

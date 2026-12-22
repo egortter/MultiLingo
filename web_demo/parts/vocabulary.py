@@ -134,9 +134,9 @@ def translate(text, user_id):
 
 
 @lru_cache(maxsize=512)
-def details(word, user_id):
-    # Один и тот же пример при возврате на страницу. Ошибки не кэшируются.
-    return _call("details", user_id, word)
+def details(word, user_id, include_example=True):
+    # Отдельный ключ кэша для подсказок, где предложение не нужно.
+    return _call("details" if include_example else "definition", user_id, word)
 
 
 def cards(user_id):

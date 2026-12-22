@@ -1,10 +1,10 @@
 // Общая шапка.
 const sections = [
-  ["index", "Мой курс", "graduation-cap"],
+  ["index", "My course", "graduation-cap"],
   ["speaking", "Speaking", "audio-lines"],
-  ["vocabulary", "Словарь", "book-open"],
-  ["cards", "Карточки", "cards"],
-  ["games", "Игры", "gamepad-2"],
+  ["vocabulary", "Dictionary", "book-open"],
+  ["cards", "Flashcards", "cards"],
+  ["games", "Games", "gamepad-2"],
 ];
 
 function showHeader(page) {
@@ -17,19 +17,19 @@ function showHeader(page) {
       <a href="index.html" class="brand" lang="en">
         <img src="assets/logo.svg" alt="" width="43" height="43">Multilingo
       </a>
-      <nav aria-label="Разделы курса">
+      <nav aria-label="Course navigation">
         ${sections.map(([id, title, icon]) => `
           <a href="${id}.html" ${current(id)}>
             <img class="icon" src="assets/icons/${icon}.svg" alt="">${title}
           </a>`).join("")}
       </nav>
       <div class="profile-actions">
-        <a class="profile" href="start.html" ${current("start")} aria-label="Анкета знакомства">
+        <a class="profile" href="start.html" ${current("start")} aria-label="Profile">
           <img src="assets/avatar.svg" alt="" width="36" height="36">
-          <span>Анкета</span>
+          <span>Profile</span>
         </a>
-        <a id="signin" class="sign-in" href="auth.html">Войти</a>
-        <button id="logout" type="button" hidden>Выйти</button>
+        <a id="signin" class="sign-in" href="auth.html">Sign in</a>
+        <button id="logout" type="button" hidden>Sign out</button>
         <p id="account-error" role="alert" hidden></p>
       </div>
     </div>`;
@@ -52,7 +52,7 @@ async function setupAccount() {
   if (session.mode === "anonymous") return goToPage("auth.html#login");
   if (session.mode === "guest" && document.body.dataset.page === "start") {
     const note = document.querySelector("#questions #status");
-    if (note) note.textContent = "Для примера используй вымышленные данные. Гостевая анкета временная.";
+    if (note) note.textContent = "Use made-up details for this demo. Guest profiles are temporary.";
   }
   if (session.mode !== "signed") return;
 
@@ -66,7 +66,7 @@ async function setupAccount() {
       await api("/api/auth/logout", { method: "POST" });
     } catch (error) {
       if (error.status !== 401) {
-        accountError.textContent = "Не удалось выйти. Попробуй ещё раз.";
+        accountError.textContent = "Couldn’t sign out. Try again.";
         accountError.hidden = false;
         logout.disabled = false;
         return;

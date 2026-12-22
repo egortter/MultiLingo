@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,33 +11,33 @@
 <body data-page="index">
   <header id="site-header"></header>
   <main class="wrap narrow">
-    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
     <section class="paper lesson">
       <div class="lesson-band">
         <div>
-          <p class="eyebrow">Урок</p>
+          <p class="eyebrow">Lesson</p>
           <h1 lang="en">…</h1>
         </div>
         <img src="assets/london.svg" alt="">
       </div>
       <form class="sheet" id="exercise" method="post" autocomplete="off">
         <fieldset>
-          <legend>Загружаем задание…</legend>
+          <legend>Loading task…</legend>
           <div class="choices" lang="en"></div>
         </fieldset>
         <p class="feedback" aria-live="polite"></p>
-        <button class="primary" type="submit" disabled>Проверить</button>
-        <a class="primary" href="speaking.html" hidden>Перейти к Speaking
+        <button class="primary" type="submit" disabled>Check answer</button>
+        <a class="primary" href="speaking.html" hidden>Practise speaking
           <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
         <p id="progress" class="summary" aria-live="polite"></p>
       </form>
     </section>
     <details class="trace">
-      <summary>Как это работает · запрос и ответ API</summary>
-      <p>Открой задание, выбери ответ и нажми «Проверить». Здесь появится последний запрос.</p>
+      <summary>How it works · API request and response</summary>
+      <p>Choose an answer and select “Check answer” to see the last request.</p>
       <div class="messages">
-        <div><h2>Браузер отправил</h2><pre id="request">…</pre></div>
-        <div><h2>Python вернул</h2><pre id="response">…</pre></div>
+        <div><h2>Request</h2><pre id="request">…</pre></div>
+        <div><h2>Response</h2><pre id="response">…</pre></div>
       </div>
     </details>
   </main>

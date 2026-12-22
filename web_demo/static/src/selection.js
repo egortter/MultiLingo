@@ -7,27 +7,27 @@
   const menu = document.createElement("section");
   menu.className = "selection-menu";
   menu.hidden = true;
-  menu.setAttribute("aria-label", "Выделенный текст");
+  menu.setAttribute("aria-label", "Selected text");
   menu.innerHTML = `
     <div class="selection-actions">
       <button type="button" data-action="audio" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
-        </svg><span>Озвучить</span>
+        </svg><span>Listen</span>
       </button>
       <button type="button" data-action="translate">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 5h12M9 3v2m3 0c-.5 6-4 9-9 12m2-9c1 3 3 5 6 7m1 6 5-12 5 12m-8.5-4h7"/>
-        </svg><span>Перевести</span>
+        </svg><span>Translate</span>
       </button>
       <button type="button" data-action="save">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4z M9 10h6m-3-3v6"/>
-        </svg><span>В словарь</span>
+        </svg><span>Save word</span>
       </button>
     </div>
     <div role="status" aria-live="polite">
-      <p class="selection-translation"></p><p class="selection-note"></p>
+      <p class="selection-translation" lang="ru"></p><p class="selection-note"></p>
     </div>`;
   document.body.append(menu);
   const [sound, translate, save] = menu.querySelectorAll("button");
@@ -52,7 +52,7 @@
     if (playback.url) URL.revokeObjectURL(playback.url);
     playback = null;
     sound.setAttribute("aria-pressed", "false");
-    sound.querySelector("span").textContent = "Озвучить";
+    sound.querySelector("span").textContent = "Listen";
     place();
   }
 
@@ -124,7 +124,7 @@
     const clip = {audio: new Audio(), request: new AbortController()};
     playback = clip;
     sound.setAttribute("aria-pressed", "true");
-    sound.querySelector("span").textContent = "Стоп";
+    sound.querySelector("span").textContent = "Stop";
     current.error = "";
     showState();
     try {
@@ -142,7 +142,7 @@
     } catch {
       if (playback !== clip) return;
       stop();
-      current.error = "Не удалось озвучить. Попробуй ещё раз.";
+      current.error = "Couldn’t play the audio. Try again.";
       showState();
     }
   };
@@ -152,7 +152,7 @@
     const {text} = current;
     const key = text.toLowerCase();
     const request = {
-      message: adding ? `Добавляем «${text}» в словарь. Это может занять до полутора минут.` : "Переводим…",
+      message: adding ? `Saving “${text}”. This may take up to 90 seconds.` : "Translating…",
     };
     pending = request;
     current.error = "";
@@ -162,7 +162,7 @@
         {method: "POST", body: {text}});
       if (pending !== request) return;
       if (adding) {
-        lastSaved = {key, message: result.added ? "Слово добавлено" : "Уже в словаре"};
+        lastSaved = {key, message: result.added ? "Word saved" : "Already in your dictionary"};
         window.dispatchEvent(new CustomEvent("vocabularychange", {detail: result.card}));
       } else if (current?.text === text) {
         current.translation = result.translation;
@@ -170,7 +170,7 @@
     } catch (error) {
       if (pending !== request || current?.text.toLowerCase() !== key) return;
       current.error = error.status === 429
-        ? "Словарь занят. Подожди несколько секунд и попробуй ещё раз."
+        ? "Please wait a few seconds and try again."
         : error.message;
     } finally {
       if (pending === request) {

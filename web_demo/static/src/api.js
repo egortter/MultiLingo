@@ -30,12 +30,12 @@ async function api(path, { method = "GET", body } = {}) {
       response = await fetch(path, { ...options, signal: controller.signal });
     } catch {
       if (wordRequest && controller.signal.aborted) {
-        if (path === "/api/vocabulary/details") throw new Error("Пример задержался. Попробуй ещё раз.");
+        if (path === "/api/vocabulary/details") throw new Error("The definition is taking too long. Try again.");
         throw new Error(path === "/api/vocabulary"
-          ? "Ответ задержался. Проверь словарь перед повторной попыткой."
-          : "Перевод задержался. Попробуй ещё раз.");
+          ? "This is taking longer than expected. Check your dictionary before trying again."
+          : "The translation is taking too long. Try again.");
       }
-      throw new Error("Сервер недоступен. Проверь подключение и попробуй ещё раз.");
+      throw new Error("Can’t reach the server. Check your connection and try again.");
     }
     if (account && method === "POST" && response.ok) accountEvents?.postMessage("changed");
     if (response.status === 204) return null;
@@ -45,12 +45,20 @@ async function api(path, { method = "GET", body } = {}) {
         goToPage("auth.html#login");
       }
       // Ответ валидатора может содержать введённые поля. Для входа показываем свои подсказки.
-      const error = new Error(!account && typeof result?.detail === "string"
-        ? result.detail : "Не удалось выполнить запрос.");
+      const messages = {
+        401: "Please sign in again.",
+        404: "This item is no longer available. Reload the page.",
+        409: "This item has changed. Reload the page.",
+        422: "Check your answer and try again.",
+        429: "Please wait a moment and try again.",
+        503: "The service is temporarily unavailable. Try again shortly.",
+      };
+      const detail = !account && typeof result?.detail === "string" && !/[А-Яа-яЁё]/.test(result.detail);
+      const error = new Error(detail ? result.detail : messages[response.status] || "Something went wrong. Please try again.");
       error.status = response.status;
       throw error;
     }
-    if (result === null) throw new Error("Сервер вернул неожиданный ответ.");
+    if (result === null) throw new Error("Unexpected server response. Try again.");
     return result;
   } finally {
     clearTimeout(timeout);
@@ -61,7 +69,7 @@ async function api(path, { method = "GET", body } = {}) {
 async function getSession() {
   try {
     const session = await api("/api/auth/session");
-    if (session?.authenticated !== true) throw new Error("Некорректный сеанс");
+    if (session?.authenticated !== true) throw new Error("Invalid session");
     return { mode: "signed" };
   } catch (error) {
     if (error.status === 401) return { mode: "anonymous" };
@@ -76,5 +84,5 @@ window.addEventListener("pageshow", event => {
 });
 
 function progressText(progress) {
-  return `Попыток — ${progress.attempts} · Верных ответов — ${progress.correct} · Решено заданий — ${progress.solved}`;
+  return `Attempts · ${progress.attempts} · Correct · ${progress.correct} · Completed · ${progress.solved}`;
 }

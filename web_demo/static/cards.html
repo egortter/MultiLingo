@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Карточки · Multilingo</title>
+  <title>Flashcards · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/cards.css">
@@ -12,27 +12,27 @@
 <body data-page="cards">
   <header id="site-header"></header>
   <main class="wrap review">
-    <a class="back" href="vocabulary.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">В словарь</a>
+    <a class="back" href="vocabulary.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My dictionary</a>
     <div class="review-heading">
-      <h1>Карточки</h1>
-      <p id="position" aria-live="polite"></p>
+      <h1>Flashcards</h1>
+      <p aria-live="polite" id="position"></p>
     </div>
-    <progress id="progress" aria-label="Повторено за этот подход" hidden></progress>
+    <progress id="progress" aria-label="Cards reviewed this session" hidden></progress>
 
-    <section id="round" aria-label="Повторение слов" hidden>
+    <section id="round" aria-label="Word review" hidden>
       <div class="deck">
         <button id="flip" type="button" aria-expanded="false" aria-controls="ratings">
-          <span class="side" id="side">Вспомни перевод</span>
+          <span class="side" id="side">Recall the translation</span>
           <span class="prompt">
             <span lang="en" id="word"></span>
             <span lang="en" id="meaning"></span>
-            <span id="translation" hidden></span>
+            <span lang="ru" id="translation" hidden></span>
           </span>
           <span class="turn">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/>
             </svg>
-            <span id="turn-label">Показать перевод</span>
+            <span id="turn-label">Show translation</span>
           </span>
           <svg class="deck-cat" viewBox="0 0 152 116" fill="none" stroke="#242322" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M13 95Q25 72 56 93Q87 78 114 99L122 125H9Z" fill="#ffdf67"/>
@@ -49,20 +49,24 @@
             <path d="M129 12Q130 25 142 26Q130 27 128 40Q127 27 115 26Q127 24 129 12Z" stroke-width="2.4" fill="#ffdf67"/>
           </svg>
         </button>
-        <button type="button" class="pronounce" id="listen" aria-label="Послушать слово" aria-pressed="false">
+        <button type="button" class="pronounce" id="listen" aria-label="Listen to the word" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
           </svg>
         </button>
       </div>
+      <div id="browse" hidden>
+        <button type="button" id="previous"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Previous</button>
+        <button type="button" id="next">Next<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+      </div>
       <p id="audio-status" role="status"></p>
       <fieldset id="ratings" hidden>
-        <legend>Легко было вспомнить?</legend>
+        <legend>How easy was it to remember?</legend>
         <div class="levels">
-          <button type="button" data-level="1"><span>1</span>Очень сложно</button>
-          <button type="button" data-level="2"><span>2</span>Сложно</button>
-          <button type="button" data-level="3"><span>3</span>Просто</button>
-          <button type="button" data-level="4"><span>4</span>Очень просто</button>
+          <button type="button" data-level="1"><span>1</span>Very hard</button>
+          <button type="button" data-level="2"><span>2</span>Hard</button>
+          <button type="button" data-level="3"><span>3</span>Easy</button>
+          <button type="button" data-level="4"><span>4</span>Very easy</button>
         </div>
       </fieldset>
     </section>
@@ -71,14 +75,15 @@
       <img src="assets/cards.svg" alt="" width="140" height="124">
       <h2 tabindex="-1" id="summary-title"></h2>
       <p id="summary-text"></p>
-      <a class="primary" id="next-step" href="vocabulary.html">В словарь</a>
+      <a class="primary" id="next-step" href="vocabulary.html">My dictionary</a>
     </section>
     <div class="review-message">
-      <p id="status" role="status">Загружаем карточки…</p>
-      <button class="primary" type="button" id="retry" hidden>Обновить карточки</button>
+      <p id="status" role="status">Loading flashcards…</p>
+      <button class="primary" type="button" id="retry" hidden>Reload flashcards</button>
     </div>
   </main>
   <script src="src/api.js"></script>
+  <script src="src/paging.js"></script>
   <script src="src/cards.js"></script>
 </body>
 </html>

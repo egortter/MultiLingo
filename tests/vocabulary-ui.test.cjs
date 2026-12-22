@@ -11,10 +11,7 @@ const source = readFileSync(path.join(dir, existsSync(path.join(dir, "src/vocabu
 const url = "/api/vocabulary";
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const card = word => ({ word, meaning: "Meaning of " + word, translation: "Перевод " + word });
-const details = word => ({
-  ...card(word),
-  example: { en: "I know <em>" + word + "</em>.", ru: "Я знаю слово " + word + "." },
-});
+const details = word => card(word);
 
 async function page(t, saved, candidates, failOnce = []) {
   const virtualConsole = new VirtualConsole();
@@ -40,10 +37,10 @@ async function page(t, saved, candidates, failOnce = []) {
       return structuredClone({ cards, relatives });
     }
     if (method === "POST" && endpoint === url + "/details") {
-      if (loading++) errors.push("Параллельная загрузка примеров");
+      if (loading++) errors.push("Параллельная загрузка переводов");
       await Promise.resolve();
       loading--;
-      if (failed.delete(body.word)) throw new Error("Сбой загрузки примера");
+      if (failed.delete(body.word)) throw new Error("Сбой загрузки перевода");
       return details(body.word);
     }
     if (method === "POST" && endpoint === url) {
@@ -56,28 +53,32 @@ async function page(t, saved, candidates, failOnce = []) {
     throw new Error("Неизвестный запрос");
   };
   assert.ok($('script[src="src/vocabulary.js"]'));
+  runInContext(readFileSync(path.join(dir, "src/paging.js"), "utf8"), dom.getInternalVMContext(), { filename: "paging.js" });
   runInContext(source, dom.getInternalVMContext(), { filename: "vocabulary.js" });
   await tick();
   assert.deepEqual(calls[0], { method: "GET", endpoint: url, body: undefined });
-  return { $, calls, rows, row };
+  return { $, calls, rows, row, w };
 }
 
 function checkCells(row, word) {
   const cells = row.querySelectorAll("td");
-  assert.equal(cells.length, 4);
-  const { translation, meaning, example } = details(word);
-  for (const [i, text] of [word, translation, meaning, example.en, example.ru].entries()) {
-    assert.ok(cells[Math.min(i, 3)].textContent.includes(text), text);
-  }
-  assert.equal(cells[3].querySelector("em"), null);
+  assert.equal(cells.length, 3);
+  assert.equal(cells[0].querySelector(".entry-word span").textContent, word);
+  assert.equal(cells[1].querySelector(".translation").textContent, card(word).translation);
+  assert.equal(cells[2].querySelector(".meaning").textContent, card(word).meaning);
 }
 
-test("У своих слов и кандидатов есть перевод, определение и двуязычный пример без HTML", async t => {
-  const { row, calls } = await page(t, ["calm"], ["journey"]);
+test("Только три колонки. Сохранённые слова не обращаются к модели", async t => {
+  const { row, calls, $ } = await page(t, ["calm"], ["journey"]);
   checkCells(row("words", "calm"), "calm");
   checkCells(row("relatives", "journey"), "journey");
-  assert.deepEqual(calls.slice(1).sort((a, b) => a.body.word.localeCompare(b.body.word)),
-    ["calm", "journey"].map(word => ({ method: "POST", endpoint: url + "/details", body: { word } })));
+  for (const id of ["vocabulary", "suggestions"]) {
+    assert.equal($("#" + id + " thead tr").cells.length, 3);
+  }
+  assert.equal($(".example, .example-ru"), null);
+  assert.deepEqual(calls.slice(1), [
+    { method: "POST", endpoint: url + "/details", body: { word: "journey", include_example: false } },
+  ]);
 });
 
 test("Добавление кандидата обновляет обе таблицы с сервера", async t => {
@@ -95,20 +96,19 @@ test("Добавление кандидата обновляет обе табл
   checkCells(row("words", "journey"), "journey");
 });
 
-test("Сбой одного примера сохраняет слова и позволяет повторить запрос", async t => {
-  const { row, rows, calls } = await page(t, ["calm"], ["journey"], ["calm"]);
-  assert.deepEqual(rows("words"), ["calm"]);
-  assert.deepEqual(rows("relatives"), ["journey"]);
-  assert.ok(row("words", "calm").textContent.includes(card("calm").translation));
-  checkCells(row("relatives", "journey"), "journey");
-  calls.length = 0;
-  row("words", "calm").querySelector("button[data-retry]").click();
-  await tick();
-  assert.deepEqual(calls, [{ method: "POST", endpoint: url + "/details", body: { word: "calm" } }]);
+test("После сбоя можно повторно запросить данные рекомендации", async t => {
+  const { row, calls } = await page(t, ["calm"], ["journey"], ["journey"]);
   checkCells(row("words", "calm"), "calm");
+  calls.length = 0;
+  row("relatives", "journey").querySelector("button[data-retry]").click();
+  await tick();
+  assert.deepEqual(calls, [
+    { method: "POST", endpoint: url + "/details", body: { word: "journey", include_example: false } },
+  ]);
+  checkCells(row("relatives", "journey"), "journey");
 });
 
-test("Страницы переключаются независимо, запрашиваются примеры только видимых строк", async t => {
+test("Страницы обеих таблиц переключаются независимо в обе стороны", async t => {
   const saved = ["apple", "banana", "cat", "dog", "earth", "flower", "garden"];
   const candidates = ["hand", "ice", "journey", "kite", "leaf"];
   const { $, rows, calls } = await page(t, saved, candidates);
@@ -123,11 +123,11 @@ test("Страницы переключаются независимо, запр
     calls.length = 0;
   }
   const firstWords = rows("words"), firstCandidates = rows("relatives");
-  visible(5, 3, [...firstWords, ...firstCandidates]);
+  visible(5, 3, firstCandidates);
   $("#words-next").click();
   await tick();
   const secondWords = rows("words");
-  visible(2, 3, secondWords);
+  visible(2, 3, []);
   assert.deepEqual([...firstWords, ...secondWords].sort(), saved);
   assert.deepEqual(rows("relatives"), firstCandidates);
   $("#relatives-next").click();
@@ -135,4 +135,45 @@ test("Страницы переключаются независимо, запр
   visible(2, 2, rows("relatives"));
   assert.deepEqual([...firstCandidates, ...rows("relatives")].sort(), candidates);
   assert.deepEqual(rows("words"), secondWords);
+
+  $("#words-prev").click();
+  $("#relatives-prev").click();
+  await tick();
+  assert.deepEqual(rows("words"), firstWords);
+  assert.deepEqual(rows("relatives"), firstCandidates);
+  assert.ok($("#words-prev").disabled && $("#relatives-prev").disabled);
+  assert.deepEqual(calls, []);
+});
+
+test("Листаем таблицу во время обновления словаря после добавления", async t => {
+  const { $, w, rows } = await page(t, ["a", "b", "c", "d", "e"], []);
+  const update = Promise.withResolvers();
+  w.api = () => update.promise;
+  w.dispatchEvent(new w.CustomEvent("vocabularychange", { detail: card("f") }));
+  $("#words-next").click();
+  assert.deepEqual(rows("words"), ["a"]);
+  update.resolve({ cards: ["a", "b", "c", "d", "e", "f"].map(card), relatives: [] });
+  await tick();
+  assert.deepEqual(rows("words"), ["a"]);
+  assert.equal($("#words-pages span").textContent, "2 of 2");
+  assert.ok($("#words-next").disabled);
+});
+
+test("Горизонтальный свайп листает подсказки, вертикальный не меняет страницу", async t => {
+  const { $, w, rows } = await page(t, [], ["a", "b", "c", "d"]);
+  const swipe = (x, y) => {
+    const table = $("#suggestions");
+    table.dispatchEvent(Object.assign(new w.Event("touchstart"), {
+      touches: [{ clientX: 100, clientY: 100 }],
+    }));
+    table.dispatchEvent(Object.assign(new w.Event("touchend"), {
+      touches: [], changedTouches: [{ clientX: x, clientY: y }],
+    }));
+  };
+  swipe(0, 110);
+  assert.deepEqual(rows("relatives"), ["d"]);
+  swipe(180, 230);
+  assert.deepEqual(rows("relatives"), ["d"]);
+  swipe(180, 90);
+  assert.deepEqual(rows("relatives"), ["a", "b", "c"]);
 });

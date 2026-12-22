@@ -7,7 +7,7 @@ async function loadCourse() {
     document.querySelector(".description").textContent = lesson.description;
     const progress = await api("/api/me/progress");
     statusLine.textContent = progressText(progress);
-    if (progress.solved) document.querySelector("#start").textContent = "Пройти ещё раз";
+    if (progress.solved) document.querySelector("#start").textContent = "Try again";
   } catch (error) {
     statusLine.textContent = error.message;
   }

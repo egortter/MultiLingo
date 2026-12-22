@@ -52,7 +52,7 @@ test("Повторный клик и повторное выделение Londo
   save.click();
   save.click();
   select(1);
-  assert.match(message(), /Добавляем.*London/);
+  assert.match(message(), /Saving.*London/);
   assert.ok(save.disabled && translate.disabled);
   save.click();
   select(2);
@@ -65,7 +65,7 @@ test("Повторный клик и повторное выделение Londo
   const card = { word: "london" };
   calls[0].resolve({ added: true, card });
   await tick();
-  assert.match(message(), /Слово добавлено/);
+  assert.match(message(), /Word saved/);
   assert.deepEqual(cards, [card]);
   assert.ok(save.disabled && !translate.disabled);
   select(1);
@@ -83,7 +83,7 @@ test("Ответ для London обновляет словарь, не подм�
   assert.equal(save.disabled, false);
   assert.equal(cards.length, 1);
   select(0);
-  assert.match(message(), /Уже в словаре/);
+  assert.match(message(), /Already in your dictionary/);
   assert.ok(save.disabled);
 });
 
@@ -102,7 +102,7 @@ test("Перевод и добавление не перекрываются, п
   calls[1].resolve({ added: true, card: { word: "london" } });
   await tick();
   assert.match(message(), /Лондон/);
-  assert.match(message(), /Слово добавлено/);
+  assert.match(message(), /Word saved/);
 });
 
 test("При 429 показываем подсказку и ждём ручного повтора", async t => {
@@ -110,14 +110,14 @@ test("При 429 показываем подсказку и ждём ручно�
   save.click();
   calls[0].reject(Object.assign(new Error("busy"), { status: 429 }));
   await tick();
-  assert.match(message(), /Подожди/);
+  assert.match(message(), /Please wait/);
   assert.equal(calls.length, 1);
   assert.equal(cards.length, 0);
   assert.equal(save.disabled, false);
   save.click();
   calls[1].resolve({ added: false, card: { word: "london" } });
   await tick();
-  assert.match(message(), /Уже в словаре/);
+  assert.match(message(), /Already in your dictionary/);
 });
 
 test("Запоздалый перевод не попадает в другое выделение, фразу нельзя добавить", async t => {
