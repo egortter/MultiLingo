@@ -66,6 +66,15 @@ class AccountData:
         )
         return self.backend.create_attempt(payload, user={"id": user_id})["id"]
 
+    def solved_exercises(self, user_id):
+        with self.backend.get_connection() as db:
+            rows = db.execute("""
+                SELECT DISTINCT activity_type FROM attempts
+                WHERE user_id = ? AND score = 1 AND activity_type GLOB 'lesson:[0-9]*'
+            """, (user_id,)).fetchall()
+        ids = (row["activity_type"].removeprefix("lesson:") for row in rows)
+        return {int(key) for key in ids if key.isdecimal()}
+
     def get_progress(self, user_id):
         with self.backend.get_connection() as db:
             row = db.execute("""

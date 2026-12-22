@@ -36,7 +36,12 @@ class Attempt(BaseModel):
     # Браузер присылает выбор. Ученика определяет API, правильность — модуль урока.
     model_config = ConfigDict(extra="forbid")
     exercise_id: int = Field(strict=True, gt=0)
-    answer: str = Field(min_length=1, max_length=80)
+    answer: str | list[str] = Field(min_length=1, max_length=1000)
+
+
+@app.get("/api/course")
+def exercises(user_id: int = Depends(current_user)):
+    return course.get_course(data.solved_exercises(user_id))
 
 
 @app.get("/api/lesson")
@@ -48,8 +53,8 @@ def lesson(user_id: int = Depends(current_user)):
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
         result = course.check_answer(user_id, attempt.exercise_id, attempt.answer)
-    except ValueError:
-        raise HTTPException(422, "Задание или вариант не найден. Обнови страницу.") from None
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
 
     attempt_id = data.save_attempt(user_id, attempt.exercise_id, result["correct"])
     return {
