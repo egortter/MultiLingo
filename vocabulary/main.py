@@ -96,6 +96,39 @@ def get_test_api():
     
     # return get_test()
 
+def update_level_after_test(user_id, answers):
+    # answers: "id", "correct", "answer"
+    
+    test = get_test_api() 
+    by_level = {}
+
+    for q in test:
+        lvl = q["level"]
+        by_level.setdefault(lvl, {"total": 0, "correct": 0})
+        by_level[lvl]["total"] += 1
+
+        user_ans = next((a["answer"] for a in answers if a["id"] == q["id"]), None)
+        if user_ans == q["correct"]:
+            by_level[lvl]["correct"] += 1
+
+    level = "A1"
+    for lvl in ["A1", "A2", "B1", "B2", "C1"]:
+        if lvl in by_level:
+            correct = by_level[lvl]["correct"]
+            total = by_level[lvl]["total"]
+            if total > 0 and correct / total >= 0.6:
+                level = lvl
+            else:
+                break
+
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE users SET english_level = ?, updated_at = ? WHERE id = ?",
+            (level, datetime.now().isoformat(), user_id)
+        )
+
+    return level, by_level
+
 def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
     update_word(word, last_res, user_id)
     
