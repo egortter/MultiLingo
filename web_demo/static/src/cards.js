@@ -1,6 +1,9 @@
 (() => {
   const byId = id => document.getElementById(id);
   const flip = byId("flip");
+  const face = flip.closest(".flashcard");
+  const term = byId("term");
+  const meaning = byId("meaning");
   const ratings = byId("ratings");
   const progress = byId("progress");
   const status = byId("status");
@@ -46,33 +49,44 @@
       const result = await api("/api/vocabulary/details", {
         method: "POST", body: { word, include_example: true },
       });
-      const text = result?.example?.en;
-      if (result?.word !== word || typeof text !== "string" || !text.trim()) throw new Error();
-      examples.set(word, text.trim());
+      const { en, ru } = result?.example || {};
+      if (result?.word !== word || typeof en !== "string" || !en.trim()) throw new Error();
+      // Оригинал и перевод всегда относятся к одному ответу get_sentence_api.
+      examples.set(word, { en: en.trim(), ru: typeof ru === "string" ? ru.trim() : "" });
     } catch {
       examples.set(word, null);
     } finally {
       pending.delete(word);
       // Пока ждали, ученик мог перевернуть, сменить или оценить карточку.
       const current = currentCard()?.word;
-      if (current && !sentence.hidden && (current === word || !examples.has(current))) showExample();
+      if (current && (current === word || !examples.has(current))) showExample();
     }
   }
 
   function showExample() {
     const word = currentCard().word;
-    const text = examples.get(word);
-    sentenceRetry.hidden = text !== null;
-    sentence.setAttribute("aria-busy", String(text === undefined));
-    if (text === undefined) {
+    const pair = examples.get(word);
+    const back = face.dataset.side === "back";
+    sentence.lang = "en";
+    sentenceRetry.hidden = true;
+    sentence.setAttribute("aria-busy", String(pair === undefined));
+    if (pair === undefined) {
       sentence.textContent = "Loading example…";
       if (!pending.has(word) && pending.size < 2) loadExample(word);
       return;
     }
-    if (text === null) {
-      sentence.textContent = "Couldn’t load the example.";
+    if (!pair || (back && !pair.ru)) {
+      sentence.textContent = pair ? "No translation for this example." : "Couldn’t load the example.";
+      sentenceRetry.textContent = pair ? "Get another example" : "Retry example";
+      sentenceRetry.hidden = false;
       return;
     }
+    if (back) {
+      sentence.lang = "ru";
+      sentence.textContent = pair.ru;
+      return;
+    }
+    const text = pair.en;
 
     // Не вставляем в HTML ответ модели. Выделяем только целое слово.
     const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -87,23 +101,56 @@
   }
 
   sentenceRetry.onclick = () => {
-    examples.delete(currentCard().word);
-    showExample();
+    const word = currentCard().word;
+    // Если для примера нет перевода, сначала показываем новый оригинал.
+    const replacePair = Boolean(examples.get(word));
+    examples.delete(word);
+    if (replacePair) turn(false);
+    else showExample();
     flip.focus();
   };
 
+  let tapped = false;
+  function showMeaning(visible) {
+    if (!visible) tapped = false;
+    meaning.hidden = !visible || !meaning.textContent;
+    term.setAttribute("aria-expanded", String(!meaning.hidden));
+  }
+
+  term.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "touch") showMeaning(true);
+  });
+  term.parentElement.addEventListener("pointerleave", event => {
+    if (event.pointerType !== "touch") showMeaning(false);
+  });
+  term.onfocus = () => showMeaning(true);
+  term.onblur = () => showMeaning(false);
+  term.onclick = () => {
+    tapped = !tapped;
+    showMeaning(tapped);
+  };
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") showMeaning(false);
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("#term, #meaning")) showMeaning(false);
+  });
+
   function turn(back) {
+    showMeaning(false);
+    face.dataset.side = back ? "back" : "front";
     ratings.hidden = !back || deck === all;
     flip.setAttribute("aria-expanded", String(back));
-    byId("side").textContent = back ? "Translation & definition" : "Recall the translation";
-    sentence.hidden = back;
-    sentenceRetry.hidden = true;
-    byId("meaning").hidden = !back;
+    byId("side").textContent = back ? "Translation" : "Recall the translation";
+    byId("word").hidden = back;
     byId("translation").hidden = !back;
-    byId("turn-label").textContent = back ? "Show example" : "Show answer";
-    if (!back) showExample();
+    byId("turn-label").textContent = back ? "Show original" : "Show answer";
+    showExample();
   }
-  flip.onclick = () => { if (!busy && currentCard()) turn(!sentence.hidden); };
+  face.onclick = event => {
+    if (busy || !currentCard() || event.target.closest("#term, #meaning")) return;
+    turn(face.dataset.side === "front");
+  };
 
   function syncControls() {
     const bounds = deck === due;
@@ -146,7 +193,8 @@
     }
     const card = currentCard();
     byId("word").textContent = card.word;
-    byId("meaning").textContent = card.meaning || "";
+    meaning.textContent = card.meaning?.trim() || "";
+    term.disabled = !meaning.textContent;
     byId("translation").textContent = card.translation || "No translation available";
     listen.setAttribute("aria-label", "Listen to " + card.word);
     turn(false);
@@ -164,7 +212,7 @@
   }
   byId("previous").onclick = () => move(-1);
   byId("next").onclick = () => move(1);
-  enablePaging(flip.parentElement, byId("browse"), move, document);
+  enablePaging(face.closest(".deck"), byId("browse"), move, document);
 
   function lock(value) {
     busy = flip.disabled = ratings.disabled = retry.disabled = value;

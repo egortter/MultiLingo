@@ -109,23 +109,23 @@ main h1, .welcome h1, .game-copy h2, #outline-title, #practice-title, .discover-
   border: 1px solid var(--ink); background: var(--yellow);
 }
 .review .deck::before { inset: 10px -10px -10px 10px; background: var(--ink); }
-.review #flip, .review #flip[aria-expanded=true] {
+.review .flashcard, .review .flashcard[data-side=back] {
   --sheet: var(--paper);
   background: linear-gradient(90deg, transparent 4.8%, #fc774440 4.8% calc(4.8% + 1px), transparent calc(4.8% + 1px)),
     repeating-linear-gradient(transparent 0 33px, #1d5ca312 33px 34px), var(--sheet);
   border: 1px solid var(--ink); box-shadow: none;
   padding: 23px 7% 26px; min-height: clamp(344px, 50vh, 480px);
 }
-.review #flip[aria-expanded=true] { --sheet: #eff5ff; }
+.review .flashcard[data-side=back] { --sheet: #eff5ff; }
 .review .deck-cat { display: none; }
-.review #flip .side {
+.review .flashcard .side {
   position: relative; padding: 7px 0; background: transparent; color: var(--muted); text-align: left;
 }
-.review #flip .side::before { content: "A / "; color: var(--red-ink); }
-.review #flip[aria-expanded=true] .side::before { content: "B / "; }
+.review .flashcard .side::before { content: "A / "; color: var(--red-ink); }
+.review .flashcard[data-side=back] .side::before { content: "B / "; }
 .review #listen { border: 1px solid var(--ink); background: var(--paper); }
 .review #listen[aria-pressed=true] { background: var(--yellow); }
-.review #flip .prompt { grid-template-columns: minmax(0,1fr); padding: 22px 0 28px; animation: none; }
+.review .flashcard .prompt { grid-template-columns: minmax(0,1fr); padding: 22px 0 28px; animation: none; }
 .review #word {
   font: italic 500 clamp(54px, 6.5vw, 88px)/1.07 var(--display);
   letter-spacing: -.05em; background: none;
@@ -135,7 +135,7 @@ main h1, .welcome h1, .game-copy h2, #outline-title, #practice-title, .discover-
 .review #sentence[aria-busy=true] { color: var(--muted); }
 .review #translation { font-size: clamp(27px, 3.4vw, 42px); letter-spacing: -.04em; }
 .review .turn { min-height: 46px; border-radius: 5px; }
-.review #flip[aria-expanded=true] .turn { border: 1px solid; color: var(--ink); }
+.review .flashcard[data-side=back] .turn { border: 1px solid; color: var(--ink); }
 .review #browse button, .review .levels button, .review #sentence-retry {
   border-radius: 5px; border: 1px solid var(--ink); color: var(--ink); background: var(--paper);
 }
@@ -148,8 +148,8 @@ main h1, .welcome h1, .game-copy h2, #outline-title, #practice-title, .discover-
 #ratings legend { font: italic 22px/1.2 var(--display); }
 @media (max-width: 949px) { .review { max-width: 720px; } }
 @media (max-width: 580px) {
-  .review #flip, .review #flip[aria-expanded=true] { min-height: 290px; padding-block: 16px; }
-  .review #flip .side { font-size: 10px; }
+  .review .flashcard, .review .flashcard[data-side=back] { min-height: 290px; padding-block: 16px; }
+  .review .flashcard .side { font-size: 10px; }
   .review #word { font-size: clamp(42px, 12vw, 62px); }
   .review #round { margin-top: 18px; }
   .review #position { font-size: 14px; }

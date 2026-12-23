@@ -50,6 +50,7 @@ function checkRequest(request, card) {
 function checkFront($, card) {
   assert.equal($("word").textContent, card.word);
   assert.ok(!$("word").hidden && !$("sentence").hidden);
+  assert.equal($("sentence").lang, "en");
   assert.equal($("sentence").textContent, card.example.en);
   assert.ok($("meaning").hidden && $("translation").hidden && $("ratings").hidden);
   assert.ok($("sentence-retry").hidden);
@@ -57,13 +58,18 @@ function checkFront($, card) {
 
 function checkBack($, card) {
   assert.equal($("word").textContent, card.word);
-  assert.ok(!$("word").hidden && $("sentence").hidden && $("sentence-retry").hidden);
-  assert.ok(!$("translation").hidden && !$("meaning").hidden && !$("ratings").hidden);
+  assert.ok($("word").hidden && !$("sentence").hidden);
+  assert.ok(!$("translation").hidden && $("meaning").hidden && !$("ratings").hidden);
+  if (card.example) {
+    assert.equal($("sentence").textContent, card.example.ru);
+    assert.equal($("sentence").lang, "ru");
+    assert.ok($("sentence-retry").hidden);
+  }
   assert.equal($("translation").textContent, card.translation);
   assert.equal($("meaning").textContent, card.meaning);
 }
 
-test("Спереди слово и английский пример, на обороте перевод, определение и четыре оценки", async t => {
+test("Спереди слово и английский пример, на обороте два перевода и четыре оценки", async t => {
   const { $, rate, calls, w, details } = page(t);
   await calls[0].ok({ cards: [first, second], total: 15 });
   assert.equal(details.length, 1);
@@ -75,7 +81,7 @@ test("Спереди слово и английский пример, на об�
   rate(2);
   assert.equal(calls.length, 1);
   $("flip").click();
-  checkBack($, first);
+  checkBack($, journey);
   assert.equal($("ratings").querySelectorAll("button").length, 4);
   rate(1);
   rate(4);
@@ -154,11 +160,15 @@ test("После сбоя загрузки можно повторить зап�
   assert.ok(!$("retry").hidden);
   $("retry").click();
   await calls[1].ok({ total: 1, cards: [{ ...first, meaning: "<b>text</b>" }] });
-  await details[0].ok({ ...journey, meaning: "<b>text</b>", example: { en: "<b>journey</b>", ru: "Путешествие" } });
+  await details[0].ok({ ...journey, meaning: "<b>text</b>", example: { en: "<b>journey</b>", ru: "<b>Путешествие</b>" } });
   assert.equal($("sentence").textContent, "<b>journey</b>");
   assert.equal($("sentence").querySelector("b"), null);
   assert.equal($("sentence").querySelector("strong").textContent, "journey");
   $("flip").click();
+  assert.equal($("sentence").textContent, "<b>Путешествие</b>");
+  assert.equal($("sentence").children.length, 0);
+  $("translation").click();
+  assert.ok(!$("meaning").hidden);
   assert.equal($("meaning").textContent, "<b>text</b>");
   assert.equal($("meaning").children.length, 0);
   assert.ok($("retry").hidden && !$("round").hidden);
@@ -220,8 +230,9 @@ test("Ответ после переворота не открывает лиц�
   await calls[0].ok({ cards: [first], total: 1 });
   $("flip").click();
   checkBack($, first);
+  assert.equal($("sentence").getAttribute("aria-busy"), "true");
   await details[0].ok(journey);
-  checkBack($, first);
+  checkBack($, journey);
   $("flip").click();
   await tick();
   checkFront($, journey);
@@ -248,7 +259,7 @@ test("При сбое примера повторяется только зап�
   checkFront($, journey);
   assert.equal(calls.length, 1);
   $("flip").click();
-  checkBack($, first);
+  checkBack($, journey);
 });
 
 test("Опоздавшая ошибка предыдущего слова не портит новый пример", async t => {
@@ -322,7 +333,9 @@ test("После последней оценки все слова доступ�
   $("flip").click();
   assert.equal($("translation").textContent, journey.translation);
   assert.equal($("meaning").textContent, journey.meaning);
-  assert.ok(!$("translation").hidden && !$("meaning").hidden && $("ratings").hidden);
+  assert.ok(!$("translation").hidden && $("meaning").hidden && $("ratings").hidden);
+  assert.ok($("word").hidden);
+  assert.equal($("sentence").textContent, journey.example.ru);
   rate(1);
   $("flip").click();
   checkFront($, journey);
@@ -425,4 +438,77 @@ test("Свайп в свободной практике сбрасывает з�
   assert.ok(paused);
   assert.equal($("listen").getAttribute("aria-pressed"), "false");
   checkFront($, calm);
+});
+
+test("Определение по наведению, Tab и касанию не переворачивает карточку и не ставит оценку", async t => {
+  const { w, $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  await details[0].ok(journey);
+  const term = $("term");
+  assert.equal(term.closest(".flashcard").querySelector("button button"), null);
+  const pointer = (node, type, pointerType) => {
+    node.dispatchEvent(new w.PointerEvent(type, { pointerType }));
+  };
+  pointer(term, "pointerenter", "mouse");
+  assert.equal($("meaning").textContent, first.meaning);
+  assert.ok(!$("meaning").hidden && $("translation").hidden);
+  assert.equal(term.getAttribute("aria-expanded"), "true");
+  pointer(term.parentElement, "pointerleave", "mouse");
+  checkFront($, journey);
+  term.focus();
+  assert.ok(!$("meaning").hidden);
+  arrow(w, "Escape", term);
+  checkFront($, journey);
+  term.blur();
+  pointer(term, "pointerenter", "touch");
+  $("word").click();
+  pointer(term.parentElement, "pointerleave", "touch");
+  assert.ok(!$("meaning").hidden && $("ratings").hidden);
+  $("word").click();
+  checkFront($, journey);
+  $("sentence").click();
+  checkBack($, journey);
+  $("translation").click();
+  assert.ok(!$("meaning").hidden);
+  assert.equal($("meaning").textContent, first.meaning);
+  $("next").click();
+  await details[1].ok(calm);
+  checkFront($, calm);
+  assert.equal(calls.length, 1);
+  assert.equal(details.length, 2);
+});
+
+test("Нет перевода примера — открываем новый оригинал без смешивания пар", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first], total: 1 });
+  const incomplete = { ...first, example: { en: "A long journey.", ru: "  " } };
+  await details[0].ok(incomplete);
+  checkFront($, incomplete);
+  $("flip").click();
+  assert.ok(!$("sentence-retry").hidden && $("meaning").hidden);
+  assert.equal($("translation").textContent, first.translation);
+  assert.match($("sentence").textContent, /No translation/);
+  $("sentence-retry").click();
+  assert.ok($("translation").hidden && $("ratings").hidden);
+  await details[1].ok(journey);
+  checkFront($, journey);
+  $("flip").click();
+  checkBack($, journey);
+  assert.equal(details.length, 2);
+  assert.equal(calls.length, 1);
+});
+
+test("Запоздалый перевод не меняет оборот другой карточки", async t => {
+  const { $, calls, details } = page(t);
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  $("next").click();
+  $("flip").click();
+  await details[1].ok(calm);
+  await details[0].ok(journey);
+  checkBack($, calm);
+  $("previous").click();
+  checkFront($, journey);
+  $("flip").click();
+  checkBack($, journey);
+  assert.equal(details.length, 2);
 });

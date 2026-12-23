@@ -49,16 +49,24 @@ test("Studio applies after the app styles", async t => {
 });
 
 test("Ratings advance the deck, free practice never rates a card", async t => {
-  const cards = [{ word: "cat", translation: "кот" }, { word: "dog", translation: "пёс" }];
+  const cards = [
+    { word: "cat", translation: "кот", meaning: "A small animal that purrs." },
+    { word: "dog", translation: "пёс", meaning: "An animal that barks." },
+  ];
+  const examples = {
+    cat: { en: "A cat is asleep.", ru: "Кот спит." },
+    dog: { en: "A dog is running.", ru: "Пёс бежит." },
+  };
   const answers = [];
   const { w, $, motion, key } = await setup(t, "cards", ["paging", "cards"], async (url, opts) => {
-    if (url === "/api/vocabulary/details") return { word: opts.body.word, example: { en: "A pet." } };
+    if (url === "/api/vocabulary/details") return { word: opts.body.word, example: examples[opts.body.word] };
     if (url === "/api/cards/answer") {
       answers.push(opts.body.word);
       return { saved: true };
     }
     return { cards: [...cards], total: 2 };
   });
+  assert.equal($("#sentence").textContent, examples.cat.en);
   $("#next").click();
   assert.equal($("#word").textContent, "dog");
   key("ArrowLeft");
@@ -66,6 +74,7 @@ test("Ratings advance the deck, free practice never rates a card", async t => {
     $("#flip").click();
     await tick();
     assert.equal($("#translation").textContent, card.translation);
+    assert.equal($("#sentence").textContent, examples[card.word].ru);
     $("#ratings [data-level='3']").click();
     await tick();
   }

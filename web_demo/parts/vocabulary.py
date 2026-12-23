@@ -133,10 +133,31 @@ def translate(text, user_id):
     return _call("translate", user_id, text)
 
 
+class _IncompleteExample(Exception):
+    """Отдадим имеющуюся часть ответа один раз. lru_cache не сохраняет исключения."""
+
+    def __init__(self, result):
+        self.result = result
+
+
 @lru_cache(maxsize=512)
+def _cached_details(word, user_id, include_example):
+    if not include_example:
+        return _call("definition", user_id, word)
+    result = _call("details", user_id, word)
+    example = result.get("example")
+    if not isinstance(example, dict) or not all(
+        isinstance(example.get(lang), str) and example[lang].strip() for lang in ("en", "ru")
+    ):
+        raise _IncompleteExample(result)
+    return result
+
+
 def details(word, user_id, include_example=True):
-    # Отдельный ключ кэша для подсказок, где предложение не нужно.
-    return _call("details" if include_example else "definition", user_id, word)
+    try:
+        return _cached_details(word, user_id, include_example)
+    except _IncompleteExample as partial:
+        return partial.result
 
 
 def cards(user_id):

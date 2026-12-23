@@ -27,34 +27,53 @@
   border: 1px solid #2222;
 }
 .deck::after { background: var(--mint); transform: rotate(-1.6deg); }
-#flip {
+.flashcard {
   display: flex; flex-direction: column; width: 100%; align-items: center;
-  min-height: 360px; position: relative; overflow: hidden; background: white;
+  min-height: 360px; position: relative; text-align: center; cursor: pointer; background: white;
   border-radius: var(--radius); border: 1px solid #dad9d1;
   box-shadow: 0 5px 18px #3b32150a; padding: 22px 24px 28px;
 }
-#flip[aria-expanded=true] { background: #fffaf0; }
+.flashcard[data-side=back] { background: #fffaf0; }
 .side { align-self: flex-start; max-width: calc(100% - 55px); font-size: 15px; font-weight: 630; padding: 8px 15px; border-radius: 22px; background: var(--yellow); }
-#flip[aria-expanded=true] .side { background: var(--mint); }
-.prompt { margin: auto; display: grid; justify-items: center; gap: 19px; width: 100%; padding: 24px 9% 36px; overflow-wrap: anywhere; }
+.flashcard[data-side=back] .side { background: var(--mint); }
+.prompt { margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 19px; width: 100%; padding: 24px 9% 36px; overflow-wrap: anywhere; }
+.term-wrap { position: relative; max-width: 100%; }
+#term {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  max-width: 100%; min-height: 44px; background: transparent; border-radius: 6px;
+  cursor: help; overflow-wrap: anywhere;
+}
+#term svg { flex: none; color: var(--muted); }
+#term[aria-expanded=true] svg { color: #5140ad; }
+#term:disabled { pointer-events: none; opacity: 1; }
+#term:disabled svg { display: none; }
+#meaning {
+  position: absolute; z-index: 1; left: 50%; bottom: 100%; transform: translateX(-50%);
+  width: max-content; max-width: min(38ch, 100vw - 100px); max-height: min(28vh, 10rem);
+  overflow: auto; padding: 12px 17px; border: 1px solid var(--line); border-radius: 15px;
+  background: white; box-shadow: 0 6px 24px #24232222;
+  color: var(--ink); font-size: 17px; line-height: 1.4; cursor: auto;
+}
 #word {
   font-size: clamp(38px, 8vw, 66px); line-height: 1.12; font-weight: 780; letter-spacing: -.05em;
   max-width: 100%; background: linear-gradient(transparent 84%, var(--yellow) 84% 97%, transparent 97%);
 }
-#sentence, #meaning { max-width: 39ch; font-size: clamp(17px, 3vw, 21px); color: #52524c; line-height: 1.4; }
+#sentence { max-width: 39ch; font-size: clamp(17px, 3vw, 21px); color: #52524c; line-height: 1.4; }
 #sentence strong { color: var(--ink); font-weight: 680; background: linear-gradient(transparent 75%, var(--yellow) 75%); }
 #sentence[aria-busy="true"] { font-size: 16px; color: var(--muted); }
 #sentence-retry {
   display: block; min-height: 44px; margin: 0 auto 12px; padding: 0 16px;
   color: #5140ad; background: var(--lilac); font-weight: 580; border-radius: 14px;
 }
-#flip[aria-expanded=true] .prompt { gap: 12px; }
-#flip[aria-expanded=true] #word { font-size: clamp(32px, 6vw, 48px); }
-#translation { font-size: clamp(22px, 4vw, 32px); line-height: 1.2; font-weight: 640; max-width: 100%; }
+#translation {
+  font-size: clamp(32px, 6vw, 50px); line-height: 1.15; font-weight: 740;
+  letter-spacing: -.035em; max-width: 100%;
+  background: linear-gradient(transparent 84%, var(--mint) 84% 97%, transparent 97%);
+}
 .turn, #listen, .levels button, .levels span { display: flex; align-items: center; justify-content: center; }
 .turn { border-radius: 16px; background: var(--ink); color: white; gap: 10px; min-height: 51px; padding: 0 21px; font-weight: 600; }
-#flip[aria-expanded=true] .turn { background: transparent; color: var(--muted); }
-.deck-cat { position: absolute; bottom: -1px; left: 3%; width: min(18%, 110px); pointer-events: none; }
+.flashcard[data-side=back] .turn { background: transparent; color: var(--muted); }
+.deck-cat { position: absolute; bottom: 0; left: 3%; width: min(18%, 110px); pointer-events: none; }
 .review #listen { position: absolute; right: 20px; top: 18px; width: 46px; height: 46px; border-radius: 50%; background: var(--lilac); }
 .deck svg:not(.deck-cat) { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .review #listen[aria-pressed=true] { background: var(--yellow); }
@@ -73,17 +92,17 @@
 .review-state p { margin: 11px auto 0; max-width: 38ch; color: var(--muted); }
 .review .primary { margin-top: 20px; }
 @media (hover: hover) {
-  #flip:hover .turn, .levels button:enabled:hover, .review #listen:hover { transform: translateY(-2px); }
+  .flashcard:hover:not(:has(.term-wrap:hover)) .turn, .levels button:enabled:hover, .review #listen:hover { transform: translateY(-2px); }
   .levels button:enabled:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .turn, .levels button, #listen { transition: transform .18s; }
-  #flip[aria-expanded=true] .prompt { animation: turn-card .23s ease-out; }
+  .flashcard[data-side=back] .prompt { animation: turn-card .23s ease-out; }
   @keyframes turn-card { from { opacity: .3; transform: perspective(500px) rotateY(28deg); } }
 }
 @media (max-width: 740px) {
   .levels { grid-template-columns: repeat(2, 1fr); }
-  #flip { min-height: 308px; padding: 16px 14px 21px; }
+  .flashcard { min-height: 308px; padding: 16px 14px 21px; }
   .review #listen { top: 12px; right: 14px; }
   #round { margin-top: 24px; }
   .prompt { padding-inline: 3%; }
