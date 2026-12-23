@@ -5,7 +5,9 @@ import secrets
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+from typing import Any, Callable, Literal
+
+from pydantic import BaseModel, Field
 from datetime import date
 
 import jwt
@@ -23,6 +25,7 @@ from .schemas import (
     ProfilePatch,
     UserRegister,
 )
+from .tester import Tester
 from .security import (
     create_access_token,
     decode_access_token,
@@ -909,3 +912,244 @@ def stats_daily(days: int = Query(default=30, ge=1, le=365), user: dict = Depend
             (user["id"], since),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+# Server-side exercise definitions -----------------------------------------
+#
+# The browser must NOT send correct_answer / correct_digits / correct_pairs.
+# Store the answer key on the server. For now this registry is an in-code
+# placeholder because the current SQLite schema does not contain a tasks table.
+# Replace these examples with your real tasks, or later load them from a
+# dedicated tasks/content table.
+#
+# Supported task config examples (uncomment and adapt):
+# CHECK_TASKS = {
+#     101: {
+#         "kind": "exact",
+#         "task_subtype": "vocabulary",
+#         "correct_answer": "apple",
+#         "item_type": "word",
+#         "item_key": "word:apple",
+#         "display": "apple",
+#     },
+#     102: {
+#         "kind": "essay",
+#         "task_subtype": "writing",
+#         "task_prompt": "Write a short paragraph about your hobby.",
+#         "item_type": "topic",
+#         "item_key": "topic:my-hobby",
+#         "display": "My hobby",
+#         "correct_threshold": 70,
+#     },
+#     103: {
+#         "kind": "digits",
+#         "task_subtype": "listening",
+#         "correct_digits": "48291",
+#         "item_type": "phrase",
+#         "item_key": "listening:number-sequence-1",
+#         "display": "Number sequence",
+#     },
+#     104: {
+#         "kind": "pairs",
+#         "task_subtype": "vocabulary",
+#         "correct_pairs": [["apple", "яблоко"], ["book", "книга"]],
+#         "item_type": "word",
+#         "item_key": "matching:basic-fruit-and-objects",
+#         "display": "Match the words",
+#     },
+# }
+CHECK_TASKS: dict[int, dict[str, Any]] = {}
+
+
+class _CheckRequestBase(BaseModel):
+    duration_seconds: int = Field(default=0, ge=0, le=86_400)
+
+
+class ExactAnswerCheckRequest(_CheckRequestBase):
+    user_answer: str = Field(default="", max_length=10_000)
+
+
+class EssayCheckRequest(_CheckRequestBase):
+    user_answer: str = Field(min_length=1, max_length=20_000)
+
+
+class ListeningCheckRequest(_CheckRequestBase):
+    user_digits: str = Field(default="", max_length=2_000)
+
+
+class PairCheckRequest(_CheckRequestBase):
+    user_pairs: list[tuple[str, str]] = Field(max_length=500)
+
+
+def _get_check_task(task_id: int, expected_kind: str) -> dict[str, Any]:
+    task = CHECK_TASKS.get(task_id)
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Task {task_id} is not configured on the server",
+        )
+    if task.get("kind") != expected_kind:
+        raise HTTPException(
+            status_code=409,
+            detail="This task is not configured for the requested check type",
+        )
+    return task
+
+
+def _execute_tester_check(
+    user: dict,
+    check_callable: Callable[[Tester], dict[str, Any]],
+) -> dict[str, Any]:
+    """Run Tester and save its attempt using the existing DB/API logic.
+
+    This calls create_attempt directly instead of making an HTTP request back
+    into the same FastAPI server. The authenticated user comes only from JWT.
+    """
+    saved: dict[str, Any] = {}
+
+    def save_attempt(payload: dict[str, Any]) -> dict[str, Any]:
+        api_payload = {key: value for key, value in payload.items() if key != "_meta"}
+        validated_payload = AttemptCreate.model_validate(api_payload)
+        saved["attempt"] = create_attempt(validated_payload, user)
+        return saved["attempt"]
+
+    tester = Tester(db_save_callback=save_attempt)
+    try:
+        check_result = check_callable(tester)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if "attempt" not in saved:
+        raise HTTPException(
+            status_code=500,
+            detail="The checker did not produce a saved attempt",
+        )
+
+    observations = check_result.get("observations", [])
+    is_correct = bool(observations) and all(
+        observation.get("is_correct") is True for observation in observations
+    )
+
+    return {
+        "check": {
+            "activity_type": check_result["activity_type"],
+            "score": check_result["score"],
+            "max_score": check_result["max_score"],
+            "duration_seconds": check_result["duration_seconds"],
+            "is_correct": is_correct,
+            "feedback": check_result.get("_meta", {}),
+        },
+        "attempt": saved["attempt"],
+    }
+
+
+@app.post("/api/v1/check/exact/{task_id}", status_code=201)
+def check_exact_answer(
+    task_id: int,
+    payload: ExactAnswerCheckRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Check a short text answer; expected answer comes from CHECK_TASKS."""
+    task = _get_check_task(task_id, "exact")
+    required = ("task_subtype", "correct_answer")
+    if any(key not in task for key in required):
+        raise HTTPException(status_code=500, detail="Exact task configuration is incomplete")
+
+    return _execute_tester_check(
+        user,
+        lambda tester: tester.check_exact_string(
+            task_id=task_id,
+            task_subtype=task["task_subtype"],
+            user_answer=payload.user_answer,
+            correct_answer=task["correct_answer"],
+            item_type=task.get("item_type", "word"),
+            item_key=task.get("item_key"),
+            display=task.get("display"),
+            duration_seconds=payload.duration_seconds,
+        ),
+    )
+
+
+@app.post("/api/v1/check/essay/{task_id}", status_code=201)
+def check_essay_answer(
+    task_id: int,
+    payload: EssayCheckRequest,
+    user: dict = Depends(get_current_user),
+):
+    """AI-check a writing/speaking answer using a server-side prompt."""
+    task = _get_check_task(task_id, "essay")
+    required = ("task_subtype", "task_prompt")
+    if any(key not in task for key in required):
+        raise HTTPException(status_code=500, detail="Essay task configuration is incomplete")
+
+    return _execute_tester_check(
+        user,
+        lambda tester: tester.check_essay_or_speaking(
+            task_id=task_id,
+            task_subtype=task["task_subtype"],
+            user_answer=payload.user_answer,
+            task_prompt=task["task_prompt"],
+            item_type=task.get("item_type", "topic"),
+            item_key=task.get("item_key"),
+            display=task.get("display"),
+            duration_seconds=payload.duration_seconds,
+            correct_threshold=task.get("correct_threshold", 70),
+        ),
+    )
+
+
+@app.post("/api/v1/check/listening/{task_id}", status_code=201)
+def check_listening_answer(
+    task_id: int,
+    payload: ListeningCheckRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Check a listened sequence; expected digits come from the server."""
+    task = _get_check_task(task_id, "digits")
+    required = ("task_subtype", "correct_digits")
+    if any(key not in task for key in required):
+        raise HTTPException(status_code=500, detail="Listening task configuration is incomplete")
+
+    return _execute_tester_check(
+        user,
+        lambda tester: tester.check_digit_positions(
+            task_id=task_id,
+            task_subtype=task["task_subtype"],
+            user_digits=payload.user_digits,
+            correct_digits=task["correct_digits"],
+            item_type=task.get("item_type", "phrase"),
+            item_key=task.get("item_key"),
+            display=task.get("display"),
+            duration_seconds=payload.duration_seconds,
+        ),
+    )
+
+
+@app.post("/api/v1/check/pairs/{task_id}", status_code=201)
+def check_pair_answers(
+    task_id: int,
+    payload: PairCheckRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Check matching pairs; the expected pairs come from the server."""
+    task = _get_check_task(task_id, "pairs")
+    required = ("task_subtype", "correct_pairs")
+    if any(key not in task for key in required):
+        raise HTTPException(status_code=500, detail="Pairs task configuration is incomplete")
+
+    return _execute_tester_check(
+        user,
+        lambda tester: tester.check_pairs(
+            task_id=task_id,
+            task_subtype=task["task_subtype"],
+            user_pairs=payload.user_pairs,
+            correct_pairs=task["correct_pairs"],
+            item_type=task.get("item_type", "word"),
+            item_key=task.get("item_key"),
+            display=task.get("display"),
+            duration_seconds=payload.duration_seconds,
+        ),
+    )
+
