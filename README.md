@@ -25,7 +25,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo cloud_ru Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -51,7 +51,7 @@ py -3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo cloud_ru Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
@@ -77,7 +77,7 @@ python3.12 --version
 git clone --branch main --sparse --filter=blob:none https://github.com/egortter/MultiLingo.git MultiLingo-demo
 cd MultiLingo-demo
 git lfs install --local
-git sparse-checkout set web_demo Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
+git sparse-checkout set web_demo cloud_ru Audio/Speaking/task_41 Audio/vits-ljs Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12
 cd web_demo
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-audio.txt
@@ -109,6 +109,10 @@ python3.12 -m venv .venv
 
 Если ты скачивал демо до появления интервью, после обновления из корня `MultiLingo-demo` выполни `git sparse-checkout add Audio/Speaking/task_41 Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12`. Проверь загрузку моделей по инструкции ниже.
 
+## Как вызвать GigaChat из Python
+
+В корне `MultiLingo-demo` можно отдельно запустить [пример с `from cloud_ru import ask`](cloud_ru/README.md). Если скачивал демо раньше и папки `cloud_ru` нет, выполни в корне `git sparse-checkout add cloud_ru`. Для этого примера не нужны ключ, запущенный сайт или голосовые модели.
+
 ## Если что-то пошло не так
 
 - **`zsh: command not found: py` или `python.exe`.** На Mac используй блок macOS. Если открыта папка `web_demo`, начни с `python3.12 -m venv .venv`.
@@ -119,5 +123,5 @@ python3.12 -m venv .venv
   git lfs install --local
   git lfs pull --include="Audio/vits-ljs/vits-ljs.onnx,Audio/sherpa-onnx-zipformer-gigaspeech-2023-12-12/*.onnx"
   ```
-- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo Audio/Speaking/task_41`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
+- **Хочу попробовать без голосовых моделей.** Можно пропустить установку Git LFS. После `cd MultiLingo-demo` замени обе команды Git одной командой `git sparse-checkout set web_demo cloud_ru Audio/Speaking/task_41`. Продолжи с `cd web_demo`, при установке замени `requirements-audio.txt` на `requirements.txt`. Урок, анкета и словарь будут доступны без звука.
 - **Порт 8000 занят.** Останови ранее запущенный экземпляр через Ctrl+C. Или в последней команде замени `app.py` на `-m uvicorn app:app --host 127.0.0.1 --port 8001` и открой [порт 8001](http://127.0.0.1:8001/).
