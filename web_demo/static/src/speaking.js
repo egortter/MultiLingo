@@ -195,7 +195,8 @@ async function transcribe(blob, seconds, aiCheck) {
   answers[number] = answer;
   renderAnswer();
   controls();
-  const timeout = aiCheck ? setTimeout(() => request.abort(), 90000) : undefined;
+  let timedOut = false;
+  const timeout = aiCheck ? setTimeout(() => { timedOut = true; request.abort(); }, 90000) : undefined;
   try {
     const query = new URLSearchParams({
       variant_id: task.id, number: number + 1, duration_seconds: Math.min(3600, Math.max(1, seconds)),
@@ -207,15 +208,25 @@ async function transcribe(blob, seconds, aiCheck) {
     const data = await response.json().catch(() => null);
     if (response.ok && typeof data?.text === "string") {
       answer.text = data.text;
-      if (aiCheck && typeof data.feedback === "string") answer.feedback = data.feedback;
+      if (aiCheck && typeof data.ticket === "string") {
+        answer.pendingText = "Checking your transcript with GigaChat…";
+        if (number === index && !recorder && !busy && byId("review").hidden) renderAnswer();
+        const review = await fetch("/api/speaking/feedback", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ticket: data.ticket }), signal: request.signal,
+        });
+        if (!review.ok) throw new Error("Feedback unavailable");
+        answer.feedback = (await review.json()).feedback;
+      }
     } else answer.error = transcriptionError(response.status, data?.detail);
   } catch {
-    answer.error = "The server didn’t respond. You can still play your recording.";
+    if (answer.text) answer.feedback = "Couldn’t load AI feedback. You can still review your transcript.";
+    else answer.error = "The server didn’t respond. You can still play your recording.";
   } finally {
     clearTimeout(timeout);
   }
   // Пока сервер работал, ученик мог перейти дальше или перезаписать ответ.
-  if (answers[number] !== answer) return;
+  if ((!timedOut && request.signal.aborted) || answers[number] !== answer) return;
   answer.request = null;
   if (!byId("review").hidden) {
     summaryText(byId("answers").children[number].lastElementChild, answer);

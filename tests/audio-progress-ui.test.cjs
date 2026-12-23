@@ -99,7 +99,7 @@ async function interview(t, reply = () => Response.json({ text: "My answer" })) 
     }
     if (options.method !== "POST") return new Response(null, {status: 503});
     uploads.push(new URL(url, w.location.href));
-    return reply();
+    return reply(url, options);
   };
   w.URL.createObjectURL = () => "blob:test";
   w.URL.revokeObjectURL = () => {};
@@ -135,7 +135,13 @@ test("Speaking передаёт вопрос и время записи до Sto
 
 test("Speaking проверяет только выбранную запись и показывает отзыв текстом в обоих режимах", async t => {
   const response = Promise.withResolvers();
-  const { get, uploads } = await interview(t, () => response.promise.then(data => Response.json(data)));
+  const { get, uploads } = await interview(t, (url, options) => {
+    if (url === "/api/speaking/feedback") {
+      assert.deepEqual(JSON.parse(options.body), { ticket: "ticket" });
+      return response.promise.then(data => Response.json(data));
+    }
+    return Response.json({ text: "Here is my answer.", ticket: "ticket" });
+  });
   const check = get("check-transcript");
   assert.equal(check.checked, false);
   check.click();
@@ -148,7 +154,7 @@ test("Speaking проверяет только выбранную запись �
   assert.equal(check.disabled, false);
   get("summary").click();
   const feedback = "82/100 · <b>Good answer</b>";
-  response.resolve({ text: "Here is my answer.", feedback });
+  response.resolve({ feedback });
   await tick();
   const first = get("answers").firstElementChild;
   assert.ok(first.textContent.includes(feedback));
@@ -161,7 +167,9 @@ test("Speaking проверяет только выбранную запись �
   await tick();
   get("record").click();
   await tick();
-  assert.equal(uploads[1].searchParams.has("ai_check"), false);
+  assert.equal(uploads.length, 3);
+  assert.equal(uploads[1].pathname, "/api/speaking/feedback");
+  assert.equal(uploads[2].searchParams.has("ai_check"), false);
   assert.equal(get("heard").textContent, "Here is my answer.");
   assert.equal(get("transcript-feedback").hidden, true);
 });

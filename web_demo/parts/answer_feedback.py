@@ -1,4 +1,6 @@
 """Проверка свободного ответа только по явному выбору ученика."""
+import asyncio
+from secrets import token_urlsafe
 from threading import BoundedSemaphore
 
 from fastapi import HTTPException
@@ -38,3 +40,43 @@ def writing(number, task, answer):
         raise HTTPException(503, "AI feedback is unavailable. Try again or check just the word count.")
     _, correct, feedback = result
     return correct, feedback + (" Well done!" if correct else " Revise your answer and try again.")
+
+
+# На сайте один процесс. Ожидание модели не должно занимать очередь распознавания
+# голоса, общую для интервью и диктовки. Браузер забирает только итог своей проверки.
+_interviews = {}
+
+
+def start_interview(user_id, number, question, text, seconds, save):
+    def grade():
+        review = evaluate(number, "speaking", question, text)
+        if review is None:
+            save(user_id, "speaking", seconds)
+            return "AI feedback is unavailable. This answer has no score."
+        score, _, feedback = review
+        save(user_id, "speaking", seconds, score, 100)
+        return feedback
+
+    loop = asyncio.get_running_loop()
+    ticket = token_urlsafe(24)
+    key = user_id, ticket
+    task = loop.create_task(asyncio.to_thread(grade))
+    _interviews[key] = task
+
+    def finished(done):
+        # Ученик мог уйти со страницы. Не держим расшифровку и исключения.
+        if done.cancelled() or done.exception() is not None:
+            _interviews.pop(key, None)
+        else:
+            loop.call_later(120, _interviews.pop, key, None)
+
+    task.add_done_callback(finished)
+    return ticket
+
+
+async def interview_result(user_id, ticket):
+    task = _interviews.get((user_id, ticket))
+    if task is None:
+        raise HTTPException(404, "Feedback is no longer available.")
+    # Повторный запрос читает тот же результат. Отмена запроса не отменяет запись.
+    return await asyncio.shield(task)

@@ -2,11 +2,12 @@
 import json
 from pathlib import Path
 import unittest
+from threading import Event
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app import app, data
+from app import app, current_user, data
 from parts import lesson_tasks
 
 SAMPLE = Path(__file__).parent / "parts/sample_lesson.json"
@@ -67,17 +68,42 @@ class AnswerFeedback(unittest.TestCase):
             self.assertEqual(send(**info).json(), {"text": transcribe.return_value})
             self.gateway.assert_not_called()
             save.reset_mock()
-            response = send(**info, ai_check=True).json()
-            self.assertIn("70/100", response["feedback"])
+            waiting, release = Event(), Event()
+
+            def slow_review(prompt):
+                waiting.set()
+                if not release.wait(5):
+                    raise AssertionError("Transcription waited for the model")
+                return PASS
+
+            self.gateway.side_effect = slow_review
+            try:
+                response = send(**info, ai_check=True).json()
+                self.assertEqual(response["text"], transcribe.return_value)
+                self.assertTrue(waiting.wait(2))
+                self.assertEqual(send().json(), {"text": transcribe.return_value})
+                save.assert_not_called()
+            finally:
+                release.set()
+            url = "/api/speaking/feedback"
+            body = {"ticket": response["ticket"]}
+            with patch.dict(app.dependency_overrides, {current_user: lambda: -1}):
+                self.assertEqual(self.client.post(url, json=body).status_code, 404)
+            for _ in range(2):
+                review = self.client.post(url, json=body).json()
+                self.assertIn("70/100", review["feedback"])
+            self.gateway.assert_called_once()
             save.assert_called_once()
             self.assertEqual(save.call_args.args[1:], ("speaking", 10, 70, 100))
             prompt, = self.gateway.call_args.args
             self.assertIn("What do you read?", prompt)
             self.assertIn(transcribe.return_value, prompt)
             save.reset_mock()
+            self.gateway.side_effect = None
             self.gateway.return_value = "Bad JSON"
             response = send(**info, ai_check=True).json()
             self.assertEqual(response["text"], transcribe.return_value)
-            self.assertIn("no score", response["feedback"])
+            review = self.client.post(url, json={"ticket": response["ticket"]}).json()
+            self.assertIn("no score", review["feedback"])
             save.assert_called_once()
             self.assertEqual(save.call_args.args[1:], ("speaking", 10))

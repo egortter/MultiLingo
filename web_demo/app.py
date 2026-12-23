@@ -294,19 +294,24 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
             raise HTTPException(422, "Не удалось разобрать речь. Повтори ответ по-английски.") from None
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
-    result = {"text": text}
+    if ai_check:
+        ticket = answer_feedback.start_interview(user_id, f"{variant_id}:{number}", question, text,
+                                                  duration_seconds, data.save_activity)
+        return {"text": text, "ticket": ticket}
     if duration_seconds is not None:
-        scores = ()
-        if ai_check:
-            review = await run_in_threadpool(answer_feedback.evaluate, f"{variant_id}:{number}",
-                                             "speaking", question, text)
-            if review is None:
-                result["feedback"] = "AI feedback is unavailable. This answer has no score."
-            else:
-                score, _, result["feedback"] = review
-                scores = (score, 100)
-        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds, *scores)
-    return result
+        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds)
+    return {"text": text}
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ticket: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+
+
+@app.post("/api/speaking/feedback")
+async def interview_feedback(payload: FeedbackRequest, response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"feedback": await answer_feedback.interview_result(user_id, payload.ticket)}
 
 
 class SnakeCheck(BaseModel):
