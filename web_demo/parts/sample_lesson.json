@@ -1,0 +1,206 @@
+{
+  "lesson_id": "example_video_games",
+  "vocab_topic": "video_games",
+  "grammar_topic": "past_simple",
+  "level": "A2",
+  "words": [
+    {
+      "word": "game",
+      "translation": "игра"
+    },
+    {
+      "word": "play",
+      "translation": "играть"
+    },
+    {
+      "word": "level",
+      "translation": "уровень"
+    },
+    {
+      "word": "character",
+      "translation": "персонаж"
+    },
+    {
+      "word": "score",
+      "translation": "счёт"
+    },
+    {
+      "word": "win",
+      "translation": "побеждать"
+    },
+    {
+      "word": "controller",
+      "translation": "контроллер"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "choose_the_correct_word",
+      "data": {
+        "sentence": "I am stuck on the last ___ of this game.",
+        "translation": "Я застрял на последнем уровне этой игры.",
+        "words": [
+          "score",
+          "level",
+          "character"
+        ],
+        "meanings": [
+          "счёт",
+          "уровень",
+          "персонаж"
+        ],
+        "answer": 1,
+        "target_word": "level",
+        "item_type": "word",
+        "item_key": "level",
+        "display": "уровень"
+      }
+    },
+    {
+      "type": "find_the_odd_word",
+      "data": {
+        "words": [
+          "controller",
+          "carrot",
+          "level",
+          "game"
+        ],
+        "translation": [
+          "контроллер",
+          "морковь",
+          "уровень",
+          "игра"
+        ],
+        "answer": 1,
+        "explanation": "A carrot is a vegetable. The other three words relate to video games.",
+        "item_type": "word",
+        "item_key": "carrot",
+        "display": "морковь"
+      }
+    },
+    {
+      "type": "make_pairs",
+      "data": {
+        "words": [
+          "level",
+          "game",
+          "score",
+          "play",
+          "character"
+        ],
+        "translation": [
+          "играть",
+          "уровень",
+          "счёт",
+          "персонаж",
+          "игра"
+        ],
+        "answer": [
+          1,
+          4,
+          2,
+          0,
+          3
+        ],
+        "item_type": "word",
+        "item_keys": [
+          "level",
+          "game",
+          "score",
+          "play",
+          "character"
+        ],
+        "word_to_translation": {
+          "level": "уровень",
+          "game": "игра",
+          "score": "счёт",
+          "play": "играть",
+          "character": "персонаж"
+        }
+      }
+    },
+    {
+      "type": "correct_the_mistake",
+      "data": {
+        "sentence_with_error": "She didn't went to school yesterday.",
+        "correct_sentence": "She didn't go to school yesterday.",
+        "translation": "Она не ходила в школу вчера.",
+        "error_explanation": "After “didn’t”, use the base form of the verb.",
+        "item_type": "grammar",
+        "item_key": "past_simple"
+      }
+    },
+    {
+      "type": "choose_the_correct_sentence",
+      "data": {
+        "sentences": [
+          "They watch a film last night.",
+          "They didn't watched a film last night.",
+          "They watched a film last night."
+        ],
+        "translation": "Они смотрели фильм прошлой ночью.",
+        "answer": 2,
+        "explanation": "“Last night” puts the action in the past. Use “watched” for a positive statement and “didn’t watch” for a negative one.",
+        "item_type": "grammar",
+        "item_key": "past_simple"
+      }
+    },
+    {
+      "type": "choose_the_best_headline",
+      "data": {
+        "text": "I like to play a video game after school. My favourite character is a brave knight. I use a controller to move him. Yesterday I finished a hard level. My score was high. I did not win the final battle, but I will try again tomorrow.",
+        "translation": "Я люблю играть в видеоигру после школы. Мой любимый персонаж — храбрый рыцарь. Я использую контроллер, чтобы управлять им. Вчера я прошёл сложный уровень. Мой счёт был высоким. Я не выиграл финальную битву, но попробую снова завтра.",
+        "headlines": [
+          "A Football Match",
+          "My Game Progress",
+          "Reading a Book",
+          "Weekend Shopping"
+        ],
+        "correct_headline_index": 1,
+        "item_type": "topic",
+        "item_key": "video_games"
+      }
+    },
+    {
+      "type": "choose_the_correct_statements",
+      "data": {
+        "text": "I love to play my favourite video game after school. My character is a brave knight. I use a controller to move and jump. Yesterday I finished a hard level and got a high score. I hope to win the final battle soon.",
+        "translation": "Я люблю играть в свою любимую видеоигру после школы. Мой персонаж — храбрый рыцарь. Я использую контроллер, чтобы двигаться и прыгать. Вчера я прошёл сложный уровень и получил высокий счёт. Я надеюсь выиграть финальную битву скоро.",
+        "statements": [
+          "The person uses a keyboard to move.",
+          "The person plays a video game after school.",
+          "The person finished an easy level.",
+          "The person got a high score.",
+          "The character is a brave knight."
+        ],
+        "answers": [
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "item_type": "topic",
+        "item_key": "video_games"
+      }
+    },
+    {
+      "type": "translate_sentence",
+      "data": {
+        "russian_sentence": "Я играю в видеоигры по вечерам.",
+        "correct_english": "I play video games in the evening.",
+        "item_type": "topic",
+        "item_key": "video_games"
+      }
+    },
+    {
+      "type": "write_about_topic",
+      "data": {
+        "task": "Write 20–40 words about a video game that makes you want to travel. Which places would you like to visit?",
+        "example_text": "My favourite game takes me to a small village in the mountains. I would love to visit a place like that and walk by the river.",
+        "item_type": "topic",
+        "item_key": "video_games"
+      }
+    }
+  ]
+}

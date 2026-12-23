@@ -17,7 +17,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
 from account_data import AccountData
-from parts import course, word_store
+from parts import course, personal_lessons, word_store
 
 COOKIE = "multilingo_session"
 logger = logging.getLogger(__name__)
@@ -126,12 +126,15 @@ def configured_accounts(app, guest_user, guest_data):
     def current_user(user: dict = Depends(current)):
         return user["id"]
 
+    personal_lessons.install(app, current_user, backend)
+
     # Используем ту же сессию, что и у курса. user_id из запроса не принимаем.
     @app.get("/api/v1/stats")
     def statistics(user_id: int = Depends(current_user)):
         result = backend.stats(user={"id": user_id})
         labels = {f"lesson:{item['exercise_id']}": item["title"] for item in course.get_course(set())}
         labels["lesson:1"] = course.get_lesson(user_id)["title"]
+        labels.update({name: name.capitalize() for name in ("grammar", "vocabulary", "reading", "writing")})
         return {**result, "today": datetime.now(timezone.utc).date(), "activity_labels": labels}
 
     @app.get("/api/v1/stats/daily")

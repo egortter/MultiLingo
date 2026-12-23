@@ -7,6 +7,7 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/course.css">
+  <link rel="stylesheet" href="src/personal.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="index">
@@ -19,6 +20,45 @@
         English <span id="profile-level" hidden></span>
       </a>
     </div>
+    <section id="personal" aria-labelledby="personal-topic" hidden>
+      <div class="personal-cover">
+        <div class="personal-copy">
+          <div class="personal-label">
+            <img class="icon" src="assets/icons/graduation-cap.svg" alt="">
+            <span id="personal-label">Personal lesson</span>
+          </div>
+          <h2 id="personal-topic" aria-live="polite">Learn what you love</h2>
+          <p id="personal-caption"></p>
+          <div class="personal-completion" hidden>
+            <progress id="personal-progress" aria-label="Completed lesson activities"></progress>
+            <span id="personal-count"></span>
+          </div>
+          <p id="personal-state" role="status"></p>
+          <div class="personal-actions">
+            <a id="personal-open" class="primary" hidden>
+              <span>Start lesson</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+            </a>
+            <button type="button" class="primary" id="personal-create" hidden>Create my lesson</button>
+            <button type="button" id="personal-sample" hidden>Try a sample · A2</button>
+            <button type="button" id="personal-refresh" hidden>Check again</button>
+          </div>
+          <p id="personal-error" role="alert" hidden></p>
+        </div>
+        <img class="personal-art" src="assets/lesson-flight.svg" width="460" height="320" alt="">
+      </div>
+      <div id="personal-library" hidden>
+        <label id="personal-switch" hidden>Lesson history
+          <select id="personal-history"></select>
+        </label>
+        <details id="personal-details">
+          <summary>Words &amp; activities</summary>
+          <dl id="personal-words"></dl>
+          <p id="personal-loading" role="status"></p>
+          <ol id="personal-tasks"></ol>
+        </details>
+      </div>
+    </section>
+
     <section class="hero" aria-labelledby="lesson-title">
       <div class="hero-copy">
         <p class="badge"><img class="icon" src="assets/icons/book-open.svg" alt="">
@@ -74,5 +114,6 @@
   </main>
   <script src="src/api.js"></script>
   <script src="src/home.js"></script>
+  <script src="src/personal.js"></script>
 </body>
 </html>

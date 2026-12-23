@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 
 PLACEMENT = "/api/me/placement"
+LESSONS = "/api/my-lessons"
 
 
 def check_placement(call, profile):
@@ -47,6 +48,44 @@ def check_placement(call, profile):
     return payload
 
 
+def check_personal_lesson(call, path):
+    assert call("GET", LESSONS, 200).json()["lessons"] == []
+    sample = call("POST", LESSONS + "/sample", 200).json()["lessons"][0]
+    assert sample["source"] == "sample" and sample["solved"] == 0
+    url = f"{LESSONS}/{sample['id']}"
+    tasks = call("GET", url, 200).json()["exercises"]
+    assert len(tasks) == sample["total"] == 9
+    assert all(not t["solved"] and not {"answer", "solution", "correct", "data"} & t.keys() for t in tasks)
+    first = tasks[0]
+    assert first["kind"] == "single"
+    options = first["choices"]
+    correct = next(c["id"] for c in options if c["text"] == "level")
+    wrong = next(c["id"] for c in options if c["id"] != correct)
+    payload = {"exercise_id": first["exercise_id"], "answer": correct, "duration_seconds": 12}
+    for invalid in ({"user_id": 2}, {"duration_seconds": -1}, {"exercise_id": True}, {"answer": [correct]}):
+        call("POST", url + "/attempts", 422, {**payload, **invalid})
+
+    for choice, expected in ((wrong, False), (correct, True)):
+        result = call("POST", url + "/attempts", 200, {**payload, "answer": choice}).json()
+        assert result["correct"] is expected and result["feedback"]
+        assert call("GET", url, 200).json()["exercises"][0]["solved"] is expected
+        assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == int(expected)
+
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        owner = db.execute("SELECT id FROM users").fetchone()[0]
+        attempts = db.execute("""
+            SELECT user_id, score, duration_seconds FROM attempts
+            WHERE activity_type = 'vocabulary' ORDER BY id
+        """).fetchall()
+        assert attempts == [(owner, 0, 12), (owner, 1, 12)]
+        goals = db.execute("""
+            SELECT user_id, attempts_count, correct_count, wrong_count FROM goals
+            WHERE item_type = 'word' AND item_key = 'level'
+        """).fetchall()
+        assert goals == [(owner, 2, 1, 1)]
+    return url, payload
+
+
 def check(client, path):
     def call(method, route, code, body=None):
         result = client.request(method, route, json=body)
@@ -57,8 +96,9 @@ def check(client, path):
     for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
         call("GET", url, 200)
     for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course",
-                "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT):
+                "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT, LESSONS):
         call("GET", url, 401)
+    call("POST", LESSONS + "/sample", 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
     call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})
@@ -129,14 +169,20 @@ def check(client, path):
         call("GET", f"/api/v1/stats/daily?days={invalid}", 422)
     assert completed() == [109]
     expected = {"attempts": 4, "correct": 3, "solved": 2}
+    lesson_url, personal = check_personal_lesson(call, path)
     old = client.cookies["multilingo_session"]
     call("POST", "/api/auth/logout", 204)
     assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
     call("POST", PLACEMENT, 401, placement)
+    call("GET", lesson_url, 401)
+    call("POST", lesson_url + "/attempts", 401, personal)
     other = {"login": "other_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
     call("POST", "/api/auth/register", 201, other)
     call("POST", route + "/check", 410, replay)
     call("POST", PLACEMENT, 409, placement)
+    assert call("GET", LESSONS, 200).json()["lessons"] == []
+    call("GET", lesson_url, 404)
+    call("POST", lesson_url + "/attempts", 404, personal)
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []
@@ -150,6 +196,9 @@ def check(client, path):
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected
     assert completed() == [109]
+    assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
+    assert call("GET", lesson_url, 200).json()["exercises"][0]["solved"] is True
+    print("OK: personal lesson, attempts, word goal, progress after re-login and owner isolation")
     with closing(sqlite3.connect(path)) as db:
         with db:
             db.execute("UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE revoked_at IS NULL")

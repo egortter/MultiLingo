@@ -7,12 +7,13 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/course.css">
+  <link rel="stylesheet" href="src/personal.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="index">
   <header id="site-header"></header>
   <main class="wrap narrow">
-    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt="">All activities</a>
+    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt=""><span>All activities</span></a>
     <section class="paper lesson">
       <div class="lesson-band">
         <div>
@@ -21,6 +22,7 @@
         </div>
         <img src="assets/london.svg" alt="">
       </div>
+      <nav id="personal-steps" aria-label="Lesson activities" hidden></nav>
       <form class="sheet" id="exercise" method="post" autocomplete="off">
         <fieldset disabled>
           <legend>Loading task…</legend>
