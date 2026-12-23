@@ -1,22 +1,71 @@
-import sys, json
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
+import json
+import logging
 
 from cloud_ru import ask
 
-
-def choose_the_best_headline():
-    words = ["movie", "cinema", "theatre", "concert", "party", "leisure time"]
-
-    response = json.loads(ask(f"Сделай упражнение по английскому. Напиши небольшой текст из 30-50 слов,используюя хотя бы 3 слова из {words}. А также предложи несколько похожих возможных заголовков для этого текста, но так, чтобы правильным был только один из них. Верни ответ в формате JSON-файла, где есть следующие ключи: text, translation of the text, words used from the list, headlines (все заголовки в случайном порядке), correct headline (индекс правильного заголовка из списка headlines)"))
-    print(response)
+logger = logging.getLogger(__name__)
 
 
-def choose_the_correct_statements():
-    words = ["teacher", "doctor", "engineer", "designer", "waiter", "driver", "pilot"]
-    level = "B2"
+def choose_the_best_headline(words: list[dict], level: str, topic: str) -> dict | None:
+    """Упражнение: выбрать лучший заголовок для текста."""
+    if not words or len(words) < 3:
+        return None
 
-    response = json.loads(ask(f"Сделай упражнение по английскому уровня {level}. Напиши небольшой текст из 30-50 слов,используюя хотя бы 3 слова из {words}. Напиши пять утверждений относительно этого текста, чтобы правильными из них были только 2-3. Верни ответ в формате JSON-файла, где есть следующие ключи: text, translation of the text, words used from the list, statements (утверждения в случайном порядке), answere (список, где в каждой позиции записан 1, если соответствующее утверждение из statements верно и 0, если неверно)"))
-    print(response)
+    word_keys = [w["item_key"] for w in words]
+
+    prompt = (
+        f"Сделай упражнение по английскому для уровня {level}. "
+        f"Тема: {topic}. "
+        f"Напиши короткий текст (40-60 слов) на английском, "
+        f"используя слова: {', '.join(word_keys)}. "
+        f"Придумай 4 возможных заголовка к тексту, но правильный только один. "
+        f"Верни ответ в формате JSON, где есть следующие ключи: "
+        f"text (текст на английском), "
+        f"translation (перевод текста на русский), "
+        f"headlines (список из 4 заголовков в случайном порядке), "
+        f"correct_headline_index (индекс правильного заголовка в списке headlines)."
+    )
+
+    try:
+        response = json.loads(ask(prompt))
+    except json.JSONDecodeError:
+        logger.warning("choose_the_best_headline: LLM вернула не JSON")
+        return None
+
+    response["item_type"] = "topic"
+    response["item_key"] = topic
+
+    return {"type": "choose_the_best_headline", "data": response}
+
+
+def choose_the_correct_statements(words: list[dict], level: str, topic: str) -> dict | None:
+    """Упражнение: отметить все верные утверждения о тексте."""
+    if not words or len(words) < 3:
+        return None
+
+    word_keys = [w["item_key"] for w in words]
+
+    prompt = (
+        f"Сделай упражнение по английскому для уровня {level}. "
+        f"Тема: {topic}. "
+        f"Напиши короткий текст (40-60 слов) на английском, "
+        f"используя слова: {', '.join(word_keys)}. "
+        f"Напиши 5 утверждений о тексте, где правильными будут только 2-3. "
+        f"Верни ответ в формате JSON, где есть следующие ключи: "
+        f"text (текст на английском), "
+        f"translation (перевод текста на русский), "
+        f"statements (список из 5 утверждений в случайном порядке), "
+        f"answers (список из 5 значений 0 или 1, где 1 означает, "
+        f"что соответствующее утверждение верно, в том же порядке, что и statements)."
+    )
+
+    try:
+        response = json.loads(ask(prompt))
+    except json.JSONDecodeError:
+        logger.warning("choose_the_correct_statements: LLM вернула не JSON")
+        return None
+
+    response["item_type"] = "topic"
+    response["item_key"] = topic
+
+    return {"type": "choose_the_correct_statements", "data": response}
