@@ -11,6 +11,10 @@ from eng_games import start
 # Два свободных ряда между яблоками и пустой проход у стен.
 CELLS = [(x, y) for y in (1, 4, 8, 11) for x in (2, 5, 8, 11, 14)]
 DIRECTIONS = {"u": (0, -1), "d": (0, 1), "l": (-1, 0), "r": (1, 0)}
+START = ((4, 6), (3, 6), (2, 6))
+COLS, ROWS = 17, 13
+# До десяти букв в следующем слове и три лишних яблока.
+MAX_LENGTH = COLS * ROWS - 13
 TTL = 30 * 60
 MAX_ROUNDS = 512
 
@@ -26,25 +30,48 @@ class Round:
     boards: list
     demo: bool
     base_score: int
+    body: tuple
     following: dict | None = None
+    finish: tuple | None = None
+
+
+def place(preferred, body):
+    """Переносим только перекрытые яблоки. Для повтора ходов нужен тот же порядок."""
+    occupied = set(body)
+    x, y = body[0]
+    nearby = {(x + dx, y + dy) for dx, dy in DIRECTIONS.values()}
+    blocked = occupied | nearby
+    if blocked.isdisjoint(preferred):
+        return list(preferred)
+
+    reserved = set(preferred) - blocked
+    free = [cell for cell in CELLS if cell not in blocked and cell not in reserved]
+    if len(free) + len(reserved) < len(preferred):
+        # Для длинной змейки используем и промежутки между обычными позициями.
+        grid = [(i, j) for j in range(ROWS) for i in range(COLS)]
+        free.extend(cell for cell in grid if cell not in blocked and cell not in CELLS)
+        free.extend(cell for cell in grid if cell in nearby and cell not in occupied)
+    replacements = iter(free)
+    return [cell if cell in reserved else next(replacements) for cell in preferred]
 
 
 def issue(user_id, payload):
     with _lock:
-        return _issue_locked(user_id, payload, 0)
+        return _issue_locked(user_id, payload, 0, START)
 
 
-def _issue_locked(user_id, payload, base_score):
+def _issue_locked(user_id, payload, base_score, body):
     boards = []
     for word in payload["words"]:
         word["cells"] = random.sample(CELLS, len(word["bank"]))
-        apples = dict(zip(word["cells"], word["bank"]))
-        boards.append(({"letters": list(word["word"].lower())}, apples))
+        boards.append(({"letters": list(word["word"].lower())}, word["cells"], word["bank"]))
+    # Для остальных слов точное положение тела узнаем только при проверке ходов.
+    payload["words"][0]["cells"] = place(boards[0][1], body)
     token = token_urlsafe(24)
     now = monotonic()
     while _rounds and (len(_rounds) >= MAX_ROUNDS or next(iter(_rounds.values())).expires <= now):
         _rounds.popitem(last=False)
-    _rounds[token] = Round(now + TTL, user_id, boards, payload["source"] == "demo", base_score)
+    _rounds[token] = Round(now + TTL, user_id, boards, payload["source"] == "demo", base_score, body)
     return {**payload, "round_id": token}
 
 
@@ -54,7 +81,7 @@ def check(user_id, round_id, moves, next_words=None):
         if entry is None or entry.user_id != user_id or entry.expires <= monotonic():
             return None
 
-    result = replay(entry.boards, moves)
+    result, body = replay(entry.boards, moves, entry.body)
     result["score"] += entry.base_score
     if next_words is None or result["status"] != "won":
         return result
@@ -72,19 +99,22 @@ def check(user_id, round_id, moves, next_words=None):
             if _rounds.get(round_id) is not entry or entry.expires <= monotonic():
                 return None
             if entry.following is None:
-                entry.following = _issue_locked(user_id, payload, result["score"])
+                entry.finish = tuple(body)
+                entry.following = _issue_locked(user_id, payload, result["score"], entry.finish)
             following = entry.following
+    if entry.finish != tuple(body):
+        raise ValueError("This round already continued from a different position")
     return {**result, "next_round": following}
 
 
-def replay(boards, moves):
+def replay(boards, moves, initial_body):
     """Каждый символ — фактически сделанный шаг, включая последний при проигрыше."""
     score = 0
     cursor = 0
-    for index, (word, initial) in enumerate(boards):
-        apples = initial.copy()
-        body = [(4, 6), (3, 6), (2, 6)]
-        previous = (1, 0)
+    body = list(initial_body)
+    previous = (body[0][0] - body[1][0], body[0][1] - body[1][1])
+    for index, (word, cells, bank) in enumerate(boards):
+        apples = dict(zip(place(cells, body), bank))
         step = 0
         while cursor < len(moves):
             dx, dy = DIRECTIONS[moves[cursor]]
@@ -94,7 +124,7 @@ def replay(boards, moves):
             previous = (dx, dy)
             x, y = head = (body[0][0] + dx, body[0][1] + dy)
             reason = None
-            if not (0 <= x < 17 and 0 <= y < 13):
+            if not (0 <= x < COLS and 0 <= y < ROWS):
                 reason = "wall"
             elif head in body[:-1]:
                 reason = "self"
@@ -104,17 +134,23 @@ def replay(boards, moves):
                 else:
                     score += 1
                     step += 1
+                    if len(body) == MAX_LENGTH:
+                        body.pop()
             else:
                 body.pop()
 
             if reason:
                 if cursor != len(moves):
                     raise ValueError("Steps after loss")
-                return {"status": "lost", "reason": reason, "score": score}
+                return {"status": "lost", "reason": reason, "score": score}, body
+            # Последняя буква тоже добавляет сегмент до смены слова или набора.
+            body.insert(0, head)
             if step == len(word["letters"]):
                 if cursor == len(moves):
                     status = "won" if index == len(boards) - 1 else "word"
-                    return {"status": status, "reason": None, "score": score}
-                break  # У следующего слова своё поле и исходная длина змейки.
-            body.insert(0, head)
+                    result = {"status": status, "reason": None, "score": score}
+                    if status == "word":
+                        result["next_cells"] = place(boards[index + 1][1], body)
+                    return result, body
+                break
     raise ValueError("Incomplete word or steps after victory")

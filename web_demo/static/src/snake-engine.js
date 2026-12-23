@@ -1,13 +1,12 @@
 // Один вызов tick — один шаг. Время, паузу и отрисовку задаёт страница.
 var SnakeEngine = (() => {
   const cols = 17, rows = 13;
+  // Оставляем место для 10 букв и 3 лишних яблок, как в snake_check.py.
+  const maxLength = cols * rows - 13;
   const moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
   function startWord(game) {
     game.step = 0;
-    game.body = [{ x: 4, y: 6 }, { x: 3, y: 6 }, { x: 2, y: 6 }];
-    game.dir = "right";
-    game.turns = [];
     game.status = "playing";
     game.reason = null;
     game.eaten = null;
@@ -17,14 +16,17 @@ var SnakeEngine = (() => {
     game.apples = bank.map((letter, i) => ({ x: cells[i][0], y: cells[i][1], letter }));
   }
 
-  function create(words, score = 0) {
-    const game = { words, moves: "", index: 0, score };
+  function create(words) {
+    const game = {
+      words, moves: "", index: 0, score: 0, dir: "right", turns: [],
+      body: [{ x: 4, y: 6 }, { x: 3, y: 6 }, { x: 2, y: 6 }],
+    };
     startWord(game);
     return game;
   }
 
   function turn(game, dir) {
-    if (game.status !== "playing" || !Object.hasOwn(moves, dir) || game.turns.length >= 2) {
+    if (game.status === "lost" || !Object.hasOwn(moves, dir) || game.turns.length >= 2) {
       return false;
     }
     // Два быстрых поворота выполняем за два шага. Разворот на месте запрещён.
@@ -65,6 +67,7 @@ var SnakeEngine = (() => {
       game.apples.splice(i, 1);
       game.step++;
       game.score++;
+      if (game.body.length === maxLength) game.body.pop();
       if (game.step === word.length) {
         game.status = game.index === game.words.length - 1 ? "won" : "word";
       }
@@ -72,9 +75,17 @@ var SnakeEngine = (() => {
     game.body.unshift({ x, y });
   }
 
-  function next(game) {
-    if (game.status !== "word") return;
-    game.index++;
+  function next(game, nextWords) {
+    if (game.status === "won" && nextWords) {
+      // У набора своя история шагов. Тело, направление и очередь поворотов общие.
+      game.words = nextWords;
+      game.index = 0;
+      game.moves = "";
+    } else if (game.status === "word") {
+      game.index++;
+    } else {
+      return;
+    }
     startWord(game);
   }
 
