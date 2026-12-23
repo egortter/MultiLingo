@@ -6,7 +6,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app import app, current_user, sessions, vocabulary
+from app import app, current_user, sessions, snake_words, vocabulary
 from parts import games
 
 
@@ -138,3 +138,34 @@ class SnakeTests(unittest.TestCase):
             demo = self.student.get("/api/games/snake?demo=true").json()
             self.assertEqual((demo["source"], len(demo["words"])), ("demo", 5))
             self.assertEqual(get_words.call_count, 1)
+
+    def test_hidden_words_in_personal_and_demo_rounds(self):
+        hidden = {word for pairs in games.DEMO.values() for word, _ in pairs[:5]}
+        # Слово могло быть скрыто между чтением карточек и началом раунда.
+        cards = [{"word": w, "translation": "подсказка"} for w in ("Apple", "sun", "moon", "star", "sky", "sea")]
+        with patch.object(vocabulary, "get_words", return_value={"cards": cards}), \
+                patch.object(vocabulary, "hidden_words", return_value=hidden) as blocked:
+            for game, key in (("snake", "word"), ("wordblast", "en")):
+                payload = self.student.get(f"/api/games/{game}?user_id=815").json()
+                uid = sessions[self.student.cookies["multilingo_demo"]]
+                blocked.assert_called_with(uid)
+                self.assertEqual((payload["source"], payload["available"]), ("personal", 5))
+                self.assertCountEqual([row[key] for row in payload["words"]], [c["word"] for c in cards[1:]])
+
+            cards.clear()
+            for path, key in (("snake", "word"), ("snake?demo=true", "word"),
+                              *((f"wordblast?level={level}", "en") for level in games.DEMO)):
+                batch = self.student.get(f"/api/games/{path}").json()
+                self.assertEqual(batch["source"], "demo")
+                chosen = {row[key] for row in batch["words"]}
+                self.assertEqual(len(chosen), 5)
+                self.assertTrue(hidden.isdisjoint(chosen))
+            following = snake_words(uid, True, continuing=True)
+            self.assertTrue(hidden.isdisjoint(row["word"] for row in following["words"]))
+
+    def test_do_not_restore_hidden_words_when_demo_exhausted(self):
+        hidden = {word for pairs in games.DEMO.values() for word, _ in pairs}
+        with patch.object(vocabulary, "get_words", return_value={"cards": []}), \
+                patch.object(vocabulary, "hidden_words", return_value=hidden):
+            for path in ("snake?demo=true", "wordblast"):
+                self.assertEqual(self.student.get(f"/api/games/{path}").status_code, 409)

@@ -8,7 +8,7 @@ def update_word(word, last_res, user_id):
     conn = get_conn()
 
     row = conn.execute(
-        "SELECT frequency_rank, easy_factor, repetitions, interval, next_due_at FROM cards WHERE word = ? AND user_id = ?", (word, user_id)
+        "SELECT frequency_rank, easy_factor, repetitions, interval, next_due_at FROM cards WHERE word = ? AND user_id = ? AND easy_factor < 1e9", (word, user_id)
     ).fetchone()
     
     if not row:
@@ -42,6 +42,6 @@ def update_word(word, last_res, user_id):
     t = datetime.now().isoformat()
     nxt = (datetime.fromisoformat(t) + timedelta(days = inter)).isoformat()
 
-    conn.execute("UPDATE cards SET easy_factor = ?, repetitions = ?, interval = ?, reviewed_at = ?, next_due_at = ? WHERE word = ? AND user_id = ?", (ef, rep, inter, t, nxt, word, user_id))        
+    conn.execute("UPDATE cards SET easy_factor = ?, repetitions = ?, interval = ?, reviewed_at = ?, next_due_at = ? WHERE word = ? AND user_id = ? AND easy_factor < 1e9", (ef, rep, inter, t, nxt, word, user_id))
     conn.commit()
     conn.close()

@@ -72,6 +72,13 @@ def schedule(accounts, uid, word):
     return rows[0]
 
 
+def level_of(word):
+    # Не импортируем main до привязки соединения в дочернем процессе.
+    score = ai.get_frequency(word)
+    return next(level for minimum, level in zip((78, 70, 62, 54, 42, 0), ("A1", "A2", "B1", "B2", "C1", "C2"))
+                if score >= minimum)
+
+
 def check():
     if not __debug__ or not hasattr(os, "fork"):
         raise RuntimeError("Run under Linux without -O")
@@ -90,6 +97,12 @@ def check():
         assert request(accounts, second, "list", calls=0)["relatives"][0]["word"] == "present"
         initial = request(accounts, first, "list", calls=0)
         assert initial["cards"] == []
+        # У стартового apple сохранён старый rank=100. Уровень берём по слову.
+        assert initial["relatives"][0]["level"] == level_of("apple")
+        assert request(accounts, first, "remove", "Apple") == {"removed": True}
+        assert request(accounts, first, "list") == {"cards": [], "relatives": []}
+        assert request(accounts, first, "relative", "apple") == {"error": "missing"}
+        assert request(accounts, first, "remove", "missing") == {"removed": False}
         words = ["time", "hand", "way", "day"]
         with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
             db.executemany("INSERT INTO relatives(user_id, word, frequency_rank) VALUES (?,?,?)",
@@ -107,6 +120,7 @@ def check():
             added = request(accounts, first, "relative", word, calls=0 if word == shared else 1)
             assert added["added"] is True
             assert_card(added["card"], word)
+            assert added["card"]["level"] == level_of(word)
         assert request(accounts, first, "add", shared)["added"] is False
         assert_details(request(accounts, first, "details", shared), shared)
         listing = request(accounts, first, "list")
@@ -150,8 +164,46 @@ def check():
         assert request(accounts, first, "add", "listening", calls=0)["added"] is False
         assert len(request(accounts, first, "list", calls=0)["cards"]) == 5
         assert len(request(accounts, second, "list", calls=0)["cards"]) == 1
+        # Отложенный ответ генератора не должен снова предложить скрытые слова.
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
+            db.execute("INSERT INTO relatives(user_id,word,frequency_rank) VALUES (?,?,?)",
+                       (first, "train station", 55))
+        assert request(accounts, first, "remove", "train station")["removed"]
+        assert request(accounts, first, "remove", shared.upper())["removed"]
+        def delayed(payload):
+            return {"_change": {"relatives": [(word, 99, "Test", "Тест")
+                                              for word in ("APPLE", "Train Station", shared)]}}
+        word_store.dispatch(accounts / "site.sqlite3", {"user": first, "action": "list"}, delayed)
+        after = request(accounts, first, "list")
+        assert after["relatives"] == [] and len(after["cards"]) == 4
+        assert request(accounts, first, "cards")["total"] == 4
+        assert request(accounts, first, "answer", shared, 4) == {"saved": False}
+        assert request(accounts, first, "details", shared) == {"error": "missing"}
+        assert request(accounts, second, "cards")["total"] == 1
+        assert schedule(accounts, second, shared) == untouched
+        assert request(accounts, first, "add", shared, calls=0)["added"]
+        assert shared in {row["word"] for row in request(accounts, first, "cards")["cards"]}
+        assert request(accounts, first, "add", "apple", calls=0)["card"]["level"] == level_of("apple")
+        # Два старых написания одного слова и отклонённое предложение во время сохранения.
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
+            db.executemany("INSERT INTO cards(user_id,word,meaning,translation,frequency_rank) VALUES (?,?,?,?,?)",
+                           [(first, word, "Do not", "не надо", 50) for word in ("Don’t", "don't")])
+            db.execute("INSERT INTO relatives(user_id,word,frequency_rank) VALUES (?,?,?)", (first, "later", 50))
+        assert request(accounts, first, "remove", "don't")["removed"]
+        assert request(accounts, first, "add", "don't", calls=0)["added"]
+        assert request(accounts, first, "details", "don't", calls=0)["meaning"] == "Do not"
+
+        def slow_save(payload):
+            assert request(accounts, first, "remove", "later")["removed"]
+            return {"added": True, "card": {"word": "later", "meaning": "Later", "translation": "позже"},
+                    "_change": {"rank": 50}}
+
+        result = word_store.dispatch(accounts / "site.sqlite3",
+                                     {"user": first, "action": "relative", "text": "later"}, slow_save)
+        assert result == {"error": "missing"}
+        assert request(accounts, first, "details", "later") == {"error": "missing"}
         assert [p.name for p in accounts.iterdir()] == ["site.sqlite3"]
-    print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, duplicates and two accounts")
+    print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, A1–C2, hide/restore and two accounts")
 
 
 if __name__ == "__main__":

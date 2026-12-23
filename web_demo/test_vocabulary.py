@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
-from app import app, voice
+from app import app, sessions, vocabulary, voice
 
 
 class VocabularyAudioTests(unittest.TestCase):
@@ -62,3 +62,32 @@ class VocabularyAudioTests(unittest.TestCase):
         tts.assert_called_once()
         self.assertEqual(tts.call_args.args, ("station",))
         self.assertFalse(Path(tts.call_args.kwargs["output_filename"]).parent.exists())
+
+
+class VocabularyRemovalTests(unittest.TestCase):
+    def test_owner_from_session_and_cache_invalidation(self):
+        vocabulary._cached_details.cache_clear()
+        self.addCleanup(vocabulary._cached_details.cache_clear)
+        data = {"word": "train station"}
+        with TestClient(app) as client, patch.object(vocabulary, "hidden_words", return_value=set()), \
+                patch.object(vocabulary, "_call") as call:
+            def remove(payload):
+                return client.post("/api/vocabulary/remove", json=payload)
+
+            for invalid in ({"word": " "}, {"word": 1}, {"word": "x" * 241}, {**data, "user_id": 88}):
+                self.assertEqual(remove(invalid).status_code, 422)
+            call.assert_not_called()
+            call.return_value = {"removed": False}
+            self.assertEqual(remove(data).status_code, 404)
+            call.return_value = {**data, "example": {"en": "The train station.", "ru": "Вокзал."}}
+            self.assertEqual(client.post("/api/vocabulary/details", json=data).status_code, 200)
+            call.return_value = {"removed": True}
+            self.assertEqual(remove(data).json(), {"removed": True})
+            uid = sessions[client.cookies["multilingo_demo"]]
+            call.assert_called_with("remove", uid, data["word"])
+            call.side_effect = vocabulary.MissingWord
+            self.assertEqual(client.post("/api/vocabulary/details", json=data).status_code, 404)
+
+    def test_database_failure_does_not_report_success(self):
+        with TestClient(app) as client, patch.object(vocabulary, "_call", side_effect=vocabulary.Unavailable):
+            self.assertEqual(client.post("/api/vocabulary/remove", json={"word": "home"}).status_code, 503)

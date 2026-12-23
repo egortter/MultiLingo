@@ -48,7 +48,7 @@ class Attempt(BaseModel):
 
 @app.get("/api/course")
 def exercises(user_id: int = Depends(current_user)):
-    return course.get_course(data.solved_exercises(user_id))
+    return course.get_course(data.solved_exercises(user_id), vocabulary.hidden_words(user_id))
 
 
 @app.get("/api/lesson")
@@ -59,7 +59,7 @@ def lesson(user_id: int = Depends(current_user)):
 @app.post("/api/attempts")
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
-        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer)
+        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer, vocabulary.hidden_words(user_id))
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
 
@@ -149,6 +149,11 @@ class CardAnswer(DictionaryWord):
 @app.exception_handler(vocabulary.MissingWord)
 async def missing_word(request, error):
     return JSONResponse({"detail": "Этого слова нет в твоём списке."}, status_code=404)
+
+
+@app.post("/api/vocabulary/remove")
+def remove_word(item: DictionaryWord, user_id: int = Depends(current_user)):
+    return vocabulary.remove_word(item.word, user_id)
 
 
 @app.post("/api/vocabulary/details")
@@ -302,9 +307,11 @@ class SnakeCheck(BaseModel):
 def snake_words(user_id, demo, *, continuing=False):
     try:
         cards = [] if demo else vocabulary.get_words(user_id).get("cards", [])
+        return games.snake_round(cards, continuing=continuing, hidden=vocabulary.hidden_words(user_id))
+    except games.InsufficientWords:
+        raise HTTPException(409, "Add five short words to your dictionary to play.") from None
     except (OSError, RuntimeError):
         raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
-    return games.snake_round(cards, continuing=continuing)
 
 
 @app.get("/api/games/snake")
@@ -334,7 +341,10 @@ def wordblast(response: Response, level: int = Query(1, ge=1, le=3),
               user_id: int = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     try:
-        return games.issue_wordblast(user_id, vocabulary.get_words(user_id)["cards"], level)
+        cards = vocabulary.get_words(user_id)["cards"]
+        return games.issue_wordblast(user_id, cards, level, hidden=vocabulary.hidden_words(user_id))
+    except games.InsufficientWords:
+        raise HTTPException(409, "Choose another level or add more words to your dictionary.") from None
     except vocabulary.Unavailable:
         raise
     except (OSError, RuntimeError):

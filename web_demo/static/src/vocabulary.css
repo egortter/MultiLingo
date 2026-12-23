@@ -16,14 +16,21 @@
 #add-status:not(:empty), #word-status:not(:empty) { margin-bottom: 14px; padding: 10px 16px; border-radius: 14px; background: var(--canvas); }
 .entries { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; scroll-margin-top: 12px; }
 .entries thead th { padding-block: 4px 12px; color: var(--muted); font-size: 14px; font-weight: 580; }
-.entries thead th:nth-child(1) { width: 28%; }
-.entries thead th:nth-child(2) { width: 25%; }
+.entries thead th:nth-child(1) { width: 31%; }
+.entries thead th:nth-child(2) { width: 22%; }
 .entries tbody tr { border-top: 1px solid var(--line); }
 .entries th, .entries td { padding: 20px 20px 20px 0; overflow-wrap: anywhere; vertical-align: top; }
 .entries td:first-child { padding-top: 13px; }
 .entries tr:last-child td { padding-bottom: 2px; }
 .entries :is(th, td):last-child { padding-right: 0; }
 .entry-word { display: flex; align-items: center; gap: 10px; font-weight: 660; font-size: 18px; }
+.word-level {
+  display: inline-block; vertical-align: middle; padding: 2px 8px; border-radius: 8px;
+  background: #f0edff; color: #5140ad; font-size: 13px; font-weight: 650; white-space: nowrap;
+}
+.entry-definition { display: flex; justify-content: space-between; gap: 16px; }
+.entry-actions { display: flex; flex: none; flex-direction: column; gap: 5px; margin-top: -7px; }
+.entry-actions button { padding: 8px 13px; min-height: 40px; border-radius: 12px; font-size: 14px; font-weight: 620; }
 .entry-label { display: none; }
 .entries .meaning { white-space: pre-line; }
 .entries .translation { font-weight: 560; }
@@ -32,11 +39,24 @@
 .entries small:not(:empty) { display: block; color: #a43828; margin-top: 6px; }
 .entries [data-retry] { background: transparent; color: #5140ad; font-size: 14px; text-decoration: underline; }
 .entries [data-add] {
-  display: inline-flex; align-items: center; gap: 5px; background: var(--yellow); border-radius: 12px;
-  font-size: 14px; font-weight: 620; margin-top: 9px; padding: 8px 13px;
+  display: inline-flex; align-items: center; gap: 5px; background: var(--yellow);
 }
 .entries [data-add]:hover { background: #ffd53d; }
-.entries [data-add]:disabled, .pager button:disabled { opacity: .48; cursor: default; }
+.entries [data-remove] { color: var(--muted); background: transparent; }
+.entries [data-remove]:enabled:is(:hover, :focus-visible) { color: #8e2c1e; background: #fff1ea; }
+.entry-actions button:disabled, .pager button:disabled { opacity: .48; cursor: default; }
+#remove-word {
+  width: min(420px, 90%); padding: 26px; border: 0; border-radius: var(--radius);
+  color: var(--ink); overflow-wrap: anywhere;
+}
+#remove-word::backdrop { background: rgb(32 32 31 / 42%); }
+#remove-word h2 { font-size: 23px; }
+#remove-word p { color: var(--muted); margin-top: 12px; }
+#remove-word #remove-error { color: #a43828; }
+#remove-word > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+#remove-word button { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 610; background: #f3f2ee; }
+#remove-word #remove-confirm { background: #a43828; color: white; }
+#remove-word button:disabled { opacity: .65; cursor: wait; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 26px; }
 .pager .icon { width: 17px; height: 17px; }
 .pager span { font-size: 14px; font-weight: 560; font-variant-numeric: tabular-nums; }
@@ -88,7 +108,10 @@
   .entries td, .entries td:first-child { display: block; padding: 0; }
   .entry-label { display: block; margin: 11px 0 1px; color: var(--muted); font-size: 13px; font-weight: 570; }
   .entries td:first-child { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .entries [data-add] { margin: 0; min-height: 40px; }
+  .entry-definition { display: block; }
+  .entry-actions { flex-direction: row; flex-wrap: wrap; margin-top: 12px; gap: 8px; }
+  .entry-actions button { min-height: 44px; }
+  .entries [data-remove] { background: #f3f2ee; }
   .entries small { flex-basis: 100%; }
   .entries small:empty { display: none; }
 }

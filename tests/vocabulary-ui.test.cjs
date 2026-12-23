@@ -10,7 +10,7 @@ const html = readFileSync(path.join(dir, "vocabulary.html"), "utf8");
 const source = readFileSync(path.join(dir, existsSync(path.join(dir, "src/vocabulary.js")) ? "src/vocabulary.js" : "vocabulary.js"), "utf8");
 const url = "/api/vocabulary";
 const tick = () => new Promise(resolve => setImmediate(resolve));
-const card = word => ({ word, meaning: "Meaning of " + word, translation: "Перевод " + word });
+const card = word => ({ word, level: "A2", meaning: "Meaning of " + word, translation: "Перевод " + word });
 const details = word => card(word);
 
 async function page(t, saved, candidates, failOnce = []) {
@@ -25,16 +25,29 @@ async function page(t, saved, candidates, failOnce = []) {
   });
   delete w.IntersectionObserver;
   const $ = selector => w.document.querySelector(selector);
+  const dialog = $("#remove-word");
+  dialog.showModal ??= () => { dialog.open = true; };
+  dialog.close ??= () => { dialog.open = false; };
+  const channel = { messages: [], postMessage(value) { this.messages.push(value); } };
+  w.BroadcastChannel = class {
+    constructor(name) { channel.name = name; return channel; }
+  };
   const rows = id => Array.from(w.document.querySelectorAll("#" + id + " tr[data-word]"), row => row.dataset.word);
   const row = (id, word) => $("#" + id + ' tr[data-word="' + word + '"]');
   const failed = new Set(failOnce);
   const cards = saved.map(card);
-  let relatives = candidates.map((word, i) => ({ word, frequency_rank: 100 - i }));
+  let relatives = candidates.map((word, i) => ({ word, level: "B1", frequency_rank: 100 - i }));
   let loading = 0;
   w.api = async (endpoint, { method = "GET", body } = {}) => {
     calls.push({ method, endpoint, body: body && JSON.parse(JSON.stringify(body)) });
     if (method === "GET" && endpoint === url) {
       return structuredClone({ cards, relatives });
+    }
+    if (method === "POST" && endpoint === url + "/remove") {
+      const index = cards.findIndex(item => item.word === body.word);
+      if (index >= 0) cards.splice(index, 1);
+      relatives = relatives.filter(item => item.word !== body.word);
+      return { removed: true };
     }
     if (method === "POST" && endpoint === url + "/details") {
       if (loading++) errors.push("Параллельная загрузка переводов");
@@ -57,7 +70,7 @@ async function page(t, saved, candidates, failOnce = []) {
   runInContext(source, dom.getInternalVMContext(), { filename: "vocabulary.js" });
   await tick();
   assert.deepEqual(calls[0], { method: "GET", endpoint: url, body: undefined });
-  return { $, calls, rows, row, w };
+  return { $, calls, rows, row, w, dialog, channel };
 }
 
 function checkCells(row, word) {
@@ -72,6 +85,10 @@ test("Только три колонки. Сохранённые слова не
   const { row, calls, $ } = await page(t, ["calm"], ["journey"]);
   checkCells(row("words", "calm"), "calm");
   checkCells(row("relatives", "journey"), "journey");
+  assert.equal($("#words .word-level").textContent, "A2");
+  assert.equal($("#relatives .word-level").textContent, "B1");
+  assert.equal($("#relatives .word-level").hidden, false);
+  assert.match($("#words .word-level").title, /Estimated CEFR/);
   for (const id of ["vocabulary", "suggestions"]) {
     assert.equal($("#" + id + " thead tr").cells.length, 3);
   }
@@ -79,6 +96,81 @@ test("Только три колонки. Сохранённые слова не
   assert.deepEqual(calls.slice(1), [
     { method: "POST", endpoint: url + "/details", body: { word: "journey", include_example: false } },
   ]);
+});
+
+test("Удаление требует подтверждения, отмена сохраняет слово и не отправляет запрос", async t => {
+  const { $, calls, rows, dialog, channel } = await page(t, ["calm"], ["journey"]);
+  calls.length = 0;
+  const remove = $("#words [data-remove]");
+  assert.equal(remove.textContent, "Remove");
+  remove.click();
+  assert.ok(dialog.open);
+  assert.match($("#remove-title").textContent, /calm/);
+  $("#remove-cancel").click();
+  assert.ok(!dialog.open);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(rows("words"), ["calm"]);
+  remove.click();
+  $("#remove-confirm").click();
+  $("#remove-confirm").click();
+  await tick();
+  assert.deepEqual(calls, [{ method: "POST", endpoint: url + "/remove", body: { word: "calm" } }]);
+  assert.equal(channel.name, "multilingo-vocabulary");
+  assert.deepEqual(channel.messages, ["changed"]);
+  assert.equal(dialog.open, false);
+  assert.deepEqual(rows("words"), []);
+  assert.equal($("#word-count").textContent, "0");
+  assert.ok($("#vocabulary").hidden && !$("#empty").hidden);
+  assert.deepEqual(rows("relatives"), ["journey"]);
+});
+
+test("Скрытие последней рекомендации на странице возвращает на предыдущую", async t => {
+  const { $, rows, calls, channel } = await page(t, ["calm"], ["hand", "ice", "journey", "kite"]);
+  $("#relatives-next").click();
+  await tick();
+  calls.length = 0;
+  const hide = $("#relatives [data-remove]");
+  assert.equal(hide.textContent, "Hide");
+  hide.click();
+  assert.match($("#remove-title").textContent, /kite/);
+  $("#remove-confirm").click();
+  await tick();
+  assert.deepEqual(calls, [{ method: "POST", endpoint: url + "/remove", body: { word: "kite" } }]);
+  assert.deepEqual(rows("relatives"), ["hand", "ice", "journey"]);
+  assert.equal($("#relative-count").textContent, "3");
+  assert.ok($("#relatives-pages").hidden);
+  assert.deepEqual(rows("words"), ["calm"]);
+  channel.onmessage();
+  await tick();
+  assert.deepEqual(rows("relatives"), ["hand", "ice", "journey"]);
+});
+
+test("Ошибка оставляет строку, повтор удаляет, старый ответ не возвращает слово", async t => {
+  const { $, calls, rows, w, dialog, channel } = await page(t, [], ["journey"]);
+  const api = w.api;
+  w.api = async () => { throw new Error("Please try again."); };
+  $("#relatives [data-remove]").click();
+  $("#remove-confirm").click();
+  await tick();
+  assert.ok(dialog.open && !$("#remove-confirm").disabled);
+  assert.match($("#remove-error").textContent, /try again/);
+  assert.deepEqual(rows("relatives"), ["journey"]);
+  assert.deepEqual(channel.messages, []);
+
+  const stale = Promise.withResolvers();
+  w.api = () => stale.promise;
+  channel.onmessage();
+  w.api = api;
+  calls.length = 0;
+  $("#remove-confirm").click();
+  assert.ok($("#relatives [data-add]").disabled);
+  await tick();
+  stale.resolve({ cards: [], relatives: [card("journey")] });
+  await tick();
+  assert.deepEqual(calls, [{ method: "POST", endpoint: url + "/remove", body: { word: "journey" } }]);
+  assert.deepEqual(rows("relatives"), []);
+  assert.ok($("#suggestions").hidden && !$("#no-relatives").hidden);
+  assert.equal($("#relative-count").textContent, "0");
 });
 
 test("Добавление кандидата обновляет обе таблицы с сервера", async t => {

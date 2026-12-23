@@ -70,7 +70,7 @@ class SnakeCheckTests(TestCase):
             again = self.post(token, ROUTE, endless=True).json()
             self.assertEqual(result, again)
             self.assertEqual(result["score"], 5)
-            following.assert_called_once_with([], continuing=True)
+            following.assert_called_once_with([], continuing=True, hidden=set())
             batch = result["next_round"]
             self.assertNotEqual(batch["words"][0]["word"], "e")
             new = batch["round_id"]

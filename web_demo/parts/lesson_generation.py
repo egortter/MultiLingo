@@ -10,7 +10,7 @@ import sqlite3
 import ssl
 import time
 
-from parts import lesson_source, lesson_tasks
+from parts import lesson_source, lesson_tasks, word_store
 
 log = logging.getLogger(__name__)
 LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
@@ -18,11 +18,13 @@ INTERESTS = {"travel", "music", "film", "science", "games", "sport", "arts"}
 GOALS = {"travel", "study", "friends", "work"}
 
 
-def snapshot(db, user_id):
+def snapshot(db, user_id, *, hidden=None):
     """Отсекаем служебные lesson:101 и не держим БД сайта во время запроса к модели."""
     user = db.execute("SELECT english_level,learning_goal FROM users WHERE id=?", (user_id,)).fetchone()
     if not user:
         raise ValueError("Missing profile")
+    if hidden is None:
+        hidden = word_store.hidden_words(db, user_id)
     level, goal = user
     interests = db.execute("SELECT name,priority FROM interests WHERE user_id=? ORDER BY priority DESC",
                            (user_id,)).fetchall()
@@ -47,6 +49,7 @@ def snapshot(db, user_id):
     copy.executemany("INSERT INTO goals VALUES (1,?,?,?,?,?,'learning',NULL)", [
         (kind, key, display, priority, wrong) for kind, key, display, priority, wrong in due
         if re.fullmatch(r"[a-zA-Z][A-Za-z _'-]{0,46}", key)
+        and not (kind == "word" and lesson_tasks.is_hidden_word(key, hidden))
         and re.fullmatch(r"[a-zA-Zа-яА-ЯёЁ ,_()'’-]{1,70}", display)
     ])
     copy.commit()
@@ -96,7 +99,7 @@ def safe_task(function):
     return generate_task
 
 
-def vocabulary(items, count):
+def vocabulary(items, count, hidden=()):
     """Проверяем список до запросов на генерацию упражнений."""
     if not isinstance(items, list):
         raise ValueError("Expected a word list")
@@ -109,7 +112,7 @@ def vocabulary(items, count):
             translation = lesson_tasks._text(pair.get("display"), 70)
         except ValueError:
             continue
-        if len(word) <= 48 and re.search("[А-Яа-яЁё]", translation):
+        if len(word) <= 48 and not lesson_tasks.is_hidden_word(word, hidden) and re.search("[А-Яа-яЁё]", translation):
             result.setdefault(word, {"item_key": word, "display": translation})
     if len(result) < min(5, count):
         raise ValueError("Insufficient vocabulary")
@@ -118,7 +121,8 @@ def vocabulary(items, count):
 
 def generate(get_connection, user_id, *, request=gateway):
     with get_connection() as db:
-        profile = snapshot(db, user_id)
+        hidden = word_store.hidden_words(db, user_id)
+        profile = snapshot(db, user_id, hidden=hidden)
 
     deadline = time.monotonic() + 420
     failures = 0
@@ -150,9 +154,14 @@ def generate(get_connection, user_id, *, request=gateway):
                     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.I)
                     obj = json.loads(raw)
                     if words:
-                        obj = vocabulary(obj, int(words.group(1)))
+                        obj = vocabulary(obj, int(words.group(1)), hidden)
                     elif not isinstance(obj, dict):
                         raise ValueError
+                    elif hidden and isinstance(obj.get("words"), list) and any(
+                        lesson_tasks.is_hidden_word(w, hidden) for w in obj["words"] if isinstance(w, str)
+                    ):
+                        # Например, для «лишнего слова» модель может выйти за пределы списка.
+                        raise ValueError("Hidden vocabulary option")
                     raw = json.dumps(obj, ensure_ascii=False)
                 elif not re.fullmatch("[a-zA-Z][a-zA-Z _'-]{0,58}", raw.strip()):
                     raise ValueError

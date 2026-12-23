@@ -3,6 +3,8 @@ import re
 from string import ascii_lowercase
 from unicodedata import normalize as unicode_normalize
 
+from parts.word_store import word_key
+
 
 def _require(ok):
     if not ok:
@@ -26,6 +28,11 @@ def _word(value):
     word = _text(value, 100).casefold()
     _require(re.fullmatch(r"[a-z]+(?:[ '’-][a-z]+)*", word))
     return word
+
+
+def is_hidden_word(word, hidden):
+    # В словарь выделенное слово попадает с прямым апострофом.
+    return word_key(word.strip()) in hidden
 
 
 def _items(values, count, clean=_text):

@@ -19,13 +19,30 @@ from eng_games import functionworldblast, start
 
 DEMO = {
     1: (("apple", "яблоко"), ("house", "дом"), ("water", "вода"),
-        ("chair", "стул"), ("bread", "хлеб")),
+        ("chair", "стул"), ("bread", "хлеб"), ("cloud", "облако"),
+        ("tiger", "тигр"), ("lemon", "лимон"), ("glass", "стакан"), ("river", "река")),
     2: (("journey", "путешествие"), ("station", "станция"), ("passport", "паспорт"),
-        ("suitcase", "чемодан"), ("traveller", "путешественник")),
+        ("suitcase", "чемодан"), ("traveller", "путешественник"), ("airport", "аэропорт"),
+        ("platform", "платформа"), ("luggage", "багаж"), ("arrival", "прибытие"), ("departure", "отправление")),
     3: (("achievement", "достижение"), ("opportunity", "возможность"),
         ("imagination", "воображение"), ("environment", "окружающая среда"),
-        ("independent", "независимый")),
+        ("independent", "независимый"), ("responsibility", "ответственность"),
+        ("contribution", "вклад"), ("development", "развитие"),
+        ("inspiration", "вдохновение"), ("conversation", "разговор")),
 }
+
+
+class InsufficientWords(Exception):
+    pass
+
+
+def _demo_words(hidden, *, level=None, continuing=False):
+    # Первые пять слов привычные, остальные заменяют скрытые на том же уровне.
+    pool = DEMO[1] + DEMO[2] if level is None else DEMO[level]
+    allowed = [pair for pair in pool if pair[0] not in hidden]
+    if len(allowed) < 5:
+        raise InsufficientWords
+    return random.sample(allowed, 5) if continuing else allowed[:5]
 
 
 class RoundProgress:
@@ -49,8 +66,8 @@ BLAST_TTL = 30 * 60
 MAX_BLAST_ROUNDS = 512
 
 
-def issue_wordblast(user_id, cards, level):
-    payload = wordblast_round(cards, level)
+def issue_wordblast(user_id, cards, level, *, hidden=frozenset()):
+    payload = wordblast_round(cards, level, hidden=hidden)
     letters = "".join(word["letter"] for word in payload["words"])
     token = token_urlsafe(24)
     with _blast_lock:
@@ -78,19 +95,19 @@ def finish_wordblast(user_id, token, letters, seconds, save_activity):
     return True
 
 
-def wordblast_round(cards, level):
+def wordblast_round(cards, level, *, hidden=frozenset()):
     # Один закрытый временный файл на запрос. Формат задаёт функция Егора.
     words = {}
     for card in cards:
         word = (card.get("word") or "").strip().lower()
         clue = " ".join((card.get("translation") or "").replace(";", ",").split())
-        if re.fullmatch("[a-z]{1,20}", word) and clue and clue != "-":
+        if word not in hidden and re.fullmatch("[a-z]{1,20}", word) and clue and clue != "-":
             ef = card.get("easy_factor") or 2.5
             words.setdefault(word, (clue, ef if math.isfinite(ef) and ef > 0 else 2.5))
 
     personal = len(words) >= 5
     with NamedTemporaryFile(mode="w", encoding="utf-8") as source:
-        entries = words if personal else {word: (clue, 2.5) for word, clue in DEMO[level]}
+        entries = words if personal else {word: (clue, 2.5) for word, clue in _demo_words(hidden, level=level)}
         for word, (clue, factor) in entries.items():
             source.write(f"{word};{factor};{clue}\n")
         source.flush()
@@ -105,19 +122,19 @@ def wordblast_round(cards, level):
     }
 
 
-def snake_round(cards, *, continuing=False):
+def snake_round(cards, *, continuing=False, hidden=frozenset()):
     """Словарь сайта отдаёт карточки без коэффициента. У них равные шансы."""
     words = {}
     for card in cards:
         word = (card.get("word") or "").strip()
         definition = (card.get("translation") or "").strip() or (card.get("meaning") or "").strip()
-        if definition and re.fullmatch(r"[a-zA-Z]{1,10}", word):
+        if definition and word.lower() not in hidden and re.fullmatch(r"[a-zA-Z]{1,10}", word):
             words.setdefault(word.lower(), definition)
 
     # В main есть make_round_word, в установленной версии ещё и prepare_round.
     pool = [(word, meaning, 2.5) for word, meaning in words.items()]
     if len(pool) < 5:
-        examples = random.sample(DEMO[1] + DEMO[2], 5) if continuing else DEMO[1]
+        examples = _demo_words(hidden, continuing=continuing)
         selected = [start.make_round_word(word, clue, 2.5) for word, clue in examples]
     elif hasattr(start, "prepare_round"):
         selected = start.prepare_round(pool)

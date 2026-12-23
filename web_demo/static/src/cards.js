@@ -318,6 +318,14 @@
     show(true);
   };
 
+  // Слово могли убрать в другой вкладке. Сбрасываем и уже загруженный All words.
+  try {
+    if ("BroadcastChannel" in window) {
+      const dictionaryEvents = new BroadcastChannel("multilingo-vocabulary");
+      dictionaryEvents.onmessage = () => window.location.reload();
+    }
+  } catch { /* Вкладки могут быть изолированы. Сервер отклонит устаревшую оценку. */ }
+
   retry.onclick = () => load();
   load();
 })();

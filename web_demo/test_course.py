@@ -1,5 +1,6 @@
 """Курс из ветки lessons. Генератор, сеть и база не нужны."""
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -46,6 +47,13 @@ class CourseTests(unittest.TestCase):
         self.assertEqual(self.submit(101, "b")["progress"], {"attempts": 12, "correct": 12, "solved": 11})
         with TestClient(app) as other:
             self.assertFalse(any(task["solved"] for task in other.get("/api/course").json()))
+
+    def test_hide_from_fixed_vocabulary_tasks_and_reject_old_answers(self):
+        with patch("app.vocabulary.hidden_words", return_value={"address", "arrival", "hotel", "business"}):
+            self.assertEqual([task["exercise_id"] for task in self.course()], list(range(105, 112)))
+            self.submit(104, "business", 422)
+            self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
+        self.assertEqual(len(self.course()), 11)
 
     def test_mistakes_and_old_example_do_not_complete_the_course(self):
         self.submit(1, "b")
