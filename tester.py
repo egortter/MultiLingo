@@ -81,11 +81,10 @@ class Tester:
         return normalized_subtype
 
     def _save_to_db(self, payload: dict[str, Any]) -> Any:
-        """Передаёт попытку callback-функции или выводит её для локальной проверки."""
+        """Без обработчика только возвращаем результат проверки, без записи в журнал."""
         if self.db_save_callback is not None:
             return self.db_save_callback(payload)
 
-        print("[DB LOG]:", json.dumps(payload, ensure_ascii=False, indent=2))
         return None
 
     @staticmethod
@@ -306,11 +305,11 @@ class Tester:
         score = round((grammar_score + meaning_score) / 2, 2)
 
         errors = ai_result.get("errors", [])
-        if not isinstance(errors, list):
+        if not isinstance(errors, list) or not all(isinstance(e, str) for e in errors):
             raise ValueError("Поле errors в ответе AI должно быть списком")
 
         key = self._resolve_item_key(task_id, item_key)
-        observation_display = display or task_prompt.strip() or f"Задание {task_id}"
+        observation_display = display or f"Задание {task_id}"
         payload = self._build_attempt(
             activity_type=activity_type,
             score=score,
@@ -338,6 +337,7 @@ class Tester:
         user_answer: str,
         correct_answer: str,
         *,
+        normalizer: Optional[Callable[[str], str]] = None,
         item_type: str = "word",
         item_key: Optional[str] = None,
         display: Optional[str] = None,
@@ -345,14 +345,16 @@ class Tester:
         observations: Optional[Iterable[Mapping[str, Any]]] = None,
     ) -> dict[str, Any]:
         activity_type = self._validate_subtype(2, task_subtype)
-        normalized_user = self._normalize_text(user_answer)
-        normalized_correct = self._normalize_text(correct_answer)
+        # У курсов есть свои правила для сокращений и знаков препинания.
+        normalize = normalizer or self._normalize_text
+        normalized_user = normalize(user_answer)
+        normalized_correct = normalize(correct_answer)
 
         # Два пустых ответа не считаются правильным совпадением.
         is_correct = bool(normalized_correct) and normalized_user == normalized_correct
         score = 100 if is_correct else 0
         key = self._resolve_item_key(task_id, item_key)
-        observation_display = display or str(correct_answer).strip() or key
+        observation_display = display or f"Задание {task_id}"
 
         payload = self._build_attempt(
             activity_type=activity_type,
@@ -386,6 +388,9 @@ class Tester:
         user_clean = re.sub(r"\s+", "", str(user_digits or ""))
         correct_clean = re.sub(r"\s+", "", str(correct_digits or ""))
 
+        if not re.fullmatch(r"[0-9]+", correct_clean) or not re.fullmatch(r"[0-9]*", user_clean):
+            raise ValueError("Ожидается последовательность цифр")
+
         correct_count = sum(
             user_char == correct_char
             for user_char, correct_char in zip(user_clean, correct_clean)
@@ -400,7 +405,7 @@ class Tester:
         )
 
         key = self._resolve_item_key(task_id, item_key)
-        observation_display = display or correct_clean or key
+        observation_display = display or f"Задание {task_id}"
         payload = self._build_attempt(
             activity_type=activity_type,
             score=correct_count,
