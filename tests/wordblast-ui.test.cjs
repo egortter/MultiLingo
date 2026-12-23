@@ -26,6 +26,15 @@ function page(t) {
     assert.deepEqual(errors, []);
   });
   const $ = id => w.document.getElementById(id);
+  const fx = { bursts: [], active: false };
+  w.WordBlastFX = {
+    play(row, points, finale) {
+      const index = Array.from($("slots").children).indexOf(row);
+      fx.bursts.push([index, points, finale]);
+      fx.active = true;
+    },
+    clear() { fx.active = false; },
+  };
   const key = (key, options = {}) => w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key, ...options }));
   const level = id => w.document.querySelector('[data-level="' + id + '"]').click();
   w.api = (url, { method = "GET" } = {}) => new Promise((resolve, reject) => {
@@ -38,11 +47,11 @@ function page(t) {
   assert.ok(w.document.querySelector('script[src="src/wordblast.js"]'));
   runInContext(script, dom.getInternalVMContext(), { filename: "wordblast.js" });
   assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/games/wordblast?level=1"]]);
-  return { $, key, calls, level, rows: $("slots").children, tiles: $("tiles").children };
+  return { $, key, calls, level, fx, rows: $("slots").children, tiles: $("tiles").children };
 }
 
 test("Две P расходуются отдельно. За ошибку снимаются очки, буква доступна повторно", async t => {
-  const { $, key, calls, rows, tiles } = page(t);
+  const { $, key, calls, rows, tiles, fx } = page(t);
   await calls[0].ok();
   assert.equal($("source").textContent, "My words");
   assert.ok($("demo-note").hidden);
@@ -54,6 +63,7 @@ test("Две P расходуются отдельно. За ошибку сни
   p.click();
   p.click();
   assert.ok(p.disabled && !otherP.disabled);
+  assert.deepEqual(fx.bursts, [[0, 10, false]]);
   assert.equal($("score").textContent, "10 pts");
   assert.equal(rows[1].getAttribute("aria-pressed"), "true");
   rows[2].click();
@@ -62,17 +72,23 @@ test("Две P расходуются отдельно. За ошибку сни
   assert.ok(!otherP.disabled && !rows[2].disabled);
   assert.equal($("meter").value, 1);
   assert.match($("message").textContent, /Try/);
+  assert.equal(fx.bursts.length, 1);
   key("k");
   key("A");
   key("n");
   key("p");
   assert.equal($("score").textContent, "45 pts");
+  assert.deepEqual(fx.bursts, [
+    [0, 10, false], [2, 10, false], [3, 10, false], [4, 10, false], [1, 10, true],
+  ]);
   assert.equal($("meter").value, 5);
   assert.ok([...tiles, ...rows].every(b => b.disabled));
   assert.ok(!$("next").hidden && $("tiles").hidden);
   key("ArrowDown");
   assert.equal(calls.length, 1);
+  assert.ok(fx.active);
   $("next").click();
+  assert.ok(!fx.active);
   await calls[1].ok();
   assert.equal($("score").textContent, "0 pts");
   assert.ok([...tiles, ...rows].every(b => !b.disabled));
@@ -97,7 +113,7 @@ test("Стрелки выбирают незаполненные слова по
 });
 
 test("Смена уровня игнорирует запоздалый ответ. Для пробных слов видна ссылка в словарь", async t => {
-  const { $, calls, level, key } = page(t);
+  const { $, calls, level, key, fx } = page(t);
   level(2);
   level(3);
   assert.equal(calls[1].url, "/api/games/wordblast?level=2");
@@ -112,6 +128,9 @@ test("Смена уровня игнорирует запоздалый отве
   key("p");
   key("n");
   assert.equal($("score").textContent, "27 pts");
+  assert.deepEqual(fx.bursts, [[0, 40, false]]);
+  level(1);
+  assert.ok(!fx.active);
 });
 
 test("При ошибке словаря можно повторить загрузку, подсказки остаются текстом", async t => {
@@ -158,7 +177,7 @@ function pointerGame(t, pointerType = "mouse") {
 }
 
 test("Мышью можно бросить любую плитку на перевод, номер или слово. Промах штрафует ровно один раз", async t => {
-  const { $, calls, rows, tile, down, up, pointer, ghost, drag } = pointerGame(t);
+  const { $, calls, rows, tile, down, up, pointer, ghost, drag, fx } = pointerGame(t);
   await calls[0].ok();
   const k = tile("K");
   down(k);
@@ -184,15 +203,18 @@ test("Мышью можно бросить любую плитку на пере
   drag(p, rows[1].querySelector(".glyph"));
   assert.ok(rows[1].disabled && p.disabled);
   assert.equal($("score").textContent, "15 pts");
+  assert.deepEqual(fx.bursts, [[2, 10, false], [1, 10, false]]);
 });
 
 test("Пальцем можно пройти раунд в обратном порядке, в том числе две одинаковые буквы подряд", async t => {
-  const { $, calls, rows, tile, drag } = pointerGame(t, "touch");
+  const { $, calls, rows, tile, drag, fx } = pointerGame(t, "touch");
   await calls[0].ok();
   for (const index of [4, 3, 2, 1, 0]) {
     const source = tile(words[index].letter.toUpperCase());
     drag(source, rows[index].querySelector(".gap"));
     assert.ok(source.disabled && rows[index].disabled);
+    assert.equal(fx.bursts.length, 5 - index);
+    assert.deepEqual(fx.bursts.at(-1), [index, 10, index === 0]);
   }
   assert.equal($("score").textContent, "50 pts");
   assert.equal($("meter").value, 5);
@@ -204,7 +226,7 @@ test("Пальцем можно пройти раунд в обратном по
 });
 
 test("Отмена, потеря фокуса и отпускание вне слова не расходуют букву", async t => {
-  const { $, calls, rows, w, tile, down, up, pointer, ghost, key, level } = pointerGame(t);
+  const { $, calls, rows, w, tile, down, up, pointer, ghost, key, level, fx } = pointerGame(t);
   await calls[0].ok();
   const p = tile("P");
   for (const cancel of [
@@ -229,6 +251,7 @@ test("Отмена, потеря фокуса и отпускание вне с�
   await calls[1].ok();
   up(rows[0]);
   assert.equal($("meter").value, 0);
+  assert.deepEqual(fx.bursts, []);
 });
 
 test("Лёгкое движение при касании остаётся обычным нажатием, второй указатель игнорируется", async t => {

@@ -57,6 +57,7 @@
       message("All five words complete! You scored " + score + " pts.", "hit");
       $("next").focus();
     }
+    window.WordBlastFX?.play(row, round.win, solved === rows.length);
   }
 
   function span(className, text) {
@@ -205,6 +206,7 @@
 
   async function load(value) {
     cancelDrag();
+    window.WordBlastFX?.clear();
     const current = ++request;
     level = value;
     round = null;
