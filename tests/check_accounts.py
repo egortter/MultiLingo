@@ -11,6 +11,42 @@ from tempfile import TemporaryDirectory
 from fastapi.testclient import TestClient
 
 
+PLACEMENT = "/api/me/placement"
+
+
+def check_placement(call, profile):
+    from parts.placement_source import get_test_api
+
+    test = get_test_api()
+    page = call("GET", PLACEMENT, 200).json()
+    assert page["version"] and len(page["questions"]) == len(test) == 40
+    assert page["questions"] == [{k: q[k] for k in ("id", "question", "options")} for q in test]
+    answers = [{"id": q["id"], "answer": q["correct"]} for q in test]
+    payload = {"version": page["version"], "answers": answers}
+    call("POST", PLACEMENT, 409, {**payload, "version": "out-of-date"})
+    for change in ({"user_id": 2}, {"level": "C1"}, {"answers": answers[:-1]},
+                   {"answers": answers[1:] + answers[1:2]},
+                   {"answers": [{**answers[0], "correct": "A"}, *answers[1:]]},
+                   {"answers": [{**answers[0], "id": 41}, *answers[1:]]},
+                   {"answers": [{**answers[0], "answer": "D"}, *answers[1:]]}):
+        call("POST", PLACEMENT, 422, {**payload, **change})
+    assert call("GET", "/api/me", 200).json() == profile
+
+    # Ровно порог для каждого блока. Один пропущенный ответ останавливает
+    # повышение, даже если на все более сложные вопросы ответили хорошо.
+    thresholds = {"A1": 5, "A2": 5, "B1": 6, "B2": 6, "C1": 3}
+    for missed, level in zip([*thresholds, None], ["A1", *thresholds]):
+        by_level = {k: {"total": 0, "correct": n - int(k == missed)} for k, n in thresholds.items()}
+        for entry, q in zip(answers, test):
+            block = by_level[q["level"]]
+            block["total"] += 1
+            entry["answer"] = q["correct"] if block["total"] <= block["correct"] else None
+        result = call("POST", PLACEMENT, 200, payload).json()
+        assert result == {"level": level, "by_level": by_level}
+        assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level}
+    return payload
+
+
 def check(client, path):
     def call(method, route, code, body=None):
         result = client.request(method, route, json=body)
@@ -21,7 +57,7 @@ def check(client, path):
     for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
         call("GET", url, 200)
     for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course",
-                "/api/v1/stats", "/api/v1/stats/daily"):
+                "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT):
         call("GET", url, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
@@ -64,6 +100,8 @@ def check(client, path):
                    "english_level": "B1", "study_frequency": "3 раза в неделю", "interests": ["music", "sport"]}
     call("PUT", "/api/me", 422, {"occupation": "school", "hobbies": "example"})
     call("PUT", "/api/me", 200, profile)
+    placement = check_placement(call, profile)
+    profile = {**profile, "english_level": "C1"}
     for letter in ("a", "b", "b"):
         call("POST", "/api/attempts", 200, {"exercise_id": 1, "answer": letter})
     expected = {"attempts": 3, "correct": 2, "solved": 1}
@@ -94,15 +132,20 @@ def check(client, path):
     old = client.cookies["multilingo_session"]
     call("POST", "/api/auth/logout", 204)
     assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
+    call("POST", PLACEMENT, 401, placement)
     other = {"login": "other_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
     call("POST", "/api/auth/register", 201, other)
     call("POST", route + "/check", 410, replay)
+    call("POST", PLACEMENT, 409, placement)
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []
     assert call("GET", "/api/v1/stats?user_id=1", 200).json()["activities"] == {}
     assert call("GET", "/api/v1/stats/daily?user_id=1", 200).json() == []
     call("POST", "/api/auth/logout", 204)
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("SELECT english_level FROM users ORDER BY id").fetchall() == [("C1",), ("A1",)]
+    print("OK: placement thresholds, retakes, profile fields and session isolation")
     call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected

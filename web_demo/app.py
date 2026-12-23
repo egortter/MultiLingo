@@ -31,9 +31,11 @@ async def current_user(request: Request, response: Response):
 
 
 # Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
-from accounts import configured_accounts
+from accounts import COOKIE, configured_accounts
+from parts import placement
 
 current_user, data = configured_accounts(app, current_user, data)
+placement.install(app, current_user, data, COOKIE)
 
 
 class Attempt(BaseModel):

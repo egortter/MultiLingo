@@ -44,6 +44,16 @@ class DemoTests(unittest.TestCase):
         with TestClient(app) as other:
             self.assertEqual(other.get("/api/me").json(), {})
 
+    def test_guest_placement_preserves_profile(self):
+        route = "/api/me/placement"
+        profile = {"goal": "travel", "interests": ["music"], "english_level": "B2"}
+        self.student.put("/api/me", json=profile)
+        quiz = self.student.get(route).json()
+        body = {"version": quiz["version"], "answers": [{"id": q["id"], "answer": None} for q in quiz["questions"]]}
+        self.assertEqual(self.student.post(route, json=body).json()["level"], "A1")
+        self.assertEqual(self.student.get("/api/me").json(), {**profile, "english_level": "A1"})
+        self.assertEqual(self.student.get("/parts/placement_source.py").status_code, 404)
+
     def test_practice_sections(self):
         with patch("parts.vocabulary.get_words", return_value={"cards": []}):
             self.assertEqual(self.student.get("/api/vocabulary").json()["cards"], [])
