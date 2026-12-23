@@ -1,8 +1,6 @@
 import sqlite3 as sq3
 import os
 
-from ai import get_everything
-
 def get_conn():
     return sq3.connect(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dictionary.db"))
 
@@ -35,21 +33,5 @@ def init(user_id):
         )
     """)
 
-    basic_word = ["apple"]
-
-    for word in basic_word:
-        have = conn.execute("SELECT 1 FROM relatives WHERE word = ? AND user_id = ?", (word, user_id)).fetchone()
-        
-        if have:
-            continue
-        
-        info = get_everything(word)
-            
-        freq = info["frequency"]
-        meaning = info["meaning"]
-        translation = info["translation"]
-        
-        conn.execute("INSERT OR IGNORE INTO relatives (user_id, word, translation, meaning, frequency_rank) VALUES (?, ?, ?, ?, ?)", (user_id, word, translation, meaning, freq))
-    
     conn.commit()
     conn.close()

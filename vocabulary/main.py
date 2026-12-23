@@ -1,12 +1,13 @@
 from datetime import datetime
 import sys
 import os
+import json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.db import init_db, get_connection
 from datetime import datetime
 from db_Vocabulary import init, get_conn
-from ai import get_sentence, get_test, topic
+from ai import get_sentence, get_test, topic, words
 from words import add_word
 from repetition import update_word
 
@@ -93,7 +94,7 @@ def get_test_api():
 "id": 40, "level": "C1", "question": "The findings are ___ with earlier research on the same cohort.", "options": {
 "A": "consistent", "B": "consisting", "C": "constancy" }, "correct": "A", "answer": "consistent" } ]
     
-    return get_test()
+    # return get_test()
 
 def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
     update_word(word, last_res, user_id)
@@ -119,10 +120,17 @@ def get_topic(user_id):
             (user_id,)
         ).fetchall()
         table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
+        
+        rows = conn2.execute(
+            "SELECT english_level, learning_goal FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchall()
+        
+        table_info = "\n".join(str(row) for row in rows) or "пока пусто"
     
     # table_goals = table_interests = "пока пусто"
     
-    return topic(table_words, table_goals, table_interests)
+    return topic(table_words, table_goals, table_interests, table_info)
 
 def show_table(user_id):
     conn = get_conn()
@@ -213,7 +221,7 @@ def check_myself(user_id):
 
     print("На сегодня все")
     
-def push_new(user_id, n=3):
+def push_new(user_id, n=1):
     conn = get_conn()
     rows = conn.execute(
         "SELECT r.word, r.meaning, r.translation, r.frequency_rank FROM relatives r "
@@ -227,14 +235,65 @@ def push_new(user_id, n=3):
     for (word, meaning, translation, freq) in rows:
         add_word(word, user_id, meaning, translation, freq)
 
+def get_words(user_id):    
+    with get_connection() as conn2:
+        rows = conn2.execute(
+            "SELECT name, priority FROM interests WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_interests = "\n".join(str(row) for row in rows) or "пока пусто"
+
+        rows = conn2.execute(
+            "SELECT display, next_review_at, status FROM goals WHERE user_id = ?",
+            (user_id,)
+        ).fetchall()
+        table_goals = "\n".join(str(row) for row in rows) or "пока пусто"
+        
+        rows = conn2.execute(
+            "SELECT english_level, learning_goal FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchall()
+        
+        table_info = "\n".join(str(row) for row in rows) or "пока пусто"   
+        
+    return words(table_goals, table_interests, table_info) 
+
 def main():
     user_id = 1
 
-    init(user_id)
     init_db()
+    init(user_id)
     
     conn = get_conn()
     today = datetime.now().date().isoformat()
+    
+    row = conn.execute(
+        "SELECT 1 FROM relatives WHERE user_id = ? LIMIT 1",
+        (user_id,)
+    ).fetchone()
+    
+    if not row:
+        arr = get_words(user_id)
+        
+        if isinstance(arr, str):
+            raw = arr.strip()
+            if raw.startswith("```"):
+                raw = raw.split("```")[1]
+                if raw.startswith("json"):
+                    raw = raw[4:]
+                raw = raw.strip()
+            arr = json.loads(raw)
+
+        for item in arr:
+            word, translation, meaning, freq = item
+            conn.execute(
+                "INSERT OR IGNORE INTO relatives "
+                "(user_id, word, translation, meaning, frequency_rank) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, word, translation, meaning, freq)
+            )
+            
+        conn.commit()
     
     count = conn.execute(
         "SELECT COUNT(*) FROM cards WHERE DATE(reviewed_at) = ? AND user_id = ?",
