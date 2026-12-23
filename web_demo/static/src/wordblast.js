@@ -3,6 +3,7 @@
   const levels = document.querySelectorAll("[data-level]");
   const rows = $("slots").children;
   const tiles = $("tiles").children;
+  const timer = createStudyTimer();
   let request = 0, level = 1, round, active, score, solved;
 
   function message(text, state = "") {
@@ -55,9 +56,23 @@
       $("tiles").hidden = true;
       $("next").hidden = false;
       message("All five words complete! You scored " + score + " pts.", "hit");
+      saveRound(round);
       $("next").focus();
     }
     window.WordBlastFX?.play(row, round.win, solved === rows.length);
+  }
+
+  async function saveRound(completed) {
+    const duration_seconds = timer.pause();
+    if (!completed.round_id) return;
+    const letters = Array.from(rows, row => row.querySelector(".gap").textContent).join("").toLowerCase();
+    try {
+      await api("/api/games/wordblast/check", {
+        method: "POST", body: { round_id: completed.round_id, letters, duration_seconds },
+      });
+    } catch {
+      if (completed === round) $("message").textContent += " Couldn’t confirm progress for this round.";
+    }
   }
 
   function span(className, text) {
@@ -206,6 +221,7 @@
 
   async function load(value) {
     cancelDrag();
+    timer.reset();
     window.WordBlastFX?.clear();
     const current = ++request;
     level = value;
@@ -227,6 +243,7 @@
       $("demo-note").hidden = personal;
       $("loading").hidden = true;
       $("source").hidden = $("round").hidden = false;
+      timer.start();
     } catch (error) {
       if (current !== request || error.status === 401) return;
       $("status").textContent = "Couldn’t load the words. Try again.";

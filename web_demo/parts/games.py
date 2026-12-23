@@ -1,9 +1,13 @@
 """Преобразование карточек текущего ученика в данные для игры."""
+from collections import OrderedDict
 from pathlib import Path
 import math
 import random
 import re
+from secrets import token_urlsafe
 from tempfile import NamedTemporaryFile
+from threading import Lock
+from time import monotonic
 import sys
 
 # При запуске из web_demo соседняя папка eng_games находится за пределами sys.path.
@@ -22,6 +26,56 @@ DEMO = {
         ("imagination", "воображение"), ("environment", "окружающая среда"),
         ("independent", "независимый")),
 }
+
+
+class RoundProgress:
+    """Повтор проверки после обрыва связи не создаёт ещё одну попытку."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.saved = False
+
+    def record(self, save_activity, user_id, kind, seconds):
+        with self.lock:
+            if not self.saved:
+                save_activity(user_id, kind, seconds)
+                self.saved = True
+
+
+# Как в «Змейке», храним в процессе только ограниченное число свежих наборов.
+_blast_rounds = OrderedDict()
+_blast_lock = Lock()
+BLAST_TTL = 30 * 60
+MAX_BLAST_ROUNDS = 512
+
+
+def issue_wordblast(user_id, cards, level):
+    payload = wordblast_round(cards, level)
+    letters = "".join(word["letter"] for word in payload["words"])
+    token = token_urlsafe(24)
+    with _blast_lock:
+        now = monotonic()
+        while _blast_rounds and (len(_blast_rounds) >= MAX_BLAST_ROUNDS
+                                 or next(iter(_blast_rounds.values()))[0] <= now - BLAST_TTL):
+            _blast_rounds.popitem(last=False)
+        _blast_rounds[user_id, token] = (now, letters, RoundProgress())
+    return {**payload, "round_id": token}
+
+
+def finish_wordblast(user_id, token, letters, seconds, save_activity):
+    with _blast_lock:
+        entry = _blast_rounds.get((user_id, token))
+    if not entry:
+        return False
+    issued, expected, progress = entry
+    elapsed = monotonic() - issued
+    if elapsed >= BLAST_TTL:
+        return False
+    if letters != expected:
+        raise ValueError("Wrong letters")
+    # Клиент исключает скрытую вкладку. На сервере ограничиваем время возрастом набора.
+    progress.record(save_activity, user_id, "minigame_wordblast", min(seconds, math.ceil(elapsed)))
+    return True
 
 
 def wordblast_round(cards, level):

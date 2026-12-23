@@ -23,6 +23,12 @@ def save_attempt(user_id, exercise_id, is_correct, duration_seconds=0):
     return attempt_id
 
 
+def save_activity(user_id, activity_type, duration_seconds, score=None, max_score=None):
+    # В гостевом примере нет отчёта Progress. Не смешиваем другие занятия
+    # с отметками о прохождении фиксированного курса.
+    return None
+
+
 def solved_exercises(user_id):
     with lock:
         return {number for _, number, correct in attempts.get(user_id, []) if correct}

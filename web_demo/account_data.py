@@ -1,5 +1,17 @@
 """Профиль, интересы и результаты в схеме API Тимофея."""
 
+from parts import course
+
+# До появления типов заданий номер хранился прямо в attempts.activity_type.
+# Теперь он остаётся в наблюдении, чтобы различать задания внутри одного типа.
+COURSE_RESULTS = """
+    SELECT a.score, COALESCE(o.item_key, a.activity_type) AS exercise
+    FROM attempts a
+    LEFT JOIN observations o ON o.user_id = a.user_id AND o.attempt_id = a.id
+        AND o.item_type = 'topic' AND o.item_key GLOB 'lesson:[0-9]*'
+    WHERE a.user_id = ? AND (o.item_key IS NOT NULL OR a.activity_type GLOB 'lesson:[0-9]*')
+"""
+
 FORM_INTERESTS = {"music", "film", "science", "games", "sport", "arts"}
 PROFILE_FIELDS = ("display_name", "native_language", "english_level", "learning_goal", "study_frequency")
 
@@ -57,11 +69,20 @@ class AccountData:
         if self.on_profile_saved and (fields or replacement is not None):
             self.on_profile_saved(user_id, profile_saved=True)
 
+    def save_activity(self, user_id, activity_type, duration_seconds, score=None, max_score=None):
+        payload = self.backend.AttemptCreate(
+            activity_type=activity_type, duration_seconds=duration_seconds, score=score, max_score=max_score,
+        )
+        return self.backend.create_attempt(payload, user={"id": user_id})["id"]
+
     def save_attempt(self, user_id, exercise_id, is_correct, duration_seconds=0):
         # Результат уже проверен course.check_answer. Цель обновит API Тимофея.
         key = f"lesson:{exercise_id}"
+        # В старом примере №1 нужно выбрать подходящую фразу.
+        activity = ("vocabulary" if exercise_id == course.TASK["exercise_id"]
+                    else course.SECTIONS[course.EXERCISES[exercise_id]["section"]].lower())
         payload = self.backend.AttemptCreate(
-            activity_type=key, score=int(is_correct), max_score=1, duration_seconds=duration_seconds,
+            activity_type=activity, score=int(is_correct), max_score=1, duration_seconds=duration_seconds,
             observations=[{
                 "item_type": "topic", "key": key,
                 "display": f"Задание {exercise_id}", "is_correct": is_correct,
@@ -71,19 +92,18 @@ class AccountData:
 
     def solved_exercises(self, user_id):
         with self.backend.get_connection() as db:
-            rows = db.execute("""
-                SELECT DISTINCT activity_type FROM attempts
-                WHERE user_id = ? AND score = 1 AND activity_type GLOB 'lesson:[0-9]*'
+            rows = db.execute(f"""
+                SELECT DISTINCT exercise FROM ({COURSE_RESULTS}) WHERE score = 1
             """, (user_id,)).fetchall()
-        ids = (row["activity_type"].removeprefix("lesson:") for row in rows)
+        ids = (row["exercise"].removeprefix("lesson:") for row in rows)
         return {int(key) for key in ids if key.isdecimal()}
 
     def get_progress(self, user_id):
         with self.backend.get_connection() as db:
-            row = db.execute("""
+            row = db.execute(f"""
                 SELECT COUNT(*) AS attempts,
                        COUNT(CASE WHEN score = 1 THEN 1 END) AS correct,
-                       COUNT(DISTINCT CASE WHEN score = 1 THEN activity_type END) AS solved
-                FROM attempts WHERE user_id = ? AND activity_type GLOB 'lesson:[0-9]*'
+                       COUNT(DISTINCT CASE WHEN score = 1 THEN exercise END) AS solved
+                FROM ({COURSE_RESULTS})
             """, (user_id,)).fetchone()
         return dict(row)

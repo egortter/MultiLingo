@@ -86,3 +86,27 @@ window.addEventListener("pageshow", event => {
 function progressText(progress) {
   return `Attempts · ${progress.attempts} · Correct · ${progress.correct} · Completed · ${progress.solved}`;
 }
+
+// Только время работы с заданием. Скрыв вкладку или отправив ответ,
+// ученик не тратит время на ожидание. Длинные паузы ограничиваем двумя минутами.
+function createStudyTimer() {
+  let running = false, started = null, elapsed = 0;
+  function tick() {
+    const now = performance.now();
+    if (started !== null) elapsed += Math.min(120000, now - started);
+    started = running && !document.hidden ? now : null;
+  }
+  function pause() {
+    running = false;
+    tick();
+    return Math.min(3600, Math.ceil(elapsed / 1000));
+  }
+  for (const event of ["visibilitychange", "keydown", "pointerdown", "scroll"]) {
+    document.addEventListener(event, tick, { passive: true });
+  }
+  return {
+    tick, pause,
+    start() { running = true; tick(); },
+    reset() { pause(); elapsed = 0; },
+  };
+}

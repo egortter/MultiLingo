@@ -14,6 +14,17 @@
   const all = { cards: [], index: 0 };
   let deck = due, completed = 0, total = 0, busy = false, audio;
   const currentCard = () => deck.cards[deck.index];
+  const timer = createStudyTimer();
+  const elapsed = new WeakMap();
+
+  function pauseReview() {
+    const card = currentCard();
+    if (deck !== due || !card) return;
+    const seconds = Math.min(3600, (elapsed.get(card) || 0) + timer.pause());
+    elapsed.set(card, seconds);
+    timer.reset();
+    return seconds;
+  }
 
   function stopAudio() {
     if (audio) audio.pause();
@@ -198,6 +209,7 @@
     byId("translation").textContent = card.translation || "No translation available";
     listen.setAttribute("aria-label", "Listen to " + card.word);
     turn(false);
+    if (deck === due) timer.start();
     if (focus) flip.focus();
   }
 
@@ -206,6 +218,7 @@
     if (busy || length < 2) return false;
     const next = deck.index + offset;
     if (deck === due && (next < 0 || next >= length)) return false;
+    pauseReview();
     deck.index = (next + length) % length;
     status.textContent = "";
     show(true);
@@ -226,6 +239,7 @@
 
   async function selectDeck(next, focus) {
     if (busy || next === deck) return;
+    pauseReview();
     if (next === all && !all.cards.length) {
       stopAudio();
       lock(true);
@@ -238,6 +252,7 @@
       } catch {
         status.textContent = "Couldn’t load your dictionary. Select All words to retry.";
         lock(false);
+        if (deck === due && currentCard()) timer.start();
         if (focus) byId("all").focus();
         return;
       }
@@ -279,10 +294,11 @@
     if (!button || busy || deck !== due || ratings.hidden || !currentCard()) return;
     lock(true);
     const word = currentCard().word;
+    const duration_seconds = pauseReview();
     status.textContent = "Saving rating…";
     try {
       const result = await api("/api/cards/answer", {
-        method: "POST", body: { word, level: Number(button.dataset.level) },
+        method: "POST", body: { word, level: Number(button.dataset.level), duration_seconds },
       });
       if (result?.saved !== true) throw new Error();
     } catch (error) {
@@ -290,6 +306,7 @@
       if (error.status === 409) return load(true);
       status.textContent = "Couldn’t save your rating. Please try again.";
       lock(false);
+      timer.start();
       button.focus();
       return;
     }

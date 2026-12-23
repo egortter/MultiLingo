@@ -18,6 +18,10 @@
   const letter = i => "ABCDEFG"[i];
   const count = () => attempt.values.filter(Boolean).length;
 
+  // В каждом наборе свой таймер. Прослушивание без нажатий тоже считается занятием.
+  const timers = new Map();
+  track.addEventListener("timeupdate", () => timers.get(task)?.tick());
+
   function element(tag, name, text) {
     const node = document.createElement(tag);
     if (name) node.className = name;
@@ -155,8 +159,11 @@
     if (current === task) return;
     track.pause();
     stopLine();
+    timers.get(task)?.pause();
     task = current;
     attempt = saved[task.id] || {values: Array(task.block === "1" ? 6 : 7).fill(null)};
+    if (!timers.has(task)) timers.set(task, createStudyTimer());
+    if (!attempt.result && !checking()) timers.get(task).start();
     active = Math.max(0, attempt.values.indexOf(null));
     save();
     navigation();
@@ -308,10 +315,14 @@
     const item = task;
     const current = attempt;
     pending.add(item.id);
+    const duration = timers.get(item).pause();
     byId("error").textContent = "";
     render();
     try {
-      const result = await api(taskUrl(item) + "/check", {method: "POST", body: {answers: current.values}});
+      const result = await api(taskUrl(item) + "/check", {
+        method: "POST", body: {answers: current.values, duration_seconds: duration},
+      });
+      timers.get(item).reset();
       current.result = result;
       current.best = Math.max(current.best || 0, result.score);
       save();
@@ -321,6 +332,7 @@
     } finally {
       pending.delete(item.id);
       if (task === item) {
+        if (!current.result) timers.get(item).start();
         render();
         if (current.result) {
           track.pause();
@@ -334,6 +346,7 @@
   byId("retry").onclick = () => {
     attempt.values.fill(null);
     delete attempt.result;
+    timers.get(task).start();
     active = 0;
     track.pause();
     track.currentTime = 0;

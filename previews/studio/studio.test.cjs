@@ -25,6 +25,7 @@ async function setup(t, page, scripts, api) {
   });
   w.Range.prototype.getBoundingClientRect = () => new w.DOMRect(80, 120, 55, 20);
   w.Element.prototype.animate = function () { motion.push(this); };
+  runInContext(app("src/api.js"), dom.getInternalVMContext(), { filename: "api.js" });
   w.getSession = async () => ({ mode: "signed" });
   w.api = api;
   for (const link of d.querySelectorAll('link[rel="stylesheet"]')) {

@@ -6,7 +6,6 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
-import math
 from datetime import date
 
 import jwt
@@ -16,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .db import get_connection, init_db
 from .schemas import (
+    ALLOWED_ACTIVITY_TYPES,
     AttemptCreate,
     GoalPatch,
     InterestsReplace,
@@ -374,70 +374,175 @@ def _update_streak(connection: sqlite3.Connection, user_id: int, today: date) ->
     )
 
 
-def _level_score(connection: sqlite3.Connection, user_id: int) -> dict:
-    mastery_row = connection.execute(
-        "SELECT AVG(mastery_score) AS avg_mastery, COUNT(*) AS goals_count "
-        "FROM goals WHERE user_id = ?",
-        (user_id,),
-    ).fetchone()
-    accuracy_row = connection.execute(
-        "SELECT AVG(score * 100.0 / max_score) AS avg_acc "
-        "FROM attempts WHERE user_id = ? AND score IS NOT NULL AND max_score > 0",
-        (user_id,),
-    ).fetchone()
+# Исторические номера фиксированного курса. Уроки с одинаковыми целями
+# группируем при чтении, не меняя сохранённые попытки, наблюдения и серии.
+_LEGACY_ACTIVITIES = {
+    **{f"lesson:{i}": "vocabulary" for i in (1, 101, 102, 103, 104)},
+    **{f"lesson:{i}": "grammar" for i in (105, 106, 107)},
+    **{f"lesson:{i}": "reading" for i in (108, 109)},
+    **{f"lesson:{i}": "writing" for i in (110, 111)},
+}
 
-    avg_mastery = mastery_row["avg_mastery"] or 0.0
-    avg_acc = accuracy_row["avg_acc"] or 0.0
-    goals_count = mastery_row["goals_count"] or 0
 
-    coverage = min(100.0, math.log1p(goals_count) / math.log1p(50) * 100.0)
-    level = round(0.5 * avg_mastery + 0.3 * avg_acc + 0.2 * coverage, 1)
+def _activity_group(key: str) -> str:
+    return key if key in ALLOWED_ACTIVITY_TYPES else _LEGACY_ACTIVITIES.get(key, "other")
 
-    if level >= 85:
-        cefr = "C1+"
-    elif level >= 70:
-        cefr = "B2"
-    elif level >= 55:
-        cefr = "B1"
-    elif level >= 40:
-        cefr = "A2"
-    else:
-        cefr = "A1"
 
+def _daily(connection, user_id, today, since=""):
+    connection.create_function("activity_group", 1, _activity_group, deterministic=True)
+    return connection.execute("""
+        SELECT day, activity_group(activity_type) AS kind,
+               SUM(total_seconds) AS total_seconds, SUM(attempts_count) AS attempts_count,
+               SUM(score_sum) AS score_sum, SUM(score_max_count) AS score_max_count
+        FROM daily_stats WHERE user_id = ? AND day BETWEEN ? AND ?
+        GROUP BY day, kind ORDER BY day, kind
+    """, (user_id, since, today.isoformat()))
+
+
+def _summary(rows, today):
+    # Дни упорядочены. Несколько разных занятий в один день дают один день в серии.
+    days = list(dict.fromkeys(row["day"] for row in rows))
+    best = current = 0
+    previous = None
+    for day in days:
+        stamp = date.fromisoformat(day)
+        current = current + 1 if previous and stamp - previous == timedelta(days=1) else 1
+        best = max(best, current)
+        previous = stamp
+    current = _effective_streak(current, days[-1] if days else None, today)
+    scored = sum(r["score_max_count"] for r in rows)
     return {
-        "level_score": level,
-        "cefr_estimate": cefr,
-        "avg_mastery": round(avg_mastery, 1),
-        "avg_accuracy": round(avg_acc, 1),
-        "coverage": round(coverage, 1),
-        "goals_count": goals_count,
+        "count": sum(r["attempts_count"] for r in rows),
+        "total_seconds": sum(r["total_seconds"] for r in rows),
+        "scored_count": scored,
+        "avg_score_percent": round(sum(r["score_sum"] for r in rows) / scored, 2) if scored else None,
+        "active_days": len(days),
+        "last_day": days[-1] if days else None,
+        "current_streak_days": current,
+        "best_streak_days": best,
     }
 
 
-def _activity_breakdown(connection: sqlite3.Connection, user_id: int) -> dict:
-    rows = connection.execute(
-        """
-        SELECT activity_type,
-               SUM(attempts_count) AS count,
-               SUM(total_seconds) AS total_seconds,
-               CASE WHEN SUM(score_max_count) > 0
-                    THEN SUM(score_sum) / SUM(score_max_count)
-                    ELSE NULL END AS avg_score_pct
-        FROM daily_stats
-        WHERE user_id = ?
-        GROUP BY activity_type
-        ORDER BY count DESC
-        """,
-        (user_id,),
-    ).fetchall()
-    return {
-        row["activity_type"]: {
-            "count": row["count"],
-            "total_seconds": row["total_seconds"],
-            "avg_score_percent": round(row["avg_score_pct"], 2) if row["avg_score_pct"] is not None else None,
-        }
-        for row in rows
-    }
+def _public_day(row):
+    result = dict(row)
+    result["activity_type"] = result.pop("kind")
+    return result
+
+
+def _achievements(ctx: dict) -> list[dict]:
+    """ctx — уже посчитанные агрегаты из /stats."""
+    out = []
+
+    def add(code, title, description, unlocked, current=0, target=1):
+        out.append({
+            "code": code,
+            "title": title,
+            "description": description,
+            "unlocked": bool(unlocked),
+            "progress": {"current": target if unlocked else min(current, target), "target": target},
+        })
+
+    total_seconds = ctx["total_seconds"]
+    attempts_total = ctx["attempts_total"]
+    best_streak = ctx["best_streak"]
+    activities = ctx["activities"]
+    mastered_total = ctx["mastered_total"]
+    perfect_count = ctx["perfect_count"]
+    zero_correct_count = ctx["zero_correct_count"]
+
+    # время
+    add("first_attempt", "Первый шаг", "Выполни первое упражнение",
+        attempts_total >= 1, attempts_total, 1)
+    add("time_1h", "Час за учёбой", "Позанимайся суммарно 1 час",
+        total_seconds >= 3600, total_seconds, 3600)
+    add("time_10h", "10 часов", "Позанимайся суммарно 10 часов",
+        total_seconds >= 36000, total_seconds, 36000)
+    add("time_100h", "100 часов", "Позанимайся суммарно 100 часов",
+        total_seconds >= 360000, total_seconds, 360000)
+    add("attempts_100", "Сотня", "Выполни 100 упражнений",
+        attempts_total >= 100, attempts_total, 100)
+    add("attempts_1000", "Тысяча", "Выполни 1000 упражнений",
+        attempts_total >= 1000, attempts_total, 1000)
+
+    # стрики
+    add("streak_3", "Три дня подряд", "Занимайся 3 дня подряд",
+        best_streak >= 3, best_streak, 3)
+    add("streak_7", "Неделя", "Занимайся 7 дней подряд",
+        best_streak >= 7, best_streak, 7)
+    add("streak_30", "Месяц", "Занимайся 30 дней подряд",
+        best_streak >= 30, best_streak, 30)
+    add("streak_100", "Сто дней", "Занимайся 100 дней подряд",
+        best_streak >= 100, best_streak, 100)
+
+    # активности
+    speaking = activities.get("speaking", {}).get("count", 0)
+    vocab = activities.get("vocabulary", {}).get("count", 0)
+    snake = activities.get("minigame_snake", {}).get("count", 0)
+    wb = activities.get("minigame_wordblast", {}).get("count", 0)
+    add("speaker_1", "Первый спикинг", "Пройди первый speaking-тест",
+        speaking >= 1, speaking, 1)
+    add("speaker_10", "10 спикингов", "Пройди 10 speaking-тестов",
+        speaking >= 10, speaking, 10)
+    add("speaker_50", "50 спикингов", "Пройди 50 speaking-тестов",
+        speaking >= 50, speaking, 50)
+    add("vocab_50", "50 словарных", "Выполни 50 словарных упражнений",
+        vocab >= 50, vocab, 50)
+    add("wordblast_first", "WordBlast", "Попробуйте WordBlast", wb >= 1, wb, 1)
+    add("snake_first", "Snake", "Попробуйте Snake", snake >= 1, snake, 1)
+
+    # качество
+    add("perfect_attempt", "Идеально", "Получи 100% в одном упражнении",
+        perfect_count >= 1, perfect_count, 1)
+    add("perfect_10", "10 идеальных", "Получи 100% в 10 упражнениях",
+        perfect_count >= 10, perfect_count, 10)
+    add("totally_wrong", "0% правильных",
+        "Чтобы дать исключительно неверные ответы, нужно знать правильные", zero_correct_count >= 1, zero_correct_count, 1)
+
+
+    # правильные / неправильные ответы
+    correct_total = ctx["correct_total"]
+    wrong_total = ctx["wrong_total"]
+    add("correct_100", "100 правильных", "Дай 100 правильных ответов",
+        correct_total >= 100, correct_total, 100)
+    add("correct_1000", "1000 правильных", "Дай 1000 правильных ответов",
+        correct_total >= 1000, correct_total, 1000)
+    add("wrong_100", "Учимся на ошибках", "Сделай 100 ошибок — не бойся ошибаться",
+        wrong_total >= 100, wrong_total, 100)
+
+    # время суток (UTC)
+    early_count = ctx["early_count"]
+    night_count = ctx["night_count"]
+    weekend_count = ctx["weekend_count"]
+    add("early_bird", "Ранняя пташка", "Позанимайся до 07:00 UTC",
+        early_count >= 1, early_count, 1)
+    add("night_owl", "Полуночник", "Позанимайся после 23:00 UTC",
+        night_count >= 1, night_count, 1)
+    add("weekend_warrior", "Выходной воин", "Позанимайся в субботу или воскресенье",
+        weekend_count >= 1, weekend_count, 1)
+
+    # разнообразие
+    all_types_count = len(ALLOWED_ACTIVITY_TYPES.intersection(activities))
+    add("all_rounder", "Мастер на все руки", "Попробуй 4 разных типа активности",
+        all_types_count >= 4, all_types_count, 4)
+    add("all_types_day", "How did we get here?",
+        "Попробуй все типы активности за один день",
+        ctx["max_types_in_day"] >= len(ALLOWED_ACTIVITY_TYPES),
+        ctx["max_types_in_day"], len(ALLOWED_ACTIVITY_TYPES))
+
+    # профиль
+    add("profile_complete", "Полный профиль",
+        "Заполни родной язык, цель обучения и частоту занятий",
+        ctx["profile_complete"])
+
+    # mastery
+    add("first_mastered", "Первое освоенное", "Освой первый элемент (3+ правильных подряд с mastery ≥ 80)",
+        mastered_total >= 1, mastered_total, 1)
+    add("mastered_10", "10 освоенных", "Освой 10 элементов",
+        mastered_total >= 10, mastered_total, 10)
+    add("mastered_50", "50 освоенных", "Освой 50 элементов",
+        mastered_total >= 50, mastered_total, 50)
+
+    return out
 
 @app.post("/api/v1/attempts", status_code=201)
 def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user)):
@@ -664,72 +769,119 @@ def dashboard(user: dict = Depends(get_current_user)):
 
 @app.get("/api/v1/stats")
 def stats(user: dict = Depends(get_current_user)):
-    now = datetime.now(timezone.utc)
-    today = now.date()
-    week_ago = today - timedelta(days=6)
-    month_ago = today - timedelta(days=29)
+    today = datetime.now(timezone.utc).date()
+    week = (today - timedelta(days=6)).isoformat()
+    month = (today - timedelta(days=29)).isoformat()
 
     with get_connection() as connection:
-        total_seconds = connection.execute(
-            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats WHERE user_id = ?",
-            (user["id"],),
-        ).fetchone()["s"]
-        week_seconds = connection.execute(
-            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats "
-            "WHERE user_id = ? AND day >= ?",
-            (user["id"], week_ago.isoformat()),
-        ).fetchone()["s"]
-        month_seconds = connection.execute(
-            "SELECT COALESCE(SUM(total_seconds), 0) AS s FROM daily_stats "
-            "WHERE user_id = ? AND day >= ?",
-            (user["id"], month_ago.isoformat()),
-        ).fetchone()["s"]
-
-        streak_row = connection.execute(
-            "SELECT current_streak, best_streak, last_active_day "
-            "FROM user_streaks WHERE user_id = ?",
-            (user["id"],),
-        ).fetchone()
-        if streak_row is None:
-            current_streak = 0
-            best_streak = 0
-        else:
-            current_streak = _effective_streak(
-                streak_row["current_streak"], streak_row["last_active_day"], today
-            )
-            best_streak = streak_row["best_streak"]
-
+        connection.execute("BEGIN")
+        rows = list(_daily(connection, user["id"], today))
+        by_type = {}
+        daily_types = {}
+        for row in rows:
+            by_type.setdefault(row["kind"], []).append(row)
+            if row["kind"] in ALLOWED_ACTIVITY_TYPES:
+                day = row["day"]
+                daily_types[day] = daily_types.get(day, 0) + 1
+        activities = {kind: _summary(items, today) for kind, items in by_type.items()}
+        overall = _summary(rows, today)
         last_activity = connection.execute(
             "SELECT MAX(created_at) AS last FROM attempts WHERE user_id = ?",
             (user["id"],),
         ).fetchone()["last"]
 
-        level = _level_score(connection, user["id"])
-        activities = _activity_breakdown(connection, user["id"])
+        perfect_count = connection.execute(
+            "SELECT COUNT(*) AS c FROM attempts "
+            "WHERE user_id = ? AND max_score > 0 AND score IS NOT NULL AND score = max_score",
+            (user["id"],),
+        ).fetchone()["c"]
+        mastered_total = connection.execute(
+            "SELECT COUNT(*) AS c FROM goals WHERE user_id = ? AND status = 'mastered'",
+            (user["id"],),
+        ).fetchone()["c"]
+        zero_correct_count = connection.execute(
+            """
+            SELECT COUNT(*) AS c FROM attempts a
+            WHERE a.user_id = ?
+              AND (
+                (a.score IS NOT NULL AND a.score = 0)
+                OR (
+                  EXISTS (SELECT 1 FROM observations o WHERE o.attempt_id = a.id AND o.user_id = a.user_id)
+                  AND NOT EXISTS (
+                    SELECT 1 FROM observations o
+                    WHERE o.attempt_id = a.id AND o.user_id = a.user_id AND o.is_correct = 1
+                  )
+                )
+              )
+            """,
+            (user["id"],),
+        ).fetchone()["c"]
+
+        obs_row = connection.execute(
+            "SELECT "
+            "COALESCE(SUM(is_correct), 0) AS correct_total, "
+            "COALESCE(SUM(1 - is_correct), 0) AS wrong_total "
+            "FROM observations WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+
+        time_row = connection.execute(
+            "SELECT "
+            "COALESCE(SUM(CASE WHEN CAST(strftime('%H', created_at) AS INTEGER) < 7 THEN 1 ELSE 0 END), 0) AS early_count, "
+            "COALESCE(SUM(CASE WHEN CAST(strftime('%H', created_at) AS INTEGER) >= 23 THEN 1 ELSE 0 END), 0) AS night_count, "
+            "COALESCE(SUM(CASE WHEN strftime('%w', created_at) IN ('0','6') THEN 1 ELSE 0 END), 0) AS weekend_count "
+            "FROM attempts WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+
+        profile = connection.execute(
+            "SELECT native_language, learning_goal, study_frequency "
+            "FROM users WHERE id = ?",
+            (user["id"],),
+        ).fetchone()
+        profile_complete = bool(
+            profile
+            and profile["native_language"].strip()
+            and profile["learning_goal"].strip()
+            and profile["study_frequency"].strip()
+        )
+
+        ctx = {
+            "total_seconds": overall["total_seconds"],
+            "attempts_total": overall["count"],
+            "best_streak": overall["best_streak_days"],
+            "activities": activities,
+            "mastered_total": mastered_total,
+            "perfect_count": perfect_count,
+            "zero_correct_count": zero_correct_count,
+            "correct_total": obs_row["correct_total"],
+            "wrong_total": obs_row["wrong_total"],
+            "early_count": time_row["early_count"],
+            "night_count": time_row["night_count"],
+            "weekend_count": time_row["weekend_count"],
+            "max_types_in_day": max(daily_types.values(), default=0),
+            "profile_complete": profile_complete,
+        }
+        achievements = _achievements(ctx)
 
     return {
-        "total_seconds": total_seconds,
-        "week_seconds": week_seconds,
-        "month_seconds": month_seconds,
-        "current_streak_days": current_streak,
-        "best_streak_days": best_streak,
+        "today": today.isoformat(),
+        "total_seconds": overall["total_seconds"],
+        "week_seconds": sum(r["total_seconds"] for r in rows if r["day"] >= week),
+        "month_seconds": sum(r["total_seconds"] for r in rows if r["day"] >= month),
+        "current_streak_days": overall["current_streak_days"],
+        "best_streak_days": overall["best_streak_days"],
         "last_activity_at": last_activity,
-        "level": level,
+        "overall": overall,
         "activities": activities,
+        "daily": [_public_day(r) for r in rows if r["day"] >= month],
+        "achievements": achievements,
     }
 
 
 @app.get("/api/v1/stats/daily")
 def stats_daily(days: int = Query(default=30, ge=1, le=365), user: dict = Depends(get_current_user)):
-    since = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
+    today = datetime.now(timezone.utc).date()
+    since = (today - timedelta(days=days - 1)).isoformat()
     with get_connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT day, activity_type, total_seconds, attempts_count, score_sum, score_max_count
-            FROM daily_stats
-            WHERE user_id = ? AND day >= ?
-            ORDER BY day ASC, activity_type ASC
-            """,
-            (user["id"], since),
-        ).fetchall()
-    return [dict(row) for row in rows]
+        return [_public_day(r) for r in _daily(connection, user["id"], today, since)]

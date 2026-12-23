@@ -186,7 +186,10 @@ async function transcribe(blob, seconds) {
   renderAnswer();
   controls();
   try {
-    const response = await fetch("/api/speaking/transcribe", {
+    const query = new URLSearchParams({
+      variant_id: task.id, number: number + 1, duration_seconds: Math.min(3600, Math.max(1, seconds)),
+    });
+    const response = await fetch("/api/speaking/transcribe?" + query, {
       method: "POST", body: blob, signal: request.signal,
     });
     const data = await response.json().catch(() => null);
