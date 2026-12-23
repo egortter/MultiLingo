@@ -17,7 +17,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
 from account_data import AccountData
-from parts import course, word_store
+from parts import course, personal_lessons, word_store
 
 COOKIE = "multilingo_session"
 logger = logging.getLogger(__name__)
@@ -126,12 +126,16 @@ def configured_accounts(app, guest_user, guest_data):
     def current_user(user: dict = Depends(current)):
         return user["id"]
 
+    prepare_lesson = personal_lessons.install(app, current_user, backend, data.get_profile)
+    data.on_profile_saved = prepare_lesson
+
     # Используем ту же сессию, что и у курса. user_id из запроса не принимаем.
     @app.get("/api/v1/stats")
     def statistics(user_id: int = Depends(current_user)):
         result = backend.stats(user={"id": user_id})
         labels = {f"lesson:{item['exercise_id']}": item["title"] for item in course.get_course(set())}
         labels["lesson:1"] = course.get_lesson(user_id)["title"]
+        labels.update({name: name.capitalize() for name in ("grammar", "vocabulary", "reading", "writing")})
         return {**result, "today": datetime.now(timezone.utc).date(), "activity_labels": labels}
 
     @app.get("/api/v1/stats/daily")
@@ -180,6 +184,8 @@ def configured_accounts(app, guest_user, guest_data):
             raise HTTPException(503, "Не удалось открыть сеанс.") from None
         response.set_cookie(COOKIE, result["access_token"], secure=True, httponly=True,
                             samesite="strict", path="/", max_age=backend.ACCESS_TOKEN_EXPIRE_DAYS * 86400)
+        if not register:
+            prepare_lesson(result["user"]["id"])
         return {"authenticated": True}
 
     @app.post("/api/auth/register", status_code=201)

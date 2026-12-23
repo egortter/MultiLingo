@@ -5,7 +5,31 @@ const feedback = form.querySelector(".feedback");
 const button = form.querySelector("button");
 const nextLink = form.querySelector("#next");
 const skipLink = form.querySelector("#skip");
+const params = new URLSearchParams(location.search);
+const personal = params.get("personal");
+const personalMode = personal !== null;
+const coursePath = personalMode ? "/api/my-lessons/" + personal : "/api/course";
+const attemptsPath = personalMode ? coursePath + "/attempts" : "/api/attempts";
+const lessonLink = task => (personalMode ? "lesson.html?personal=" + personal + "&id=" : "lesson.html?id=")
+  + encodeURIComponent(task.exercise_id);
 let tasks, lesson;
+
+function showPersonalSteps() {
+  const steps = document.querySelector("#personal-steps");
+  steps.hidden = false;
+  steps.replaceChildren();
+  tasks.forEach((task, i) => {
+    const link = document.createElement("a");
+    link.href = lessonLink(task);
+    if (task === lesson) link.setAttribute("aria-current", "step");
+    const label = (i + 1) + ". " + task.title + (task.solved ? " · Complete" : "");
+    link.setAttribute("aria-label", label);
+    link.title = label;
+    link.className = task.solved ? "step-done" : "";
+    link.textContent = task.solved ? "✓" : i + 1;
+    steps.append(link);
+  });
+}
 
 // От загрузки задания до ответа. Не считаем скрытую вкладку, ожидание API
 // и паузы дольше двух минут без взаимодействия со страницей.
@@ -89,20 +113,34 @@ function showText() {
 function showProgress() {
   const done = tasks.filter(task => task.solved).length;
   form.querySelector("#progress").textContent = done === tasks.length
-    ? "Course complete!" : `Completed ${done} of ${tasks.length}`;
+    ? (personalMode ? "Lesson complete!" : "Course complete!") : `Completed ${done} of ${tasks.length}`;
 }
 
 async function loadLesson() {
   const legend = form.querySelector("legend");
   try {
-    tasks = await api("/api/course");
-    const id = new URLSearchParams(location.search).get("id");
+    if (personalMode) {
+      const back = document.querySelector(".back");
+      back.href = "index.html#personal";
+      back.querySelector("span").textContent = "My course";
+      document.querySelector(".trace").hidden = true;
+      if (!/^[1-9]\d*$/.test(personal)) throw new Error("Choose a lesson from your course.");
+    }
+    const payload = await api(coursePath);
+    tasks = personalMode ? payload.exercises : payload;
+    const id = params.get("id");
     lesson = id === null ? tasks.find(task => !task.solved) || tasks[0]
       : tasks.find(task => String(task.exercise_id) === id);
     if (!lesson) throw new Error("Choose an activity from the course.");
     const index = tasks.indexOf(lesson);
     document.querySelector(".eyebrow").textContent =
       `${lesson.section_label || lesson.section} · Task ${index + 1} of ${tasks.length}`;
+    if (personalMode) {
+      const eyebrow = document.querySelector(".eyebrow");
+      eyebrow.textContent = payload.topic + " · " + payload.level + " · " + eyebrow.textContent;
+      document.querySelector(".lesson-band img").src = "assets/lesson-flight.svg";
+      showPersonalSteps();
+    }
     document.querySelector("h1").textContent = lesson.title;
     document.title = lesson.title + " · Multilingo";
     legend.textContent = lesson.question;
@@ -115,14 +153,21 @@ async function loadLesson() {
     else if (lesson.choices) showChoices();
     else showText();
     skipLink.href = tasks[index + 1]
-      ? "lesson.html?id=" + tasks[index + 1].exercise_id : "index.html#outline-title";
+      ? lessonLink(tasks[index + 1]) : (personalMode ? "index.html#personal" : "index.html#outline-title");
+    if (personalMode && !tasks[index + 1]) skipLink.textContent = "My course";
     skipLink.hidden = false;
     showProgress();
-    trace("GET /api/course · current task", null, lesson);
+    if (!personalMode) trace("GET /api/course · current task", null, lesson);
     working = true;
     trackTime();
     fields.disabled = false;
     button.disabled = false;
+    // Подготовка следующего урока не задерживает ответы на задания текущего.
+    if (personalMode && tasks.some(task => !task.solved)) {
+      api(coursePath + "/start", { method: "POST" }).catch(() => {
+        // При следующем открытии урока сервер повторно проверит состояние очереди.
+      });
+    }
   } catch (error) {
     legend.textContent = "Couldn’t open the task.";
     feedback.textContent = error.message;
@@ -138,8 +183,9 @@ function finishExercise() {
   form.classList.add("answered");
   button.hidden = true;
   skipLink.hidden = true;
-  nextLink.href = next ? "lesson.html?id=" + next.exercise_id : "index.html";
-  nextLink.querySelector("span").textContent = next ? "Next" : "Back to course";
+  if (personalMode) showPersonalSteps();
+  nextLink.href = next ? lessonLink(next) : (personalMode ? "index.html#personal" : "index.html");
+  nextLink.querySelector("span").textContent = next ? "Next" : (personalMode ? "My course" : "Back to course");
   nextLink.hidden = false;
   form.querySelector("#speaking").hidden = !!next;
   showProgress();
@@ -171,15 +217,15 @@ form.addEventListener("submit", async event => {
   skipLink.hidden = true;
   button.textContent = "Checking…";
   try {
-    const result = await api("/api/attempts", { method: "POST", body });
+    const result = await api(attemptsPath, { method: "POST", body });
     elapsed = 0;
-    trace("POST /api/attempts", body, result);
+    if (!personalMode) trace("POST /api/attempts", body, result);
     feedback.textContent = result.feedback;
     feedback.classList.toggle("correct", result.correct);
     if (result.correct) finishExercise();
   } catch (error) {
     feedback.textContent = error.message;
-    trace("POST /api/attempts", body, { error: error.message });
+    if (!personalMode) trace("POST /api/attempts", body, { error: error.message });
   } finally {
     button.textContent = caption;
     if (!button.hidden) {

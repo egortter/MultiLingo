@@ -1,6 +1,7 @@
 """Run from the root with python -B tests/check_accounts.py /path/to/backend."""
 from contextlib import closing
 import hmac
+import json
 import os
 from pathlib import Path
 import secrets
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 
 PLACEMENT = "/api/me/placement"
+LESSONS = "/api/my-lessons"
 
 
 def check_placement(call, profile):
@@ -47,6 +49,73 @@ def check_placement(call, profile):
     return payload
 
 
+def check_personal_lesson(call, path):
+    from parts.lesson_tasks import normalize
+    from parts.personal_lessons import save_lesson
+
+    # Данные только в изолированной тестовой базе. Имитируем старые записи,
+    # в том числе пример A2 и урок другого уровня после пересдачи теста.
+    initial = call("GET", LESSONS, 200).json()
+    assert initial["lessons"] == [] and initial["profile_level"] == "C1"
+    fixture = Path(__file__).resolve().parents[1] / "web_demo/parts/sample_lesson.json"
+    lesson = normalize(json.loads(fixture.read_text(encoding="utf-8")))
+    with closing(sqlite3.connect(path)) as db, db:
+        owner = db.execute("SELECT id FROM users").fetchone()[0]
+
+        def save(source, level):
+            row = db.execute("INSERT INTO personal_lessons(user_id,source,status) VALUES (?,?,'building')",
+                             (owner, source))
+            save_lesson(db, row.lastrowid, owner, dict(lesson, level=level))
+            return row.lastrowid
+
+        demo = save("sample", "A2")
+        save("generated", "B1")
+    assert call("GET", LESSONS, 200).json()["lessons"] == []
+    call("GET", f"{LESSONS}/{demo}", 404)
+    with closing(sqlite3.connect(path)) as db, db:
+        save("generated", "C1")
+        latest = save("generated", "C1")
+    current = call("GET", LESSONS, 200).json()
+    assert current["profile_level"] == "C1"
+    assert [r["id"] for r in current["lessons"]] == [latest]
+    assert current["lessons"][0]["source"] == "generated"
+    assert current["lessons"][0]["level"] == "C1"
+    call("POST", LESSONS + "/sample", 405)
+    call("POST", LESSONS, 422, {"level": "A2"})
+    url = f"{LESSONS}/{latest}"
+    tasks = call("GET", url, 200).json()["exercises"]
+    assert len(tasks) == current["lessons"][0]["total"] == 9
+    assert all(not t["solved"] and not {"answer", "solution", "correct", "data"} & t.keys() for t in tasks)
+    first = tasks[0]
+    assert first["kind"] == "single"
+    options = first["choices"]
+    correct = next(c["id"] for c in options if c["text"] == "level")
+    wrong = next(c["id"] for c in options if c["id"] != correct)
+    payload = {"exercise_id": first["exercise_id"], "answer": correct, "duration_seconds": 12}
+    for invalid in ({"user_id": 2}, {"duration_seconds": -1}, {"exercise_id": True}, {"answer": [correct]}):
+        call("POST", url + "/attempts", 422, {**payload, **invalid})
+
+    for choice, expected in ((wrong, False), (correct, True)):
+        result = call("POST", url + "/attempts", 200, {**payload, "answer": choice}).json()
+        assert result["correct"] is expected and result["feedback"]
+        assert call("GET", url, 200).json()["exercises"][0]["solved"] is expected
+        assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == int(expected)
+
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        owner = db.execute("SELECT id FROM users").fetchone()[0]
+        attempts = db.execute("""
+            SELECT user_id, score, duration_seconds FROM attempts
+            WHERE activity_type = 'vocabulary' ORDER BY id
+        """).fetchall()
+        assert attempts == [(owner, 0, 12), (owner, 1, 12)]
+        goals = db.execute("""
+            SELECT user_id, attempts_count, correct_count, wrong_count FROM goals
+            WHERE item_type = 'word' AND item_key = 'level'
+        """).fetchall()
+        assert goals == [(owner, 2, 1, 1)]
+    return url, payload
+
+
 def check(client, path):
     def call(method, route, code, body=None):
         result = client.request(method, route, json=body)
@@ -57,8 +126,9 @@ def check(client, path):
     for url in ("/auth.html", "/src/auth.js", "/src/api.js"):
         call("GET", url, 200)
     for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course",
-                "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT):
+                "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT, LESSONS):
         call("GET", url, 401)
+    call("POST", LESSONS, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
     call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})
@@ -129,14 +199,20 @@ def check(client, path):
         call("GET", f"/api/v1/stats/daily?days={invalid}", 422)
     assert completed() == [109]
     expected = {"attempts": 4, "correct": 3, "solved": 2}
+    lesson_url, personal = check_personal_lesson(call, path)
     old = client.cookies["multilingo_session"]
     call("POST", "/api/auth/logout", 204)
     assert client.get("/api/me", headers={"cookie": f"multilingo_session={old}"}).status_code == 401
     call("POST", PLACEMENT, 401, placement)
+    call("GET", lesson_url, 401)
+    call("POST", lesson_url + "/attempts", 401, personal)
     other = {"login": "other_" + secrets.token_hex(5), "password": secrets.token_urlsafe(24)}
     call("POST", "/api/auth/register", 201, other)
     call("POST", route + "/check", 410, replay)
     call("POST", PLACEMENT, 409, placement)
+    assert call("GET", LESSONS, 200).json()["lessons"] == []
+    call("GET", lesson_url, 404)
+    call("POST", lesson_url + "/attempts", 404, personal)
     assert call("GET", "/api/me", 200).json() == {}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []
@@ -150,6 +226,9 @@ def check(client, path):
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected
     assert completed() == [109]
+    assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
+    assert call("GET", lesson_url, 200).json()["exercises"][0]["solved"] is True
+    print("OK: personal lesson, attempts, word goal, progress after re-login and owner isolation")
     with closing(sqlite3.connect(path)) as db:
         with db:
             db.execute("UPDATE sessions SET expires_at = '2000-01-01T00:00:00Z' WHERE revoked_at IS NULL")
@@ -164,7 +243,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web_demo"))
     with TemporaryDirectory() as folder:
         db = Path(folder).resolve() / "check.sqlite3"
-        os.environ.update(MULTILINGO_ACCOUNT_MODE="1", MULTILINGO_DB_PATH=str(db), ENGLISH_APP_DB_PATH=str(db),
+        os.environ.update(MULTILINGO_LOCAL_ONLY="1", MULTILINGO_ACCOUNT_MODE="1", MULTILINGO_DB_PATH=str(db), ENGLISH_APP_DB_PATH=str(db),
                           MULTILINGO_BACKEND_DIR=str(Path(sys.argv[1]).resolve()),
                           JWT_SECRET_KEY=secrets.token_urlsafe(48), PUBLIC_HOST="testserver",
                           MULTILINGO_LOGIN_KEY=secrets.token_urlsafe(48))
