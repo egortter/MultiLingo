@@ -63,3 +63,17 @@ async function loadCourse() {
 }
 
 loadCourse();
+
+async function showProfileLevel() {
+  const chip = document.querySelector("#profile-level");
+  try {
+    const { english_level = "A1" } = await api("/api/me");
+    if (english_level) {
+      chip.textContent = english_level;
+      chip.hidden = false;
+      chip.parentElement.setAttribute("aria-label", "English " + english_level + " · Profile and level test");
+    }
+  } catch { /* The course still works if the profile is unavailable. */ }
+}
+
+showProfileLevel();

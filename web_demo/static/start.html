@@ -6,6 +6,7 @@
   <title>Your profile · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/placement.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="start">
@@ -30,7 +31,7 @@
             <label><input type="radio" name="goal" value="work"><span>Work</span></label>
           </div>
         </fieldset>
-        <fieldset class="chips">
+        <fieldset class="chips" id="english-level">
           <legend>What’s your English level?</legend>
           <div class="options">
             <label><input type="radio" name="english_level" value="A1"><span>A1</span></label>
@@ -41,6 +42,16 @@
             <label><input type="radio" name="english_level" value="C2"><span>C2</span></label>
           </div>
         </fieldset>
+        <div class="test-invite">
+          <img src="assets/compass.svg" alt="" width="78" height="64">
+          <div>
+            <strong id="test-invite-title">Not sure of your level?</strong>
+            <p id="test-invite-note">40 grammar questions · A1–C1</p>
+          </div>
+          <button type="button" class="primary" id="take-test" aria-haspopup="dialog" aria-controls="placement" disabled>
+            <span>Take the test</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          </button>
+        </div>
         <fieldset class="chips">
           <legend>How often would you like to study?</legend>
           <div class="options">
@@ -74,7 +85,61 @@
       </form>
     </section>
   </main>
+  <dialog id="placement" aria-labelledby="test-title" data-private>
+    <div class="test-top">
+      <img src="assets/compass.svg" width="42" height="35" alt="">
+      <h2 id="test-title">English level test</h2>
+      <button id="test-close" type="button" aria-label="Close test">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+          <path d="m6 6 12 12M6 18 18 6"/>
+        </svg>
+      </button>
+    </div>
+    <div id="test-loading">
+      <p role="status">Getting your questions…</p>
+      <button id="test-retry" type="button" class="primary" hidden>Try again</button>
+    </div>
+    <div id="test-body" hidden>
+      <div class="test-progress">
+        <progress id="test-progress" aria-label="Questions answered"></progress>
+        <span id="test-count"></span>
+      </div>
+      <fieldset id="test-options" aria-labelledby="test-count test-question">
+        <legend>
+          <span class="test-prompt">Complete the sentence</span>
+          <span id="test-question" role="heading" aria-level="3" tabindex="-1" aria-describedby="test-count"></span>
+        </legend>
+        <div id="test-choices"></div>
+      </fieldset>
+      <p id="test-error" role="alert" hidden></p>
+      <p id="test-hint">Only the final step saves your level to your profile.</p>
+      <div class="test-actions">
+        <button type="button" id="test-back"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Back</button>
+        <button type="button" id="test-next" class="primary" disabled>
+          <span>Next</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+        </button>
+      </div>
+    </div>
+    <section id="test-result" hidden>
+      <div class="test-summary">
+        <div>
+          <h3 id="test-result-title" tabindex="-1">Your estimated level</h3>
+          <strong id="test-level"></strong>
+          <p id="test-description"></p>
+        </div>
+        <img src="assets/compass.svg" alt="" width="124" height="102">
+      </div>
+      <h3 class="test-score">Correct answers <span id="test-score"></span></h3>
+      <ul id="test-breakdown"></ul>
+      <p class="test-rule">You need 60% in each stage to move up. This grammar test estimates levels from A1 to C1.</p>
+      <div class="test-actions">
+        <p>✓ Saved to your profile</p>
+        <button id="test-done" type="button" class="primary">Back to profile</button>
+      </div>
+    </section>
+  </dialog>
   <script src="src/api.js"></script>
   <script src="src/start.js"></script>
+  <script src="src/placement.js"></script>
 </body>
 </html>

@@ -1,6 +1,11 @@
 const questions = document.querySelector("#questions");
 const statusLine = document.querySelector("#status");
-const save = questions.querySelector("button");
+const save = questions.querySelector('button[type="submit"]');
+
+function setBusy(busy) {
+  save.disabled = busy;
+  document.querySelector("#take-test").disabled = busy;
+}
 
 async function loadProfile() {
   try {
@@ -16,7 +21,7 @@ async function loadProfile() {
         input.value = input.name === "display_name" && value === "Learner" ? "" : value;
       }
     }
-    save.disabled = false;
+    setBusy(false);
   } catch {
     statusLine.textContent = "We couldn’t load your profile. Reload the page to try again.";
   }
@@ -24,7 +29,7 @@ async function loadProfile() {
 
 questions.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (save.disabled) return;
+  if (save.disabled || document.querySelector("#placement").open) return;
   const fields = new FormData(questions);
   const profile = {
     display_name: fields.get("display_name").trim() || "Learner",
@@ -34,7 +39,7 @@ questions.addEventListener("submit", async (event) => {
   for (const name of ["goal", "english_level", "study_frequency"]) {
     if (fields.has(name)) profile[name] = fields.get(name);
   }
-  save.disabled = true;
+  setBusy(true);
   try {
     await api("/api/me", { method: "PUT", body: profile });
     window.location.href = "index.html";
@@ -42,8 +47,8 @@ questions.addEventListener("submit", async (event) => {
     statusLine.textContent = error.status === 422
       ? "Check your answers and try again."
       : "We couldn’t save your profile. Try again.";
-    save.disabled = false;
+    setBusy(false);
   }
 });
 
-loadProfile();
+const profileReady = loadProfile();
