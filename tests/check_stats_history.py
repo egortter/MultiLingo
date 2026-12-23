@@ -92,6 +92,11 @@ def main():
             earned = {a["code"] for a in report["achievements"] if a["unlocked"]}
             assert {"all_types_day", "all_rounder", "speaker_1", "snake_first", "wordblast_first"} <= earned
             assert data.solved_exercises(1) == {101, 103, 105, 108, 110}
+            assert backend._activity_group("lesson:999") == "other"
+            from parts.course import get_course
+            for item in get_course(set()):
+                key = f"lesson:{item['exercise_id']}"
+                assert backend._activity_group(key) == item["section_label"].lower()
             with backend.get_connection() as db:
                 assert db.execute("SELECT COUNT(*) FROM attempts WHERE activity_type='lesson:101'").fetchone()[0] == 6
             app.dependency_overrides[current_user] = lambda: 2

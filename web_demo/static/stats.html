@@ -26,7 +26,11 @@
         <p>Finish your first exercise to start tracking your progress.</p>
         <a class="primary" href="index.html">Go to my course <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
       </div>
-      <section class="stats-overview" aria-label="Study overview">
+      <div id="types" role="group" aria-label="Activity type"></div>
+      <label class="type-picker">Activity
+        <select id="type-select"></select>
+      </label>
+      <section class="stats-overview" aria-labelledby="summary-title" aria-live="polite" aria-atomic="true">
         <div class="streak">
           <div>
             <h2>Current streak</h2>
@@ -48,13 +52,13 @@
           </svg>
         </div>
         <div class="time-panel">
-          <h2>Study time</h2>
+          <h2 id="summary-title"></h2>
           <dl>
-            <div><dt>Last 7 days</dt><dd id="week-time"></dd></div>
-            <div><dt>Last 30 days</dt><dd id="month-time"></dd></div>
-            <div><dt>All time</dt><dd id="all-time"></dd></div>
+            <div><dt>Study time</dt><dd id="all-time"></dd></div>
+            <div><dt>Attempts</dt><dd id="all-attempts"></dd></div>
+            <div><dt>Accuracy</dt><dd id="all-accuracy"></dd></div>
           </dl>
-          <p>Only timed attempts count. Earlier attempts may have no recorded time.</p>
+          <p id="summary-note"></p>
         </div>
       </section>
 
@@ -81,30 +85,24 @@
           <p id="day-hint">Select a day or use the arrow keys. Days start at midnight UTC.</p>
         </section>
 
-        <section class="paper" aria-labelledby="level-title">
-          <h2 id="level-title">Level from practice</h2>
-          <div class="level-score">
-            <strong id="estimate"></strong>
-            <p>Progress score<br><b id="level-score"></b></p>
-          </div>
-          <dl class="level-breakdown">
-            <div><dt>Mastery</dt><dd id="mastery"></dd></div>
-            <div><dt>Accuracy</dt><dd id="accuracy"></dd></div>
-            <div><dt>Goal coverage</dt><dd id="coverage"></dd></div>
-            <div><dt>Learning goals</dt><dd id="goals"></dd></div>
+        <section class="paper practice-details" aria-labelledby="details-title">
+          <h2 id="details-title">Practice details</h2>
+          <dl>
+            <div><dt>Time in 7 days</dt><dd id="week-time"></dd></div>
+            <div><dt>Time in 30 days</dt><dd id="month-time"></dd></div>
+            <div><dt>Active days</dt><dd id="active-days"></dd></div>
+            <div><dt>Scored attempts</dt><dd id="scored-count"></dd></div>
+            <div><dt>Profile level</dt><dd id="profile-level"></dd></div>
           </dl>
-          <p id="estimate-note"></p>
+          <p id="practice-rule"></p>
+          <p>Earlier attempts may have no recorded time.</p>
           <a class="test-link" href="start.html#level-test">Take the level test <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
-          <details>
-            <summary>How is this calculated?</summary>
-            <p>The score combines mastery across goals (50%), average accuracy on scored attempts (30%) and coverage (20%). Coverage grows with the number of goals and reaches 100% at 50 goals.</p>
-          </details>
         </section>
       </div>
 
-      <section class="paper" aria-labelledby="breakdown-title">
+      <section class="paper" id="breakdown" aria-labelledby="breakdown-title">
         <h2 id="breakdown-title">Practice by activity</h2>
-        <p>All time · Accuracy averages the results of scored attempts only.</p>
+        <p>All time · Select an activity to see its daily chart.</p>
         <table aria-labelledby="breakdown-title">
           <thead>
             <tr><th scope="col">Activity</th><th scope="col">Attempts</th><th scope="col">Time</th><th scope="col">Accuracy</th></tr>
@@ -112,6 +110,16 @@
           <tbody id="activities"></tbody>
         </table>
         <p id="empty-activities" hidden>No activities yet.</p>
+      </section>
+
+      <section class="paper awards" id="awards" aria-labelledby="awards-title">
+        <div class="stats-heading">
+          <h2 id="awards-title">Achievements</h2>
+          <span id="earned"></span>
+        </div>
+        <p>Across all activities · All time</p>
+        <ul id="achievements"></ul>
+        <button id="more-awards" aria-controls="achievements" aria-expanded="false">Show all achievements</button>
       </section>
     </div>
   </main>

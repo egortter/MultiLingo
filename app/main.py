@@ -835,7 +835,7 @@ def stats(user: dict = Depends(get_current_user)):
         ).fetchone()
 
         profile = connection.execute(
-            "SELECT native_language, learning_goal, study_frequency "
+            "SELECT native_language, learning_goal, study_frequency, english_level "
             "FROM users WHERE id = ?",
             (user["id"],),
         ).fetchone()
@@ -872,6 +872,7 @@ def stats(user: dict = Depends(get_current_user)):
         "current_streak_days": overall["current_streak_days"],
         "best_streak_days": overall["best_streak_days"],
         "last_activity_at": last_activity,
+        "profile_level": profile["english_level"] if profile else None,
         "overall": overall,
         "activities": activities,
         "daily": [_public_day(r) for r in rows if r["day"] >= month],

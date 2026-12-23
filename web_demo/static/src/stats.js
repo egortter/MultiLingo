@@ -20,49 +20,60 @@
     return ((minutes ? minutes + "m " : "") + (rest ? rest + "s" : "")).trimEnd();
   }
 
-  function showLevel(level, hasScores) {
-    const hasGoals = level.goals_count > 0;
-    const hasEstimate = (hasScores || hasGoals) && Number.isFinite(level.level_score);
-    $("estimate").textContent = hasEstimate && level.cefr_estimate ? level.cefr_estimate : "—";
-    $("level-score").textContent = hasEstimate ? number(level.level_score) + " / 100" : "—";
-    $("estimate-note").textContent = hasEstimate
-      ? "Multilingo estimates your CEFR level from your practice. This is not a formal test."
-      : "Complete a scored exercise to get a CEFR estimate from Multilingo.";
-    $("goals").textContent = number(level.goals_count);
-    for (const [name, value] of [
-      ["mastery", hasGoals ? level.avg_mastery : null],
-      ["accuracy", hasScores ? level.avg_accuracy : null],
-      ["coverage", hasGoals ? level.coverage : null],
-    ]) {
-      $(name).textContent = percent(value);
-      $(name).parentElement.style.setProperty("--value", (Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0) + "%");
-    }
+  const rules = {
+    listening: "Each checked set counts once. Accuracy is the average percentage of correct answers per set.",
+    speaking: "Each transcribed interview answer counts once. Study time measures recording time. Speech is ungraded.",
+    flashcards: "Each saved card rating counts once. Free practice and self-ratings don’t affect accuracy.",
+    minigame_snake: "A completed set or a lost round counts once. Time is estimated from moves. Game points don’t affect accuracy.",
+    minigame_wordblast: "Each completed five-word round counts once. Game points don’t affect accuracy.",
+    writing: "Each submission counts once. Short writing is checked for length only.",
+  };
+
+  function showSummary(summary, rows, label, key, today) {
+    const last = summary.last_day;
+    $("last-practice").textContent = last
+      ? "Last practice · " + utc(new Date(last + "T00:00:00Z"), { ...calendar, year: "numeric" }) : "";
+    $("summary-title").textContent = label + " · All time";
+    $("current-streak").textContent = streak(summary.current_streak_days);
+    $("best-streak").textContent = streak(summary.best_streak_days);
+    const weekStart = new Date(Date.parse(today + "T00:00:00Z") - 6 * 86400000).toISOString().slice(0, 10);
+    $("week-time").textContent = duration(aggregate(rows.filter(row => row.day >= weekStart)).time);
+    $("month-time").textContent = duration(aggregate(rows).time);
+    $("all-time").textContent = duration(summary.total_seconds);
+    $("all-attempts").textContent = number(summary.count);
+    $("all-accuracy").textContent = percent(summary.avg_score_percent);
+    $("active-days").textContent = number(summary.active_days);
+    $("scored-count").textContent = number(summary.scored_count);
+    $("summary-note").textContent = !summary.count
+      ? "No attempts yet." : !summary.scored_count
+        ? "No scored attempts yet." : "Accuracy includes scored attempts only.";
+    $("practice-rule").textContent = rules[key] || (key === "all"
+      ? "Study time includes submitted answers, rated flashcards and completed rounds."
+      : "Each checked answer counts as one attempt, including retries.");
   }
 
-  function showSummary(stats) {
-    const activities = Object.entries(stats.activities);
-    const last = stats.last_activity_at && new Date(stats.last_activity_at);
-    $("last-practice").textContent = last && Number.isFinite(last.getTime())
-      ? "Last practice · " + utc(last, { ...calendar, year: "numeric", hour: "2-digit", minute: "2-digit" }) + " UTC" : "";
-    $("first-step").hidden = Boolean(last || activities.some(([, row]) => row.count > 0));
-    $("current-streak").textContent = streak(stats.current_streak_days);
-    $("best-streak").textContent = streak(stats.best_streak_days);
-    $("week-time").textContent = duration(stats.week_seconds);
-    $("month-time").textContent = duration(stats.month_seconds);
-    $("all-time").textContent = duration(stats.total_seconds);
-    showLevel(stats.level, activities.some(([, row]) => Number.isFinite(row.avg_score_percent)));
-
-    $("activities").replaceChildren();
-    $("activities").closest("table").hidden = !activities.length;
-    $("empty-activities").hidden = Boolean(activities.length);
-    for (const [key, row] of activities) {
-      const tr = $("activities").insertRow();
+  function showBreakdown(stats, select) {
+    const body = $("activities");
+    body.replaceChildren();
+    const entries = Object.entries(stats.activities).sort((a, b) => b[1].total_seconds - a[1].total_seconds);
+    body.closest("table").hidden = !entries.length;
+    $("empty-activities").hidden = Boolean(entries.length);
+    for (const [key, row] of entries) {
+      const tr = body.insertRow();
       const name = document.createElement("th");
       name.scope = "row";
-      const titles = stats.activity_labels || {};
-      name.textContent = Object.hasOwn(titles, key) ? titles[key] || key : key;
+      const link = document.createElement("button");
+      link.textContent = stats.activity_labels[key];
+      link.onclick = () => {
+        select(key);
+        const desktop = $("types").querySelector('[aria-pressed="true"]');
+        const control = getComputedStyle($("types")).display === "none" ? $("type-select") : desktop;
+        control.focus({ preventScroll: true });
+        control.scrollIntoView?.({ block: "start" });
+      };
+      name.append(link);
       tr.append(name);
-      const headers = $("activities").closest("table").tHead.rows[0].cells;
+      const headers = body.closest("table").tHead.rows[0].cells;
       for (const text of [number(row.count), duration(row.total_seconds), percent(row.avg_score_percent)]) {
         const cell = tr.insertCell();
         cell.textContent = text;
@@ -83,7 +94,7 @@
     return { attempts, time, accuracy: count ? score / count : null };
   }
 
-  function showChart(today, rows) {
+  function showChart(today, rows, scope, state) {
     const end = Date.parse(today + "T00:00:00Z");
     const days = Array.from({ length: 30 }, (_, i) => {
       const date = new Date(end - (29 - i) * 86400000);
@@ -91,12 +102,13 @@
       const values = rows.filter(row => row.day === key);
       return { date, key, values, ...aggregate(values) };
     });
-    let period = 7, metric = "attempts", selected = days.at(-1);
+    let selected = days.find(day => day.key === state.day) || days.at(-1);
     const chart = $("chart");
 
     function selectDay(day, focus) {
       selected = day;
-      $("previous-day").disabled = day === days.at(-period);
+      state.day = day.key;
+      $("previous-day").disabled = day === days.at(-state.period);
       $("next-day").disabled = day === days.at(-1);
       for (const button of chart.children) {
         const active = button.dataset.day === day.key;
@@ -115,6 +127,7 @@
     }
 
     function draw() {
+      const { period, metric } = state;
       const range = days.slice(-period);
       const total = aggregate(range.flatMap(day => day.values));
       for (const button of $("periods").children) {
@@ -129,7 +142,7 @@
       const max = metric === "accuracy" ? 100 : Math.max(1, ...range.map(day => day[metric]));
       chart.dataset.period = period;
       chart.dataset.metric = metric;
-      chart.setAttribute("aria-label", labels[metric] + " by day, last " + period + " days");
+      chart.setAttribute("aria-label", scope + " · " + labels[metric] + " by day, last " + period + " days");
       chart.replaceChildren();
       range.forEach((day, i) => {
         const button = document.createElement("button");
@@ -163,23 +176,134 @@
     $("previous-day").onclick = () => selectDay(days[days.indexOf(selected) - 1], false);
     $("next-day").onclick = () => selectDay(days[days.indexOf(selected) + 1], false);
     for (const button of $("periods").children) {
-      button.onclick = () => { period = Number(button.dataset.period); draw(); };
+      button.onclick = () => { state.period = Number(button.dataset.period); draw(); };
     }
     for (const button of $("metrics").children) {
-      button.onclick = () => { metric = button.dataset.metric; draw(); };
+      button.onclick = () => { state.metric = button.dataset.metric; draw(); };
     }
     draw();
+  }
+
+  // Код, условие, счётчик и факт получения приходят из API. Тексты интерфейса — на английском.
+  const awards = {
+    first_attempt: ["First step", "Complete your first exercise."],
+    time_1h: ["One hour in", "Study for one hour."],
+    time_10h: ["Ten hours in", "Study for 10 hours."],
+    time_100h: ["Century club", "Study for 100 hours."],
+    attempts_100: ["A hundred tries", "Complete 100 exercises."],
+    attempts_1000: ["A thousand tries", "Complete 1,000 exercises."],
+    streak_3: ["On a roll", "Practise 3 days in a row."],
+    streak_7: ["A perfect week", "Practise 7 days in a row."],
+    streak_30: ["A steady habit", "Practise 30 days in a row."],
+    streak_100: ["Unstoppable", "Practise 100 days in a row."],
+    speaker_1: ["Speak up", "Record your first interview answer."],
+    speaker_10: ["Finding your voice", "Record 10 interview answers."],
+    speaker_50: ["Confident speaker", "Record 50 interview answers."],
+    vocab_50: ["Word collector", "Complete 50 vocabulary exercises."],
+    wordblast_first: ["Word Blast", "Complete a round of Word Blast."],
+    snake_first: ["Snake", "Finish a round of Snake."],
+    perfect_attempt: ["Spot on", "Score 100% on one exercise."],
+    perfect_10: ["Perfect ten", "Score 100% on 10 exercises."],
+    totally_wrong: ["Try again", "Finish an exercise with no correct answers."],
+    correct_100: ["A hundred right", "Get 100 learning items right."],
+    correct_1000: ["A thousand right", "Get 1,000 learning items right."],
+    wrong_100: ["Learning from mistakes", "Keep practising through 100 mistakes."],
+    early_bird: ["Early bird", "Practise before 07:00 UTC."],
+    night_owl: ["Night owl", "Practise from 23:00 UTC."],
+    weekend_warrior: ["Weekend practice", "Practise on Saturday or Sunday."],
+    all_rounder: ["All-rounder", "Try four different activities."],
+    all_types_day: ["A bit of everything", "Try every activity on the same day."],
+    profile_complete: ["Ready to learn", "Set your first language, goal and study schedule."],
+    first_mastered: ["First milestone", "Master your first learning item."],
+    mastered_10: ["Making progress", "Master 10 learning items."],
+    mastered_50: ["Mastery", "Master 50 learning items."],
+  };
+
+  function timedProgress(seconds) {
+    return seconds ? duration(seconds) : "0s";
+  }
+
+  function showAwards(items) {
+    const earned = items.filter(item => item.unlocked);
+    const ratio = item => item.progress.current / item.progress.target;
+    const pending = items.filter(item => !item.unlocked).sort((a, b) => ratio(b) - ratio(a));
+    const list = $("achievements"), more = $("more-awards");
+    const first = [...earned.slice(0, 3), ...pending.slice(0, 3)];
+    const rest = [...earned.slice(3), ...pending.slice(3)];
+    $("earned").textContent = earned.length + " of " + items.length + " earned";
+    list.replaceChildren();
+    for (const award of [...first, ...rest]) {
+      const { code, unlocked, progress: { current, target } } = award;
+      const [title, rule] = Object.hasOwn(awards, code) ? awards[code] : [award.title, award.description];
+      const card = document.createElement("li");
+      card.className = unlocked ? "unlocked" : "pending";
+      const name = document.createElement("h3");
+      name.textContent = title;
+      const details = document.createElement("p");
+      details.textContent = rule;
+      const status = document.createElement("span");
+      const value = code.startsWith("time_") ? timedProgress : number;
+      status.textContent = unlocked ? "Earned" : value(current) + " / " + value(target);
+      card.append(name, details, status);
+      if (!unlocked) {
+        const bar = document.createElement("progress");
+        bar.max = target;
+        bar.value = current;
+        bar.setAttribute("aria-label", title);
+        card.append(bar);
+      }
+      list.append(card);
+    }
+    function expand(open) {
+      Array.from(list.children).slice(first.length).forEach(item => { item.hidden = !open; });
+      more.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? "Show fewer" : "Show all " + items.length + " achievements";
+    }
+    more.hidden = !rest.length;
+    more.onclick = () => expand(more.getAttribute("aria-expanded") !== "true");
+    expand(false);
+  }
+
+  function showReport(stats) {
+    const state = { period: 7, metric: "attempts", day: stats.today };
+    const types = $("types"), picker = $("type-select");
+    $("profile-level").textContent = stats.profile_level || "—";
+    const empty = { count: 0, active_days: 0, scored_count: 0, current_streak_days: 0, best_streak_days: 0 };
+    const labels = { all: "Overall", ...stats.activity_labels };
+    function select(key) {
+      const all = key === "all";
+      const summary = all ? stats.overall : stats.activities[key] || empty;
+      const daily = stats.daily.filter(row => all || row.activity_type === key);
+      for (const button of types.children) {
+        button.setAttribute("aria-pressed", String(key === button.dataset.type));
+      }
+      picker.value = key;
+      $("breakdown").hidden = !all;
+      $("first-step").hidden = Boolean(stats.overall.count) || !all;
+      showSummary(summary, daily, labels[key], key, stats.today);
+      showChart(stats.today, daily, labels[key], state);
+    }
+    types.replaceChildren();
+    picker.replaceChildren();
+    for (const [key, title] of Object.entries(labels)) {
+      const button = document.createElement("button");
+      button.dataset.type = key;
+      button.textContent = title;
+      button.onclick = () => select(key);
+      types.append(button);
+      picker.add(new Option(title, key));
+    }
+    picker.onchange = () => select(picker.value);
+    showBreakdown(stats, select);
+    showAwards(stats.achievements);
+    select("all");
   }
 
   async function load() {
     $("loading").hidden = false;
     $("load-error").hidden = true;
     try {
-      const [stats, daily] = await Promise.all([
-        api("/api/v1/stats"), api("/api/v1/stats/daily?days=30"),
-      ]);
-      showChart(stats.today, daily);
-      showSummary(stats);
+      showReport(await api("/api/v1/stats"));
       $("report").hidden = false;
     } catch {
       $("load-error").hidden = false;
