@@ -5,6 +5,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+ALLOWED_ACTIVITY_TYPES = frozenset({
+    "speaking", "listening", "reading", "writing",
+    "vocabulary", "grammar", "flashcards", "minigame_snake", "minigame_wordblast"
+})
+
 
 class UserRegister(BaseModel):
     login: str = Field(min_length=1, max_length=64)
@@ -86,6 +91,8 @@ class AttemptCreate(BaseModel):
         value = value.strip().lower()
         if not value:
             raise ValueError("Activity type cannot be empty")
+        if value not in ALLOWED_ACTIVITY_TYPES:
+            raise ValueError(f"Unsupported activity_type: {value}")
         return value
 
     @model_validator(mode="after")
