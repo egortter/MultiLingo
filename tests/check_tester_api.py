@@ -30,6 +30,9 @@ def check(client):
     client.headers["Authorization"] = "Bearer " + auth["access_token"]
     post("check/exact/99", answer, 404)
     post("check/exact/1", {**answer, "correct_answer": "pear"}, 422)
+    post("check/exact/1", {**answer, "duration_seconds": True}, 422)
+    post("check/listening/3", {"user_digits": "4x3"}, 422)
+    post("check/pairs/1", {"user_pairs": []}, 409)
     assert client.get("/api/v1/attempts").json() == []
 
     ids = []

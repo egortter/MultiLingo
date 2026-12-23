@@ -4,17 +4,16 @@ import os
 import secrets
 import sqlite3
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Literal
-
-from pydantic import BaseModel, ConfigDict, Field
-from datetime import date
 
 import jwt
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field
 
+from tester import Tester
 from .db import get_connection, init_db
 from .schemas import (
     ALLOWED_ACTIVITY_TYPES,
@@ -25,7 +24,6 @@ from .schemas import (
     ProfilePatch,
     UserRegister,
 )
-from tester import Tester
 from .security import (
     create_access_token,
     decode_access_token,
