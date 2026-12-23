@@ -56,7 +56,10 @@ def _call(action, user_id, text="", level=None):
     request = {"user": user_id, "run": _scope(), "action": action, "text": text, "level": level}
     if request["run"] == "account" and action != "translate":
         try:
-            return word_store.dispatch(_account_path(), request, _invoke)
+            result = word_store.dispatch(_account_path(), request, _invoke)
+            if result.get("error") == "missing":
+                raise MissingWord
+            return result
         except (sqlite3.Error, OSError) as exc:
             raise Unavailable from exc
     if action == "translate":
@@ -71,7 +74,7 @@ def _invoke(request):
     action = request["action"]
     slots = _slots
     if not slots.acquire(blocking=False):
-        if action not in ("list", "cards", "answer") or not _quick.acquire(blocking=False):
+        if action not in ("list", "cards", "answer", "remove", "hidden") or not _quick.acquire(blocking=False):
             raise Busy
         slots = _quick
     try:
@@ -102,6 +105,21 @@ def _invoke(request):
 
 def get_words(user_id):
     return _call("list", user_id)
+
+
+def hidden_words(user_id):
+    if _scope() != "account" and not os.getenv("MULTILINGO_WORDS_SOCKET"):
+        if not (Path(_local().name) / f"{RUN}-{user_id}.sqlite3").exists():
+            return set()
+    return set(_call("hidden", user_id)["words"])
+
+
+def remove_word(word, user_id):
+    result = _call("remove", user_id, word)
+    if not result.get("removed"):
+        raise MissingWord
+    _cached_details.cache_clear()
+    return result
 
 
 def add_word(word, user_id, *, relative=False):
@@ -155,9 +173,13 @@ def _cached_details(word, user_id, include_example):
 
 def details(word, user_id, include_example=True):
     try:
-        return _cached_details(word, user_id, include_example)
+        result = _cached_details(word, user_id, include_example)
     except _IncompleteExample as partial:
-        return partial.result
+        result = partial.result
+    # Генерация примера могла завершиться после удаления из другой вкладки.
+    if word.casefold() in hidden_words(user_id):
+        raise MissingWord
+    return result
 
 
 def cards(user_id):

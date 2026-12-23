@@ -17,7 +17,7 @@
       <div class="lesson-band mint">
         <div>
           <h1>My dictionary <span class="count" id="word-count" hidden></span></h1>
-          <p>Save words and listen to their pronunciation.</p>
+          <p>Word levels (A1–C2) are estimates based on how often each word is used.</p>
         </div>
         <div class="word-actions">
           <button type="button" class="primary" id="open-add" aria-expanded="false" aria-controls="word-editor">
@@ -57,7 +57,7 @@
         <table class="entries" id="vocabulary" aria-label="Saved words" hidden>
           <thead>
             <tr>
-              <th scope="col">Word</th>
+              <th scope="col">Word &amp; level</th>
               <th scope="col">Translation</th>
               <th scope="col">Definition</th>
             </tr>
@@ -89,7 +89,7 @@
         <table class="entries" id="suggestions" aria-label="Suggested words" hidden>
           <thead>
             <tr>
-              <th scope="col">Word</th>
+              <th scope="col">Word &amp; level</th>
               <th scope="col">Translation</th>
               <th scope="col">Definition</th>
             </tr>
@@ -108,6 +108,15 @@
       </div>
     </section>
   </main>
+  <dialog id="remove-word" aria-labelledby="remove-title" aria-describedby="remove-info" data-private>
+    <h2 id="remove-title"></h2>
+    <p id="remove-info">This word will stay out of suggestions and practice. <span id="restore-hint">To bring it back, choose “Add a word”.</span></p>
+    <p id="remove-error" role="alert"></p>
+    <div>
+      <button type="button" id="remove-cancel" autofocus>Cancel</button>
+      <button type="button" id="remove-confirm"></button>
+    </div>
+  </dialog>
   <template id="word-row">
     <tr>
       <td>
@@ -118,15 +127,23 @@
               <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
             </svg>
           </button>
-          <span lang="en"></span>
+          <div><span lang="en"></span> <span class="word-level" hidden></span></div>
         </div>
-        <button type="button" data-add hidden><span aria-hidden="true">＋</span> Save word</button>
         <small role="status"></small>
       </td>
       <td><span class="entry-label" aria-hidden="true">Translation</span><span class="translation" lang="ru"></span></td>
-      <td><span class="entry-label" aria-hidden="true">Definition</span><span class="meaning" lang="en"></span>
-        <span class="loading" hidden>Loading…</span>
-        <button type="button" data-retry hidden>Retry</button>
+      <td>
+        <div class="entry-definition">
+          <div>
+            <span class="entry-label" aria-hidden="true">Definition</span><span class="meaning" lang="en"></span>
+            <span class="loading" hidden>Loading…</span>
+            <button type="button" data-retry hidden>Retry</button>
+          </div>
+          <div class="entry-actions">
+            <button type="button" data-add hidden><span aria-hidden="true">＋</span> Save word</button>
+            <button type="button" data-remove aria-haspopup="dialog"></button>
+          </div>
+        </div>
       </td>
     </tr>
   </template>

@@ -28,6 +28,11 @@ def _word(value):
     return word
 
 
+def is_hidden_word(word, hidden):
+    # В словарь выделенное слово попадает с прямым апострофом.
+    return word.strip().casefold().replace("’", "'") in hidden
+
+
 def _items(values, count, clean=_text):
     _require(isinstance(values, list) and len(values) == count)
     items = [clean(v) for v in values]

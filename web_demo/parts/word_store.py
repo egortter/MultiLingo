@@ -37,11 +37,51 @@ def initialize(db):
             db.execute(f"ALTER TABLE relatives ADD COLUMN {name} TEXT")
 
 
+def hidden_words(db, uid):
+    # У старых баз уроков до подключения словаря таблицы могло ещё не быть.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cards'").fetchone():
+        return set()
+    return {row[0].casefold() for row in db.execute(
+        "SELECT word FROM cards WHERE user_id=? AND easy_factor>=1e9", (uid,))}
+
+
+def delete_cards_api(db, user_id, word):
+    """Адаптация удаления Аяза для открытого соединения сайта или гостя."""
+    # Первым запросом захватываем запись. Не вставляем произвольное слово
+    # от клиента и не удаляем историю ответов. Карточка служит отметкой отказа.
+    with db:
+        changed = db.execute("""
+            UPDATE cards SET easy_factor=1e9, next_due_at='9999-12-31T23:59:59'
+            WHERE user_id=? AND word=? COLLATE NOCASE
+        """, (user_id, word)).rowcount
+        if not changed:
+            changed = db.execute("""
+                INSERT INTO cards (user_id, word, meaning, translation, frequency_rank, easy_factor, next_due_at)
+                SELECT user_id, word, meaning, translation, frequency_rank, 1e9, '9999-12-31T23:59:59'
+                FROM relatives WHERE user_id=? AND word=? COLLATE NOCASE LIMIT 1
+            """, (user_id, word)).rowcount
+        db.execute("DELETE FROM relatives WHERE user_id=? AND word=? COLLATE NOCASE", (user_id, word))
+    return {"removed": bool(changed)}
+
+
+def restore(db, uid, card, rank):
+    """Только явное добавление вручную начинает повторение заново."""
+    return db.execute("""
+        UPDATE cards SET meaning=?, translation=?, frequency_rank=?, easy_factor=2.5,
+            repetitions=0, interval=0, reviewed_at=CURRENT_TIMESTAMP, next_due_at=CURRENT_TIMESTAMP
+        WHERE user_id=? AND word=? AND easy_factor>=1e9
+    """, (card["meaning"], card["translation"], rank, uid, card["word"])).rowcount == 1
+
+
 def dispatch(path, request, invoke):
     uid, action = request["user"], request["action"]
     with closing(sqlite3.connect(Path(path).resolve(strict=True).as_uri() + "?mode=rw",
                                  uri=True, timeout=10)) as db:
         db.execute("PRAGMA foreign_keys=ON")
+        if action == "remove":
+            return delete_cards_api(db, uid, request["text"])
+        if action == "hidden":
+            return {"words": sorted(hidden_words(db, uid))}
         with db:
             db.execute("BEGIN")
             cards = db.execute(f"SELECT {CARD} FROM cards WHERE user_id=? ORDER BY id", (uid,)).fetchall()
@@ -61,13 +101,20 @@ def dispatch(path, request, invoke):
                 # При одновременных ответах из двух вкладок пропускаем только первый.
                 cursor = db.execute("""
                     UPDATE cards SET easy_factor=?, repetitions=?, interval=?, reviewed_at=?, next_due_at=?
-                    WHERE user_id=? AND word=? AND next_due_at=?
+                    WHERE user_id=? AND word=? AND next_due_at=? AND easy_factor<1e9
                 """, (*change["review"], uid, word, old[-1]))
                 return {"saved": cursor.rowcount == 1}
 
             if action in ("add", "relative") and result.get("added"):
                 card = result["card"]
                 word = card["word"]
+                db.execute("BEGIN IMMEDIATE")
+                if action == "add" and change.get("restore"):
+                    result["added"] = restore(db, uid, card, change["rank"])
+                    return result
+                # Слово могли скрыть из другой вкладки, пока шёл запрос к модели.
+                if word.casefold() in hidden_words(db, uid):
+                    return {"error": "missing"}
                 cursor = db.execute("""
                     INSERT INTO cards (user_id, word, meaning, translation, frequency_rank)
                     VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id,word) DO NOTHING

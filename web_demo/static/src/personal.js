@@ -53,7 +53,8 @@
 
   function show({ lessons, status, next_status: next, profile_level: level, needs_profile: needsProfile }) {
     const item = needsProfile ? null : lessons?.[0];
-    const changed = current?.id !== item?.id;
+    const changed = current?.id !== item?.id || current?.total !== item?.total ||
+      JSON.stringify(current?.words) !== JSON.stringify(item?.words);
     const progressChanged = current?.solved !== item?.solved;
     current = item;
     part("library").hidden = !item;

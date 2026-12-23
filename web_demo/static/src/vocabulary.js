@@ -51,9 +51,19 @@ const relatives = { id: "relatives", page: 0, size: 3, items: [] };
 const details = new Map();
 const waiting = new Set();
 let fetching = false;
-let adding = "";
+let updating = false;
 let revision = 0;
 let navigation = 0;
+let dictionaryEvents;
+try {
+  if ("BroadcastChannel" in window) {
+    dictionaryEvents = new BroadcastChannel("multilingo-vocabulary");
+    dictionaryEvents.onmessage = () => {
+      details.clear();
+      loadVocabulary();
+    };
+  }
+} catch { /* При возвращении на вкладку список всё равно обновится. */ }
 
 // Показываем сохранённые значения сразу. Переводы и определения для новых
 // слов запрашиваем по одной строке, пока она видна на экране.
@@ -75,11 +85,11 @@ function fill(row, data) {
 }
 
 async function loadNext() {
-  if (fetching || adding) return;
+  if (fetching || updating) return;
   fetching = true;
   try {
     for (const row of waiting) {
-      if (adding) break;
+      if (updating) break;
       waiting.delete(row);
       if (!row.isConnected) continue;
       observer?.unobserve(row);
@@ -88,6 +98,7 @@ async function loadNext() {
         const data = details.get(word) || await api("/api/vocabulary/details", {
           method: "POST", body: { word, include_example: false },
         });
+        if (!row.isConnected) continue;
         fill(row, data);
         details.set(word, data);
       } catch {
@@ -114,6 +125,12 @@ function showRow(entry, candidate) {
   row.entry = entry;
   row.dataset.word = word;
   row.querySelector(".entry-word span").textContent = word;
+  if (/^[ABC][12]$/.test(entry.level)) {
+    const level = row.querySelector(".word-level");
+    level.textContent = entry.level;
+    level.title = "Estimated CEFR level · " + entry.level;
+    level.hidden = false;
+  }
   row.querySelector(".meaning").textContent = meaning || "";
   row.querySelector(".translation").textContent = translation || "…";
   const button = row.querySelector(".pronounce");
@@ -124,9 +141,14 @@ function showRow(entry, candidate) {
     const add = row.querySelector("[data-add]");
     add.hidden = false;
     add.setAttribute("aria-label", "Save word · " + word);
-    add.disabled = Boolean(adding);
+    add.disabled = updating;
     add.onclick = () => addCandidate(word);
   }
+  const remove = row.querySelector("[data-remove]");
+  remove.textContent = candidate ? "Hide" : "Remove";
+  remove.setAttribute("aria-label", remove.textContent + " · " + word);
+  remove.disabled = updating;
+  remove.onclick = () => askRemoval(word, candidate);
   if (candidate && (!meaning || !translation)) {
     if (details.has(word)) fill(row, details.get(word));
     else {
@@ -221,10 +243,66 @@ function saved(card) {
   return loadVocabulary(card.word);
 }
 
+function setUpdating(busy) {
+  updating = busy;
+  for (const button of document.querySelectorAll(".entry-actions button")) button.disabled = busy;
+  if (!busy) loadNext();
+}
+
+const removal = byId("remove-word");
+const cancelRemoval = byId("remove-cancel");
+const confirmRemoval = byId("remove-confirm");
+cancelRemoval.onclick = () => removal.close();
+removal.oncancel = event => { if (updating) event.preventDefault(); };
+removal.onkeydown = event => event.stopPropagation();
+
+function askRemoval(word, candidate) {
+  if (updating || removal.open) return;
+  const action = candidate ? "Hide" : "Remove";
+  const group = candidate ? relatives : words;
+  const error = byId("remove-error");
+  byId("remove-title").textContent = action + " “" + word + "” from " + (candidate ? "suggestions?" : "your dictionary?");
+  byId("restore-hint").hidden = word.length > 64 || !/^[a-z]+(?:['-][a-z]+)*$/i.test(word);
+  error.textContent = "";
+  confirmRemoval.textContent = action;
+  confirmRemoval.onclick = async () => {
+    if (updating || !removal.open) return;
+    if (!group.items.some(item => item.word === word)) return removal.close();
+    setUpdating(true);
+    cancelRemoval.disabled = confirmRemoval.disabled = true;
+    confirmRemoval.textContent = candidate ? "Hiding…" : "Removing…";
+    error.textContent = "";
+    try {
+      const result = await api("/api/vocabulary/remove", { method: "POST", body: { word } });
+      if (result?.removed !== true) throw new Error();
+      // Поздний ответ на запрос списка до удаления не должен вернуть слово.
+      revision++;
+      const other = entry => entry.word.toLowerCase() !== word.toLowerCase();
+      words.items = words.items.filter(other);
+      relatives.items = relatives.items.filter(other);
+      details.delete(word);
+      const status = byId(candidate ? "add-status" : "word-status");
+      status.dataset.error = "false";
+      status.textContent = candidate ? "Suggestion hidden." : "Word removed from your dictionary.";
+      if (!candidate) byId("add-status").textContent = "";
+      removal.close();
+      showVocabulary();
+      (byId(group.id).querySelector(".pronounce") || byId("open-add")).focus({ preventScroll: true });
+      dictionaryEvents?.postMessage("changed");
+    } catch (failure) {
+      error.textContent = failure.message || "Couldn’t update the dictionary. Try again.";
+    } finally {
+      cancelRemoval.disabled = confirmRemoval.disabled = false;
+      confirmRemoval.textContent = action;
+      setUpdating(false);
+    }
+  };
+  removal.showModal();
+}
+
 async function addToDictionary(word, relative = false) {
-  if (adding) throw new Error("Please wait while we save “" + adding + "”.");
-  adding = word;
-  for (const button of document.querySelectorAll("[data-add]")) button.disabled = true;
+  if (updating || removal.open) throw new Error("Please finish the current dictionary update first.");
+  setUpdating(true);
   try {
     const body = relative ? { text: word, relative: true } : { text: word };
     const result = await api("/api/vocabulary", { method: "POST", body });
@@ -232,9 +310,7 @@ async function addToDictionary(word, relative = false) {
     await saved(result.card);
     return result;
   } finally {
-    adding = "";
-    for (const button of document.querySelectorAll("[data-add]")) button.disabled = false;
-    loadNext();
+    setUpdating(false);
   }
 }
 

@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import lesson_generation, lesson_tasks
+from parts import lesson_generation, lesson_tasks, word_store
 
 logger = logging.getLogger(__name__)
 ROUTE = "/api/my-lessons"
@@ -56,12 +56,27 @@ def save_lesson(db, lesson_id, uid, lesson):
           lesson["grammar"], lesson_id, uid))
 
 
+def visible_content(db, uid, content):
+    """Слово могли скрыть после сборки урока. Номера заданий и историю не меняем."""
+    lesson = json.loads(content)
+    hidden = word_store.hidden_words(db, uid)
+    if hidden:
+        lesson["words"] = [w for w in lesson["words"] if not lesson_tasks.is_hidden_word(w["word"], hidden)]
+        # У пар проверяем английские слова, у выбора ответа — все варианты.
+        # Случайные упоминания в текстах чтения и грамматики не мешают занятию.
+        lesson["exercises"] = [
+            task for task in lesson["exercises"]
+            if task["activity_type"] != "vocabulary" or not any(
+                lesson_tasks.is_hidden_word(w, hidden) for w in (task.get("words") or task["choices"])
+            )
+        ]
+    return lesson
+
+
 def summary(db, uid, lid):
     row = db.execute("""
-        SELECT l.id,l.source,l.level,l.topic,l.grammar,
-               json_extract(l.content,'$.words') AS glossary,
-               json_array_length(l.content,'$.exercises') AS total,
-               COUNT(DISTINCT CASE WHEN a.score=1 THEN t.exercise_id END) AS solved,
+        SELECT l.id,l.source,l.level,l.topic,l.grammar,l.content,
+               json_group_array(DISTINCT t.exercise_id) FILTER (WHERE a.score=1) AS solved_ids,
                COUNT(a.id) AS attempts
         FROM personal_lessons l LEFT JOIN lesson_attempts t ON l.id=t.lesson_id AND t.user_id=l.user_id
         LEFT JOIN attempts a ON t.attempt_id=a.id AND a.user_id=l.user_id
@@ -71,13 +86,33 @@ def summary(db, uid, lid):
     if not row:
         return None
     item = dict(row)
-    item["words"] = json.loads(item.pop("glossary"))
+    lesson = visible_content(db, uid, item.pop("content"))
+    available = {task["exercise_id"] for task in lesson["exercises"]}
+    item["words"] = lesson["words"]
+    item["total"] = len(available)
+    item["solved"] = len(available.intersection(json.loads(item.pop("solved_ids"))))
     item["started"] = bool(item.pop("attempts"))
     return item
 
 
 def unfinished(item):
     return item and item["solved"] < item["total"]
+
+
+def unfinished_previous(db, uid, row):
+    if row["previous_lesson_id"] is None:
+        return None
+    # Возврат слова не должен закрыть следующий урок, если ученик уже начал его.
+    # При открытии запускается подготовка следующего урока ещё до первого ответа.
+    if db.execute("""
+        SELECT 1 FROM lesson_attempts WHERE user_id=:uid AND lesson_id=:lid
+        UNION ALL
+        SELECT 1 FROM personal_lessons WHERE user_id=:uid AND previous_lesson_id=:lid
+        LIMIT 1
+    """, {"uid": uid, "lid": row["id"]}).fetchone():
+        return None
+    previous = summary(db, uid, row["previous_lesson_id"])
+    return previous if unfinished(previous) else None
 
 
 def list_lessons(db, uid, enabled):
@@ -95,10 +130,9 @@ def list_lessons(db, uid, enabled):
     state = recent["status"]
     if state in ("queued", "building"):
         state = "generating"
-    if recent["previous_lesson_id"] is not None:
-        previous = summary(db, uid, recent["previous_lesson_id"])
-        if unfinished(previous) and previous["level"] == level:
-            return dict(response, lessons=[previous], status="ready", next_status=state)
+    previous = unfinished_previous(db, uid, recent)
+    if previous and previous["level"] == level:
+        return dict(response, lessons=[previous], status="ready", next_status=state)
     if state == "ready":
         current = summary(db, uid, recent["id"])
         if unfinished(current):
@@ -109,13 +143,12 @@ def list_lessons(db, uid, enabled):
 
 
 def load(db, uid, lesson_id):
-    row = db.execute("""SELECT source,content,previous_lesson_id FROM personal_lessons
+    row = db.execute("""SELECT id,source,content,previous_lesson_id FROM personal_lessons
                         WHERE id=? AND user_id=? AND source='generated' AND status='ready'""",
                      (lesson_id, uid)).fetchone()
-    if not row or (row["previous_lesson_id"] is not None
-                   and unfinished(summary(db, uid, row["previous_lesson_id"]))):
+    if not row or unfinished_previous(db, uid, row):
         raise HTTPException(404, "Lesson unavailable. Choose a lesson from your course.")
-    return dict(json.loads(row["content"]), source=row["source"], id=lesson_id)
+    return dict(visible_content(db, uid, row["content"]), source=row["source"], id=lesson_id)
 
 
 class Queue:

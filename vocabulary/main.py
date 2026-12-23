@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.db import init_db, get_connection
 from datetime import datetime
 from db_Vocabulary import init, get_conn
-from ai import get_sentence, get_test, topic
+from ai import get_sentence, get_test, topic, get_frequency
 from words import add_word
 from repetition import update_word
 
@@ -98,10 +98,26 @@ def get_test_api():
 def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
     update_word(word, last_res, user_id)
     
+def get_level_api(word):
+    freq = get_frequency(word)
+
+    if freq >= 78:
+        return "A1"
+    if freq >= 70:
+        return "A2"
+    if freq >= 62:
+        return "B1"
+    if freq >= 54:
+        return "B2"
+    if freq >= 42:
+        return "C1"
+
+    return "C2"
+
 def get_topic(user_id):
     conn = get_conn()
     
-    rows = conn.execute("SELECT word, frequency_rank, easy_factor, next_due_at, reviewed_at FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    rows = conn.execute("SELECT word, frequency_rank, easy_factor, next_due_at, reviewed_at FROM cards WHERE user_id = ? AND easy_factor < 1e9", (user_id, )).fetchall()
     
     conn.close()
     
@@ -127,7 +143,7 @@ def get_topic(user_id):
 def show_table(user_id):
     conn = get_conn()
 
-    rows = conn.execute("SELECT * FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    rows = conn.execute("SELECT * FROM cards WHERE user_id = ? AND easy_factor < 1e9", (user_id, )).fetchall()
     rows_rel = conn.execute("SELECT * FROM relatives WHERE user_id = ?", (user_id, )).fetchall()
     conn.close()
         
@@ -167,7 +183,7 @@ def get_cards(user_id):
     now = datetime.now().isoformat()
 
     arr = conn.execute(
-        "SELECT word, meaning, translation FROM cards WHERE next_due_at <= ? AND user_id = ?", (now, user_id)
+        "SELECT word, meaning, translation FROM cards WHERE next_due_at <= ? AND user_id = ? AND easy_factor < 1e9", (now, user_id)
     ).fetchall()
 
     conn.close()

@@ -63,7 +63,7 @@ def process(request, directory, snapshot=None, connect=None):
     if action == "translate":
         return {"translation": translate(text)}
 
-    if action not in ("list", "add", "relative", "details", "definition", "cards", "answer"):
+    if action not in ("list", "remove", "hidden", "add", "relative", "details", "definition", "cards", "answer"):
         raise ValueError
     if action == "add" and not (len(text) <= 64 and re.fullmatch(r"[a-z]+(?:['-][a-z]+)*", text)):
         raise ValueError
@@ -97,15 +97,22 @@ def process(request, directory, snapshot=None, connect=None):
                 except FileExistsError:
                     pass
         db.get_conn = partial(sqlite3.connect, path, timeout=10)
-    from main import answer_card, get_cards, get_sentence_api, show_table
+    from parts import word_store
+    if action in ("remove", "hidden"):
+        with closing(db.get_conn()) as conn:
+            if action == "remove":
+                return word_store.delete_cards_api(conn, uid, text)
+            return {"words": sorted(word_store.hidden_words(conn, uid))}
+
+    from main import answer_card, get_cards, get_level_api, get_sentence_api, show_table
     from words import add_word
-    from ai import get_everything
+    from ai import get_everything, get_frequency
     from cloud_ru import CloudError
     from requests import RequestException
 
     def lookup(word):
         info = get_everything(word)
-        rank = info["frequency"]
+        rank = get_frequency(word)
         if not has_details(info) or not math.isfinite(rank) or not 0 <= rank <= 100:
             raise ValueError("Invalid word data")
         return {"word": word, "meaning": info["meaning"], "translation": info["translation"],
@@ -140,26 +147,46 @@ def process(request, directory, snapshot=None, connect=None):
         return result
 
     def public_card(row):
-        return {key: row[key] or "" for key in ("word", "translation", "meaning")}
+        return {"word": row["word"], "translation": row["translation"] or "",
+                "meaning": row["meaning"] or "", "level": get_level_api(row["word"])}
 
     table = show_table(uid)
-    saved = {row["word"].casefold(): public_card(row)
+    saved = {row["word"].casefold(): row
              for row in table["cards"] if row["user_id"] == uid}
     if action == "cards":
         return changes({"cards": [public_card(row) for row in get_cards(uid)], "total": len(saved)})
 
+    with closing(db.get_conn()) as conn:
+        hidden = word_store.hidden_words(conn, uid)
+        if action == "add" and text.casefold() in hidden:
+            row = conn.execute("""
+                SELECT word, meaning, translation, frequency_rank FROM cards
+                WHERE user_id=? AND word=? COLLATE NOCASE AND easy_factor>=1e9
+            """, (uid, text)).fetchone()
+            info = dict(zip(("word", "meaning", "translation", "frequency_rank"), row))
+            if not has_details(info):
+                info = lookup(info["word"])
+            restored = {"added": True, "card": public_card(info)}
+            if snapshot is not None:
+                restored["_change"] = {"restore": True, "rank": info["frequency_rank"]}
+            else:
+                with conn:
+                    restored["added"] = word_store.restore(conn, uid, info, info["frequency_rank"])
+            return restored
+
     candidates = {}
     for row in sorted(table["relatives"], key=lambda r: -float(r["frequency_rank"])):
         key = row["word"].casefold()
-        if row["user_id"] == uid and key not in saved and key not in candidates:
-            entry = public_card(row)
+        if row["user_id"] == uid and key not in hidden and key not in saved and key not in candidates:
+            entry = dict(row)
             if not has_details(row):
                 entry.update(meaning="", translation="")
-            candidates[key] = {**entry, "frequency_rank": row["frequency_rank"]}
+            candidates[key] = entry
     if action == "list":
-        listing = [{**public_card(row), "easy_factor": row["easy_factor"]}
-                   for row in table["cards"] if row["user_id"] == uid]
-        return changes({"cards": listing, "relatives": list(candidates.values())})
+        listing = [{**public_card(row), "easy_factor": row["easy_factor"]} for row in saved.values()]
+        suggestions = [{**public_card(row), "frequency_rank": row["frequency_rank"]}
+                       for row in candidates.values()]
+        return changes({"cards": listing, "relatives": suggestions})
 
     card = saved.get(text.casefold())
     candidate = candidates.get(text.casefold())
@@ -184,7 +211,7 @@ def process(request, directory, snapshot=None, connect=None):
         return result
 
     if card:
-        return {"added": False, "card": card}
+        return {"added": False, "card": public_card(card)}
     word = candidate["word"] if candidate else text
     info = candidate if has_details(candidate) else lookup(word)
     try:
@@ -221,6 +248,11 @@ def serve():
     import socket
     import socketserver
     import struct
+
+    # Загружаем частотный словарь один раз. Дочерние процессы разделяют
+    # его страницы памяти, а привязка SQLite остаётся внутри каждого запроса.
+    from wordfreq import zipf_frequency
+    zipf_frequency("the", "en")
 
     class Connection(socketserver.StreamRequestHandler):
         def handle(self):
