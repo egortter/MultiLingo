@@ -54,6 +54,37 @@ class TestSQL(unittest.TestCase):
             self.assertIn("COUNT(*) | COUNT(token_hash)\n1 | 1", result)
             self.assertIn("sample-login | sample@example.test", result)
 
+    def test_owner_menu_reads_sqlite_schema(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "owner.db"
+            with closing(sqlite3.connect(path)) as db:
+                db.executescript(inspect_db.SAMPLE_SQL)
+                db.executescript("""
+                    CREATE TABLE IF NOT EXISTS cards (word TEXT);
+                    CREATE TABLE IF NOT EXISTS relatives (word TEXT);
+                    CREATE TABLE daily_stats (day TEXT);
+                    CREATE TABLE user_streaks (current_streak INTEGER);
+                    CREATE TABLE "extra ""table" (marker TEXT);
+                    INSERT INTO "extra ""table" VALUES ('extra-row');
+                """)
+            before = path.read_bytes()
+            result = run_console(path, ".tables", "9", "10", "11", 'extra "table', "daily_stats")
+            self.assertRegex(result, r"(?m)^\s*9\s+daily_stats\s+Занятия по дням\s+0$")
+            self.assertRegex(result, r"(?m)^\s*10\s+user_streaks\s+Серии занятий\s+0$")
+            self.assertIn("current_streak\n", result)
+            self.assertEqual(result.count("day\n"), 2)
+            self.assertEqual(result.count("extra-row"), 2)
+            self.assertNotIn("sqlite_sequence", result)
+            self.assertNotIn("Ошибка SQL", result)
+            self.assertEqual(before, path.read_bytes())
+
+    def test_tables_refreshes_after_create(self):
+        result = run_console(None, "CREATE TABLE new_lesson (lesson_code TEXT)",
+                             "INSERT INTO new_lesson VALUES ('example-row')",
+                             ".tables", "new_lesson")
+        self.assertIn("new_lesson", result)
+        self.assertIn("lesson_code\nexample-row", result)
+
     def test_existing_file_stays_read_only(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "school.db"
