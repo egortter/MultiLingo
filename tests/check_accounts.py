@@ -104,8 +104,9 @@ def check_personal_lesson(call, path):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         owner = db.execute("SELECT id FROM users").fetchone()[0]
         attempts = db.execute("""
-            SELECT user_id, score, duration_seconds FROM attempts
-            WHERE activity_type = 'vocabulary' ORDER BY id
+            SELECT a.user_id, a.score, a.duration_seconds FROM attempts a
+            JOIN lesson_attempts l ON a.id=l.attempt_id AND a.user_id=l.user_id
+            WHERE a.activity_type = 'vocabulary' ORDER BY a.id
         """).fetchall()
         assert attempts == [(owner, 0, 12), (owner, 1, 12)]
         goals = db.execute("""
@@ -186,15 +187,22 @@ def check(client, path):
         call("POST", "/api/attempts", 422, {**answer, "duration_seconds": invalid})
     call("POST", "/api/attempts", 200, {**answer, "duration_seconds": 23})
     stats = call("GET", "/api/v1/stats", 200).json()
-    assert stats["total_seconds"] == stats["week_seconds"] == stats["month_seconds"] == 23
+    assert stats["total_seconds"] == stats["week_seconds"] == stats["month_seconds"] == 27
     assert stats["current_streak_days"] == stats["best_streak_days"] == 1
-    assert stats["level"]["avg_accuracy"] == 75
-    assert stats["activity_labels"]["lesson:101"] == "Fill in the gap"
-    assert stats["activities"]["lesson:1"]["count"] == 3
-    assert stats["activities"]["lesson:109"]["avg_score_percent"] == 100
+    assert stats["profile_level"] == "C1"
+    assert stats["overall"]["count"] == 5 and stats["overall"]["scored_count"] == 4
+    assert stats["overall"]["avg_score_percent"] == 75
+    assert stats["activity_labels"]["vocabulary"] == "Vocabulary"
+    assert stats["activities"]["vocabulary"]["count"] == 3
+    assert stats["activities"]["reading"]["avg_score_percent"] == 100
+    assert stats["activities"]["minigame_snake"]["avg_score_percent"] is None
+    earned = {a["code"] for a in stats["achievements"] if a["unlocked"]}
+    assert {"snake_first", "profile_complete", "first_attempt", "perfect_attempt"} <= earned
+    assert "all_rounder" not in earned
     daily = call("GET", "/api/v1/stats/daily?days=1", 200).json()
-    assert len(daily) == 2 and all(r["day"] == stats["today"] and "user_id" not in r for r in daily)
-    assert sum(r["attempts_count"] for r in daily) == 4
+    assert stats["daily"] == daily
+    assert len(daily) == 3 and all(r["day"] == stats["today"] and "user_id" not in r for r in daily)
+    assert sum(r["attempts_count"] for r in daily) == 5
     for invalid in (0, 366):
         call("GET", f"/api/v1/stats/daily?days={invalid}", 422)
     assert completed() == [109]

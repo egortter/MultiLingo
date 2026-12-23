@@ -143,6 +143,7 @@ class WordDetails(DictionaryWord):
 
 class CardAnswer(DictionaryWord):
     level: int = Field(strict=True, ge=1, le=4)
+    duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
 
 
 @app.exception_handler(vocabulary.MissingWord)
@@ -165,6 +166,8 @@ def rate_card(item: CardAnswer, user_id: int = Depends(current_user)):
     result = vocabulary.answer_card(item.word, item.level, user_id)
     if not result["saved"]:
         raise HTTPException(409, "Этой карточки уже нет в очереди на повторение.")
+    # Самооценка задаёт расписание повторений и не является проверкой ответа.
+    data.save_activity(user_id, "flashcards", item.duration_seconds)
     return result
 
 
@@ -217,6 +220,15 @@ def pronounce(word: str, user_id: int = Depends(current_user)):
     raise HTTPException(404, "Слова нет в словаре.")
 
 
+@app.post("/api/listening/{key}/check")
+def check_listening(key: str, attempt: listening.Submission, response: Response,
+                    user_id: int = Depends(current_user)):
+    result = listening.check(key, attempt)
+    data.save_activity(user_id, "listening", attempt.duration_seconds, result["score"], result["total"])
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
 @app.get("/api/speaking")
 def speech(user_id: int = Depends(current_user)):
     return speaking.get_prompt(user_id)
@@ -227,12 +239,16 @@ def interviews(user_id: int = Depends(current_user)):
     return list(speaking.interviews().values())
 
 
-@app.get("/api/speaking/interviews/{variant_id}/audio/{number}")
-def interview_question(variant_id: int, number: int, user_id: int = Depends(current_user)):
+def question_text(variant_id: int, number: int):
     variant = speaking.interviews().get(variant_id)
     if not variant or not 1 <= number <= len(variant["questions"]):
         raise HTTPException(404, "Вопрос не найден.")
-    return audio_response(speaking.for_voice(variant["questions"][number - 1]))
+    return variant["questions"][number - 1]
+
+
+@app.get("/api/speaking/interviews/{variant_id}/audio/{number}")
+def interview_question(variant_id: int, number: int, user_id: int = Depends(current_user)):
+    return audio_response(speaking.for_voice(question_text(variant_id, number)))
 
 
 @app.get("/api/speaking/audio/{clip}")
@@ -243,7 +259,14 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 
 
 @app.post("/api/speaking/transcribe")
-async def recognize(request: Request, response: Response, user_id: int = Depends(current_user)):
+async def recognize(request: Request, response: Response, user_id: int = Depends(current_user),
+                    variant_id: int | None = None, number: int | None = None,
+                    duration_seconds: int | None = Query(default=None, ge=1, le=3600)):
+    # Диктовка в словаре тоже использует распознавание, но не относится к интервью.
+    if variant_id is not None or number is not None or duration_seconds is not None:
+        if variant_id is None or number is None or duration_seconds is None:
+            raise HTTPException(422, "Для интервью нужны вариант, номер вопроса и время ответа.")
+        question_text(variant_id, number)
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
@@ -263,6 +286,8 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
             raise HTTPException(422, "Не удалось разобрать речь. Повтори ответ по-английски.") from None
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
+    if duration_seconds is not None:
+        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds)
     return {"text": text}
 
 
@@ -295,7 +320,8 @@ def check_snake(attempt: SnakeCheck, user_id: int = Depends(current_user)):
 
     try:
         result = snake_check.check(user_id, attempt.round_id, attempt.moves,
-                                   following if attempt.endless else None)
+                                   following if attempt.endless else None,
+                                   save_activity=data.save_activity)
     except ValueError:
         raise HTTPException(422, "Invalid sequence of moves.") from None
     if result is None:
@@ -308,11 +334,30 @@ def wordblast(response: Response, level: int = Query(1, ge=1, le=3),
               user_id: int = Depends(current_user)):
     response.headers["Cache-Control"] = "no-store"
     try:
-        return games.wordblast_round(vocabulary.get_words(user_id)["cards"], level)
+        return games.issue_wordblast(user_id, vocabulary.get_words(user_id)["cards"], level)
     except vocabulary.Unavailable:
         raise
     except (OSError, RuntimeError):
         raise HTTPException(503, "Could not load a round. Try again.") from None
+
+
+class WordBlastCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    round_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+    letters: str = Field(pattern=r"^[a-z]{5}$")
+    duration_seconds: int = Field(strict=True, ge=0, le=3600)
+
+
+@app.post("/api/games/wordblast/check")
+def check_wordblast(attempt: WordBlastCheck, user_id: int = Depends(current_user)):
+    try:
+        saved = games.finish_wordblast(user_id, attempt.round_id, attempt.letters,
+                                       attempt.duration_seconds, data.save_activity)
+    except ValueError:
+        raise HTTPException(422, "Check the missing letters.") from None
+    if not saved:
+        raise HTTPException(410, "Start a new round.")
+    return {"saved": True}
 
 
 @app.get("/api/games/round")

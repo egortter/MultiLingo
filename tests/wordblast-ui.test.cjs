@@ -37,9 +37,10 @@ function page(t) {
   };
   const key = (key, options = {}) => w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key, ...options }));
   const level = id => w.document.querySelector('[data-level="' + id + '"]').click();
-  w.api = (url, { method = "GET" } = {}) => new Promise((resolve, reject) => {
+  runInContext(readFileSync(path.join(dir, "src/api.js"), "utf8"), dom.getInternalVMContext(), { filename: "api.js" });
+  w.api = (url, { method = "GET", body } = {}) => new Promise((resolve, reject) => {
     calls.push({
-      method, url,
+      method, url, body: body && structuredClone(body),
       async ok(data = round) { resolve(structuredClone(data)); await tick(); },
       async fail(status) { reject(Object.assign(new Error(), { status })); await tick(); },
     });
@@ -47,8 +48,34 @@ function page(t) {
   assert.ok(w.document.querySelector('script[src="src/wordblast.js"]'));
   runInContext(script, dom.getInternalVMContext(), { filename: "wordblast.js" });
   assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/games/wordblast?level=1"]]);
-  return { $, key, calls, level, fx, rows: $("slots").children, tiles: $("tiles").children };
+  return { w, $, key, calls, level, fx, rows: $("slots").children, tiles: $("tiles").children };
 }
+
+test("Отправляем только завершённый набор, без игровых очков и времени скрытой вкладки", async t => {
+  const { w, key, calls } = page(t);
+  let now = 0, hidden = false;
+  w.performance.now = () => now;
+  Object.defineProperty(w.document, "hidden", { get: () => hidden });
+  const round_id = "a".repeat(32);
+  await calls[0].ok({ ...round, round_id });
+  now += 4000;
+  key("p");
+  hidden = true;
+  w.document.dispatchEvent(new w.Event("visibilitychange"));
+  now += 50000;
+  hidden = false;
+  w.document.dispatchEvent(new w.Event("visibilitychange"));
+  now += 9000;
+  for (const letter of "pka") key(letter);
+  assert.equal(calls.length, 1);
+  key("n");
+  key("n");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, "/api/games/wordblast/check");
+  assert.equal(calls[1].method, "POST");
+  assert.deepEqual(calls[1].body, { round_id, letters: "ppkan", duration_seconds: 13 });
+  await calls[1].ok({ saved: true });
+});
 
 test("Две P расходуются отдельно. За ошибку снимаются очки, буква доступна повторно", async t => {
   const { $, key, calls, rows, tiles, fx } = page(t);

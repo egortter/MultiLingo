@@ -1,6 +1,6 @@
 """Формы MultiLingo с отдельной проверенной копией API аккаунтов."""
 from collections import deque
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from hashlib import sha256
 import hmac
 import importlib
@@ -17,7 +17,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
 from account_data import AccountData
-from parts import course, personal_lessons, word_store
+from parts import personal_lessons, word_store
 
 COOKIE = "multilingo_session"
 logger = logging.getLogger(__name__)
@@ -133,18 +133,18 @@ def configured_accounts(app, guest_user, guest_data):
     @app.get("/api/v1/stats")
     def statistics(user_id: int = Depends(current_user)):
         result = backend.stats(user={"id": user_id})
-        labels = {f"lesson:{item['exercise_id']}": item["title"] for item in course.get_course(set())}
-        labels["lesson:1"] = course.get_lesson(user_id)["title"]
-        labels.update({name: name.capitalize() for name in ("grammar", "vocabulary", "reading", "writing")})
-        return {**result, "today": datetime.now(timezone.utc).date(), "activity_labels": labels}
+        labels = {
+            "listening": "Listening", "speaking": "Speaking", "reading": "Reading",
+            "writing": "Writing", "grammar": "Grammar", "vocabulary": "Vocabulary",
+            "flashcards": "Flashcards", "minigame_snake": "Snake", "minigame_wordblast": "Word Blast",
+        }
+        if "other" in result["activities"]:
+            labels["other"] = "Other"
+        return {**result, "activity_labels": labels}
 
     @app.get("/api/v1/stats/daily")
     def daily(days: int = Query(30, ge=1, le=365), user_id: int = Depends(current_user)):
-        # Нижняя граница у Тимофея включительна. Убираем лишний день.
-        today = datetime.now(timezone.utc).date()
-        start = (today - timedelta(days=days - 1)).isoformat()
-        rows = backend.stats_daily(days=days, user={"id": user_id})
-        return [row for row in rows if start <= row["day"] <= today.isoformat()]
+        return backend.stats_daily(days=days, user={"id": user_id})
 
     async def read_form(request: Request):
         # Валидатор FastAPI по умолчанию может повторить введённый пароль в ошибке.

@@ -3,7 +3,7 @@
   --accent: #20715a;
   font-variant-numeric: tabular-nums;
 }
-.stats-heading, .stats-notice, .stats .streak, .level-score, #day-detail {
+.stats-heading, .stats-notice, .stats .streak, #day-detail {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,6 +20,33 @@
 .stats-notice p { font-size: 16px; color: var(--ink); }
 .stats-notice .primary { font-size: 15px; min-height: 46px; }
 .stats #load-error { background: var(--peach); }
+
+/* Activity filters */
+#types { display: flex; flex-wrap: wrap; gap: 7px; }
+#types button, #more-awards {
+  border-radius: 22px;
+  min-height: 42px;
+  padding: 8px 14px;
+  background: white;
+  font-size: 15px;
+  font-weight: 580;
+  border: 1px solid var(--line);
+}
+#types button { flex: auto; }
+#types button:hover, #more-awards:hover { border-color: var(--ink); }
+#types button[aria-pressed="true"] { color: white; background: var(--ink); border-color: var(--ink); }
+.stats .type-picker { display: none; }
+#types, #type-select { scroll-margin-top: 20px; }
+#type-select {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 14px;
+  font: inherit;
+  color: var(--ink);
+  min-height: 46px;
+  flex: 1;
+}
 
 /* Streak and tracked time */
 .stats-overview {
@@ -138,32 +165,21 @@
 .stats #day-detail { font-size: 14px; }
 .stats #day-hint { margin-top: 10px; font-size: 13px; }
 
-/* Score and activity breakdown */
-.level-score {
-  justify-content: start;
-  gap: 22px;
-  margin: 22px 0;
-  padding: 16px 20px;
-  background: var(--lilac);
-  border-radius: 18px;
+/* All-time practice details */
+.practice-details dl { margin: 15px 0; }
+.practice-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 9px 0;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
 }
-.level-score strong { font-size: 44px; letter-spacing: -.05em; line-height: 1.1; }
-.level-score p { color: #493d70; }
-.level-score b { color: var(--ink); font-size: 20px; line-height: 1.15; }
-.level-breakdown div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  row-gap: 6px;
-  margin-bottom: 14px;
-}
-.level-breakdown div:not(:last-child)::after {
-  content: "";
-  grid-column: 1 / -1;
-  background: linear-gradient(to right, #9173dc var(--value), #f0ecfb var(--value));
-  height: 8px;
-  border-radius: 10px;
-}
-.stats summary { margin-top: 10px; color: var(--ink); font-weight: 620; }
+.practice-details dd { font-size: 19px; }
+.practice-details p + p { margin-top: 8px; }
+.stats tbody button { color: var(--accent); background: transparent; text-align: left; }
+.stats tbody button::after { content: " →"; }
+.stats tbody button:hover { text-decoration: underline; }
 .stats #breakdown-title + p, .stats #empty-activities { margin-top: 8px; }
 .stats table { width: 100%; text-align: right; border-collapse: collapse; margin-top: 16px; }
 .stats th, .stats td { border-bottom: 1px solid var(--line); padding-block: 12px; }
@@ -172,12 +188,68 @@
 .stats tbody th { font-weight: 620; }
 .stats tbody tr:last-child > * { border-bottom: none; padding-bottom: 0; }
 
+/* Achievements */
+.awards .stats-heading { flex-wrap: wrap; margin-bottom: 6px; }
+#earned { background: var(--mint); color: #16543e; font-weight: 650; font-size: 14px; padding: 6px 12px; border-radius: 24px; }
+#achievements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 22px 0 0;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+#achievements li {
+  display: grid;
+  position: relative;
+  grid-template-rows: auto 1fr auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--canvas);
+}
+#achievements li.unlocked { background: #fffae5; border-color: #f5e6a1; }
+#achievements h3 { font-size: 19px; margin-right: 35px; }
+#achievements p { margin: 7px 0 16px; }
+#achievements span { font-size: 14px; font-weight: 660; }
+#achievements .unlocked span { color: #6b5100; }
+#achievements .unlocked::before {
+  content: "";
+  position: absolute;
+  right: 15px;
+  top: 14px;
+  width: 34px;
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='%23ffdf67' stroke='%2320201f' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath fill='%23b5ead7' d='m10 21-4 12 7-2 4 4 3-13m6-1 4 12-7-2-4 4-3-13'/%3E%3Ccircle cx='18' cy='14.5' r='12.5'/%3E%3Cpath d='m18 7 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8Z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#achievements progress {
+  appearance: none;
+  accent-color: var(--accent);
+  width: 100%;
+  height: 7px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e6e5e0;
+}
+#achievements progress::-webkit-progress-bar { background: #e6e5e0; }
+#achievements progress::-webkit-progress-value { background: var(--accent); }
+#achievements progress::-moz-progress-bar { background: var(--accent); }
+#more-awards { display: block; margin: 22px auto 0; }
+@media (max-width: 1100px) {
+  #types { display: grid; grid-template-columns: repeat(5, 1fr); }
+}
 @media (max-width: 940px) {
+  #achievements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .stats .streak { padding-left: 10px; }
   .stats .streak svg { width: 35%; }
   .stats-grid { grid-template-columns: minmax(0, 1fr); }
-  .stats .level-breakdown { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+}
+@media (max-width: 800px) {
+  #types { display: none; }
+  .stats .type-picker { display: flex; align-items: center; gap: 12px; font-weight: 600; }
 }
 @media (max-width: 720px) {
   .stats-overview { grid-template-columns: minmax(0, 1fr); }
@@ -191,7 +263,9 @@
 }
 @media (max-width: 550px) {
   .stats .stats-heading { flex-wrap: wrap; }
-  .stats .level-breakdown { grid-template-columns: 1fr; }
+  #achievements { grid-template-columns: minmax(0, 1fr); }
+  #achievements li { padding: 15px; }
+  .stats #chart[data-period="30"] button:nth-child(22) small { display: none; }
   .stats .stats-switch button { padding: 0 10px; }
   .stats #day-detail { text-align: center; flex-direction: column; gap: 3px; text-wrap: balance; font-size: 13px; }
   .stats #chart[data-metric="time"] span::before { content: none; }

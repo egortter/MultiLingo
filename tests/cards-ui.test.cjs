@@ -26,6 +26,7 @@ function page(t) {
   });
   const $ = id => w.document.getElementById(id);
   const rate = n => w.document.querySelector('[data-level="' + n + '"]').click();
+  runInContext(readFileSync(path.join(dir, "src/api.js"), "utf8"), dom.getInternalVMContext(), { filename: "api.js" });
   w.api = (url, { method = "GET", body } = {}) => new Promise((resolve, reject) => {
     const requests = url === "/api/vocabulary/details" ? details : calls;
     requests.push({
@@ -88,7 +89,7 @@ test("Спереди слово и английский пример, на об�
   assert.equal(calls.length, 2);
   assert.equal(calls[1].method, "POST");
   assert.equal(calls[1].url, "/api/cards/answer");
-  assert.deepEqual(calls[1].body, { word: first.word, level: 1 });
+  assert.deepEqual(calls[1].body, { word: first.word, level: 1, duration_seconds: 0 });
   assert.equal($("progress").value, 0);
   assert.equal($("word").textContent, first.word);
   await calls[1].ok({ saved: true });
@@ -102,7 +103,7 @@ test("Спереди слово и английский пример, на об�
   $("flip").click();
   checkBack($, second);
   rate(4);
-  assert.deepEqual(calls[2].body, { word: second.word, level: 4 });
+  assert.deepEqual(calls[2].body, { word: second.word, level: 4, duration_seconds: 0 });
   await calls[2].ok({ saved: true });
   await details[1].ok(calm);
   assert.ok($("round").hidden && !$("summary").hidden);
@@ -190,7 +191,7 @@ test("Карточки перелистываются без оценки, со�
   assert.equal(calls.length, 1);
   $("flip").click();
   rate(3);
-  assert.deepEqual(calls[1].body, { word: second.word, level: 3 });
+  assert.deepEqual(calls[1].body, { word: second.word, level: 3, duration_seconds: 0 });
   $("previous").click();
   await calls[1].fail(503);
   assert.equal($("word").textContent, second.word);
@@ -239,7 +240,7 @@ test("Ответ после переворота не открывает лиц�
   assert.equal(details.length, 1);
   $("flip").click();
   rate(3);
-  assert.deepEqual(calls[1].body, { word: first.word, level: 3 });
+  assert.deepEqual(calls[1].body, { word: first.word, level: 3, duration_seconds: 0 });
   await calls[1].ok({ saved: true });
   assert.ok(!$("summary").hidden);
 });
@@ -392,12 +393,39 @@ test("Смена режима сохраняет позицию в очеред�
   $("flip").click();
   rate(4);
   assert.equal(calls[2].url, "/api/cards/answer");
-  assert.deepEqual(calls[2].body, { word: second.word, level: 4 });
+  assert.deepEqual(calls[2].body, { word: second.word, level: 4, duration_seconds: 0 });
   await calls[2].ok({ saved: true });
   $("all").click();
   assert.equal($("word").textContent, "map");
   assert.equal($("due-count").textContent, "1");
   assert.equal(calls.length, 3);
+});
+
+test("Время считается для каждой карточки отдельно, без скрытой вкладки и ожидания оценки", async t => {
+  const { w, $, rate, calls } = page(t);
+  let now = 0, hidden = false;
+  w.performance.now = () => now;
+  Object.defineProperty(w.document, "hidden", { get: () => hidden });
+  await calls[0].ok({ cards: [first, second], total: 2 });
+  now += 3000;
+  $("next").click();
+  now += 8000;
+  $("previous").click();
+  hidden = true;
+  w.document.dispatchEvent(new w.Event("visibilitychange"));
+  now += 50000;
+  hidden = false;
+  w.document.dispatchEvent(new w.Event("visibilitychange"));
+  now += 2000;
+  $("flip").click();
+  rate(2);
+  assert.equal(calls[1].body.duration_seconds, 5);
+  now += 60000;
+  await calls[1].ok({ saved: true });
+  now += 4000;
+  $("flip").click();
+  rate(3);
+  assert.equal(calls[2].body.duration_seconds, 12);
 });
 
 test("После сбоя загрузки всех слов можно повторить. Единственная карточка переворачивается без навигации", async t => {

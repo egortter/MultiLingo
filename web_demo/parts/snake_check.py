@@ -1,12 +1,13 @@
 """Проверка хода по выданному полю. Счёт, буквы и исход определяет сервер."""
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import random
 from secrets import token_urlsafe
 from threading import Lock
 from time import monotonic
 
 from eng_games import start
+from parts.games import RoundProgress
 
 # Два свободных ряда между яблоками и пустой проход у стен.
 CELLS = [(x, y) for y in (1, 4, 8, 11) for x in (2, 5, 8, 11, 14)]
@@ -33,6 +34,7 @@ class Round:
     body: tuple
     following: dict | None = None
     finish: tuple | None = None
+    progress: RoundProgress = field(default_factory=RoundProgress)
 
 
 def place(preferred, body):
@@ -75,7 +77,7 @@ def _issue_locked(user_id, payload, base_score, body):
     return {**payload, "round_id": token}
 
 
-def check(user_id, round_id, moves, next_words=None):
+def check(user_id, round_id, moves, next_words=None, *, save_activity=None):
     with _lock:
         entry = _rounds.get(round_id)
         if entry is None or entry.user_id != user_id or entry.expires <= monotonic():
@@ -83,6 +85,11 @@ def check(user_id, round_id, moves, next_words=None):
 
     result, body = replay(entry.boards, moves, entry.body)
     result["score"] += entry.base_score
+    if save_activity and result["status"] in ("lost", "won"):
+        # Один подтверждённый набор, включая проигранный. Учитываем только шаги,
+        # без пауз между словами или ожидания сервера (stepMs в snake.js).
+        seconds = max(1, round(len(moves) * 0.320))
+        entry.progress.record(save_activity, user_id, "minigame_snake", seconds)
     if next_words is None or result["status"] != "won":
         return result
 

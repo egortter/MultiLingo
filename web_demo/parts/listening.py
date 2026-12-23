@@ -72,10 +72,10 @@ def read_line(key: str, line: str):
 class Submission(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answers: list[StrictInt] = Field(min_length=6, max_length=7)
+    duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
 
 
-@router.post("/{key}/check")
-def check(key: str, attempt: Submission, response: Response):
+def check(key: str, attempt: Submission):
     item = _exercise(key)
     values = attempt.answers
     maximum = 7 if item.block == "1" else 3
@@ -83,7 +83,6 @@ def check(key: str, attempt: Submission, response: Response):
         raise HTTPException(422, "Выбери один вариант для каждого ответа.")
     if item.block == "1" and len(set(values)) != len(values):
         raise HTTPException(422, "Каждое утверждение можно использовать только один раз.")
-    response.headers["Cache-Control"] = "no-store"
     return {
         "score": sum(a == b for a, b in zip(values, item.answers)),
         "total": len(item.answers),
