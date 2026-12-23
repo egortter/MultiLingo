@@ -10,10 +10,9 @@ const dir = process.env.MULTILINGO_STATIC || path.join(__dirname, "../web_demo/s
 const source = name => readFileSync(path.join(dir, name), "utf8");
 const root = "/api/my-lessons";
 const tick = () => new Promise(resolve => setImmediate(resolve));
-const sample = { id: 3, topic: "Video games", grammar: "Past simple", source: "sample",
-  level: "A2", words: [{ word: "play", translation: "играть" }], solved: 0, total: 3 };
-const lesson = { ...sample, id: 8, topic: "Nature", source: "generated", solved: 1,
-  words: [{ word: "river", translation: "река" }] };
+const available = { can_generate: true, profile_level: "B1" };
+const lesson = { id: 8, topic: "Nature", source: "generated", solved: 1, total: 3,
+  level: "B1", grammar: "Past simple", words: [{ word: "river", translation: "река" }] };
 const exercises = [
   { exercise_id: 1, title: "Match", section_label: "Vocabulary", kind: "text", question: "River?", solved: true },
   { exercise_id: 2, title: "Pick", section_label: "Grammar", kind: "single", question: "I ___ to the river.",
@@ -60,36 +59,34 @@ function page(t, search = "") {
   return { $, w, reply, background };
 }
 
-test("Урок создаётся только по нажатию. Во время подготовки доступен пример, затем история и задания", async t => {
+test("Уровень берётся из профиля. Урок запускается по нажатию и открывается после возврата на вкладку", async t => {
   const { $, w, reply, background } = page(t);
-  await reply("GET", "", { status: "empty", lessons: [], can_generate: true });
+  await reply("GET", "", { ...available, status: "empty", lessons: [] });
   assert.equal($("#personal").hidden, false);
+  assert.match($("#personal").textContent, /\bB1\b/);
+  assert.equal($("#personal-sample, #personal-history, #personal-switch"), null);
   assert.equal($("#personal-create").hidden, false);
+  assert.match($("#personal-create").textContent, /Create my lesson/i);
   $("#personal-create").click();
   $("#personal-create").click();
-  await reply("POST", "", { status: "generating", lessons: [] }, undefined, 202);
-  assert.equal($("#personal-create").hidden, true);
-  assert.equal($("#personal-sample").hidden, false);
-  $("#personal-sample").click();
-  await reply("POST", "/sample", { status: "generating", lessons: [sample] });
-  assert.match($("#personal-label").textContent, /Sample/);
+  await reply("POST", "", { ...available, status: "generating", lessons: [] }, undefined, 202);
+  assert.ok($("#personal-create").hidden || $("#personal-create").disabled);
+  assert.doesNotMatch($("#personal").textContent, /sample|lesson history/i);
   background(true);
   background(false);
-  await reply("GET", "", { status: "ready", lessons: [lesson, sample] });
+  await reply("GET", "", { ...available, status: "ready", lessons: [lesson] });
   assert.equal($("#personal-topic").textContent, "Nature");
   assert.equal($("#personal-progress").value, 1);
+  assert.equal($("#personal-open").hidden, false);
+  assert.match($("#personal-open").textContent, /Continue/i);
   assert.equal($("#personal-open").search, "?personal=8");
   assert.equal($("#personal-words dd").textContent, "река");
+  assert.equal($("#personal-sample, #personal-history, #personal-switch"), null);
   $("#personal-details").open = true;
   await new Promise(resolve => w.setTimeout(resolve, 0));
   await reply("GET", "/8", { ...lesson, exercises });
-  assert.equal($("#personal-tasks a").search, "?personal=8&id=1");
-  const history = $("#personal-history");
-  history.value = "3";
-  history.dispatchEvent(new w.Event("change"));
-  await reply("GET", "/3", { ...sample, exercises });
-  assert.equal($("#personal-topic").textContent, sample.topic);
-  assert.equal($("#personal-tasks a").search, "?personal=3&id=1");
+  assert.deepEqual(Array.from($("#personal-tasks").querySelectorAll("a"), link => link.search),
+    ["?personal=8&id=1", "?personal=8&id=2", "?personal=8&id=3"]);
 });
 
 test("Продолжение открывает нерешённое задание, даёт исправить ответ и сохраняет номер урока", async t => {
@@ -120,11 +117,10 @@ test("Письмо проверяет число слов, после после
   assert.match($("#progress").textContent, /complete/i);
 });
 
-test("В автономном режиме есть только пример, гостевой курс без маршрута скрывает весь блок", async t => {
+test("Автономный режим и гостевой курс без маршрута скрывают весь блок", async t => {
   const offline = page(t);
-  await offline.reply("GET", "", { status: "empty", lessons: [], can_generate: false });
-  assert.equal(offline.$("#personal-create").hidden, true);
-  assert.equal(offline.$("#personal-sample").hidden, false);
+  await offline.reply("GET", "", { status: "empty", lessons: [], can_generate: false, profile_level: "B1" });
+  assert.equal(offline.$("#personal").hidden, true);
   const guest = page(t);
   await guest.reply("GET", "", {}, undefined, 404);
   assert.equal(guest.$("#personal").hidden, true);

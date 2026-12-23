@@ -2,7 +2,6 @@
 import json
 import logging
 import os
-from pathlib import Path
 import threading
 from typing import Optional
 
@@ -12,7 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from parts import lesson_generation, lesson_tasks
 
 logger = logging.getLogger(__name__)
-SAMPLE = Path(__file__).with_name("sample_lesson.json")
 ROUTE = "/api/my-lessons"
 
 
@@ -52,7 +50,8 @@ def save_lesson(db, lesson_id, uid, lesson):
 
 
 def list_lessons(db, uid, enabled):
-    # Не читаем ключи для списка и не отправляем их клиенту.
+    # На сайте виден один урок текущего уровня. Прежние записи остаются в БД.
+    level = db.execute("SELECT english_level FROM users WHERE id=?", (uid,)).fetchone()[0]
     rows = db.execute("""
         SELECT l.id,l.source,l.level,l.topic,l.grammar,
                json_extract(l.content,'$.words') AS glossary,
@@ -60,9 +59,13 @@ def list_lessons(db, uid, enabled):
                COUNT(DISTINCT CASE WHEN a.score=1 THEN t.exercise_id END) AS solved
         FROM personal_lessons l LEFT JOIN lesson_attempts t ON l.id=t.lesson_id AND t.user_id=l.user_id
         LEFT JOIN attempts a ON t.attempt_id=a.id AND a.user_id=l.user_id
-        WHERE l.user_id=? AND l.status='ready'
-        GROUP BY l.id ORDER BY l.ready_at DESC,l.id DESC
-    """, (uid,)).fetchall()
+        WHERE l.id=(
+            SELECT id FROM personal_lessons
+            WHERE user_id=? AND source='generated' AND status='ready' AND level=?
+            ORDER BY id DESC LIMIT 1
+        )
+        GROUP BY l.id
+    """, (uid, level)).fetchall()
     lessons = []
     for row in rows:
         meta = dict(row)
@@ -70,15 +73,18 @@ def list_lessons(db, uid, enabled):
         lessons.append(meta)
     state = db.execute("""SELECT status FROM personal_lessons WHERE user_id=? AND source='generated'
                           ORDER BY id DESC LIMIT 1""", (uid,)).fetchone()
-    status = state[0] if state else ("ready" if lessons else "empty")
+    status = state[0] if state else "empty"
+    if status == "ready" and not lessons:
+        status = "empty"
     if status in ("building", "queued"):
         status = "generating"
-    return {"lessons": lessons, "status": status, "can_generate": enabled}
+    return {"lessons": lessons, "status": status, "can_generate": enabled, "profile_level": level}
 
 
 def load(db, uid, lesson_id):
     row = db.execute("""SELECT source,content FROM personal_lessons
-                        WHERE id=? AND user_id=? AND status='ready'""", (lesson_id, uid)).fetchone()
+                        WHERE id=? AND user_id=? AND source='generated' AND status='ready'""",
+                     (lesson_id, uid)).fetchone()
     if not row:
         raise HTTPException(404, "Lesson unavailable. Choose a lesson from your course.")
     return dict(json.loads(row["content"]), source=row["source"], id=lesson_id)
@@ -110,13 +116,16 @@ class Queue:
                 lid, uid = row
                 db.execute("UPDATE personal_lessons SET status='building' WHERE id=?", (lid,))
             try:
+                stage = "generation"
                 raw = lesson_generation.generate(self.connect, uid)
+                stage = "validation"
                 lesson = lesson_tasks.normalize(raw)
+                stage = "database"
                 with self.connect() as db:
                     save_lesson(db, lid, uid, lesson)
             except Exception as error:
                 # Не логируем содержимое профиля, ответ модели и текст задания.
-                logger.warning("Personal lesson unavailable (%s)", type(error).__name__)
+                logger.warning("Personal lesson unavailable at %s (%s)", stage, type(error).__name__)
                 with self.connect() as db:
                     db.execute("UPDATE personal_lessons SET status='failed' WHERE id=? AND status='building'", (lid,))
 
@@ -152,25 +161,19 @@ def install(app, current_user, backend):
     @app.post(ROUTE, status_code=202)
     def start(body: Optional[Empty] = None, uid: int = Depends(current_user)):
         if not enabled:
-            raise HTTPException(503, "This preview is offline. Try the sample lesson.")
+            raise HTTPException(503, "Lesson generation is unavailable in this preview.")
         with connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            current = list_lessons(db, uid, enabled)
+            if current["lessons"]:
+                lesson = current["lessons"][0]
+                if lesson["solved"] < lesson["total"]:
+                    return current
             db.execute("""INSERT OR IGNORE INTO personal_lessons(user_id,source,status)
                           VALUES (?,'generated','queued')""", (uid,))
             result = list_lessons(db, uid, enabled)
         queue.wake()
         return result
-
-    @app.post(ROUTE + "/sample")
-    def sample(body: Optional[Empty] = None, uid: int = Depends(current_user)):
-        with connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            cursor = db.execute("""INSERT OR IGNORE INTO personal_lessons(user_id,source,status)
-                                   VALUES (?,'sample','building')""", (uid,))
-            if cursor.rowcount:
-                lesson = lesson_tasks.normalize(json.loads(SAMPLE.read_text(encoding="utf-8")))
-                save_lesson(db, cursor.lastrowid, uid, lesson)
-            return list_lessons(db, uid, enabled)
 
     @app.get(ROUTE + "/{lesson_id}")
     def details(lesson_id: int, uid: int = Depends(current_user)):

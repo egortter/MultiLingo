@@ -10,7 +10,7 @@ import sqlite3
 import ssl
 import time
 
-from parts import lesson_source
+from parts import lesson_source, lesson_tasks
 
 log = logging.getLogger(__name__)
 LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
@@ -96,6 +96,26 @@ def safe_task(function):
     return generate_task
 
 
+def vocabulary(items, count):
+    """Проверяем список до запросов на генерацию упражнений."""
+    if not isinstance(items, list):
+        raise ValueError("Expected a word list")
+    result = {}
+    for pair in items:
+        if not isinstance(pair, dict):
+            continue
+        try:
+            word = lesson_tasks._word(pair.get("item_key"))
+            translation = lesson_tasks._text(pair.get("display"), 70)
+        except ValueError:
+            continue
+        if len(word) <= 48 and re.search("[А-Яа-яЁё]", translation):
+            result.setdefault(word, {"item_key": word, "display": translation})
+    if len(result) < min(5, count):
+        raise ValueError("Insufficient vocabulary")
+    return list(result.values())[:count]
+
+
 def generate(get_connection, user_id, *, request=gateway):
     with get_connection() as db:
         profile = snapshot(db, user_id)
@@ -106,7 +126,16 @@ def generate(get_connection, user_id, *, request=gateway):
     def ask(prompt):
         nonlocal failures
         as_json = "JSON" in prompt
-        if as_json:
+        # Модель иногда буквально повторяет заглушки word1 и word2 из примера.
+        # Отделяем запрос слов от заданий с числовыми индексами ответов.
+        words = re.search(r"Сгенерируй (\d+) слов для уровня", prompt)
+        if words:
+            prompt = (prompt.partition("Верни JSON")[0].strip()
+                      + " Верни только JSON-массив объектов с двумя строковыми полями. "
+                      "item_key — настоящее английское слово по теме. "
+                      "display — его перевод на русский язык кириллицей. "
+                      "Пиши разные слова без нумерации, цифр, пропусков и обозначений полей в значениях.")
+        elif as_json:
             prompt += "\nТолько валидный JSON, без Markdown. Все индексы с нуля, без повторов."
             if "лишнего слова" in prompt:
                 prompt += " Если все слова подходят к теме, добавь одно лишнее из совершенно другой темы."
@@ -120,14 +149,8 @@ def generate(get_connection, user_id, *, request=gateway):
                 if as_json:
                     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.I)
                     obj = json.loads(raw)
-                    if "Сгенерируй" in prompt and "слов для уровня" in prompt:
-                        if not isinstance(obj, list):
-                            raise ValueError
-                        obj = [w for w in obj if isinstance(w, dict) and
-                               isinstance(w.get("item_key"), str) and isinstance(w.get("display"), str)
-                               and 0 < len(w["item_key"]) <= 48 and 0 < len(w["display"]) <= 70]
-                        if not obj:
-                            raise ValueError
+                    if words:
+                        obj = vocabulary(obj, int(words.group(1)))
                     elif not isinstance(obj, dict):
                         raise ValueError
                     raw = json.dumps(obj, ensure_ascii=False)
@@ -136,6 +159,8 @@ def generate(get_connection, user_id, *, request=gateway):
                 failures = 0
                 return raw
             except (Unavailable, ValueError) as error:
+                if words:
+                    log.warning("Word list rejected (%s), attempt %d", type(error).__name__, attempt + 1)
                 failures += 1
                 if attempt or time.monotonic() > deadline or failures >= 4:
                     raise Unavailable("Could not generate item") from error

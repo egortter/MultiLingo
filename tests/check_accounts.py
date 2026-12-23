@@ -1,6 +1,7 @@
 """Run from the root with python -B tests/check_accounts.py /path/to/backend."""
 from contextlib import closing
 import hmac
+import json
 import os
 from pathlib import Path
 import secrets
@@ -49,12 +50,41 @@ def check_placement(call, profile):
 
 
 def check_personal_lesson(call, path):
+    from parts.lesson_tasks import normalize
+    from parts.personal_lessons import save_lesson
+
+    # Данные только в изолированной тестовой базе. Имитируем старые записи,
+    # в том числе пример A2 и урок другого уровня после пересдачи теста.
+    initial = call("GET", LESSONS, 200).json()
+    assert initial["lessons"] == [] and initial["profile_level"] == "C1"
+    fixture = Path(__file__).resolve().parents[1] / "web_demo/parts/sample_lesson.json"
+    lesson = normalize(json.loads(fixture.read_text(encoding="utf-8")))
+    with closing(sqlite3.connect(path)) as db, db:
+        owner = db.execute("SELECT id FROM users").fetchone()[0]
+
+        def save(source, level):
+            row = db.execute("INSERT INTO personal_lessons(user_id,source,status) VALUES (?,?,'building')",
+                             (owner, source))
+            save_lesson(db, row.lastrowid, owner, dict(lesson, level=level))
+            return row.lastrowid
+
+        demo = save("sample", "A2")
+        save("generated", "B1")
     assert call("GET", LESSONS, 200).json()["lessons"] == []
-    sample = call("POST", LESSONS + "/sample", 200).json()["lessons"][0]
-    assert sample["source"] == "sample" and sample["solved"] == 0
-    url = f"{LESSONS}/{sample['id']}"
+    call("GET", f"{LESSONS}/{demo}", 404)
+    with closing(sqlite3.connect(path)) as db, db:
+        save("generated", "C1")
+        latest = save("generated", "C1")
+    current = call("GET", LESSONS, 200).json()
+    assert current["profile_level"] == "C1"
+    assert [r["id"] for r in current["lessons"]] == [latest]
+    assert current["lessons"][0]["source"] == "generated"
+    assert current["lessons"][0]["level"] == "C1"
+    call("POST", LESSONS + "/sample", 405)
+    call("POST", LESSONS, 422, {"level": "A2"})
+    url = f"{LESSONS}/{latest}"
     tasks = call("GET", url, 200).json()["exercises"]
-    assert len(tasks) == sample["total"] == 9
+    assert len(tasks) == current["lessons"][0]["total"] == 9
     assert all(not t["solved"] and not {"answer", "solution", "correct", "data"} & t.keys() for t in tasks)
     first = tasks[0]
     assert first["kind"] == "single"
@@ -98,7 +128,7 @@ def check(client, path):
     for url in ("/api/auth/session", "/api/me", "/api/vocabulary", "/api/me/progress", "/api/course",
                 "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT, LESSONS):
         call("GET", url, 401)
-    call("POST", LESSONS + "/sample", 401)
+    call("POST", LESSONS, 401)
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
     call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})

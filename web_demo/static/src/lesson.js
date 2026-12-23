@@ -122,7 +122,7 @@ async function loadLesson() {
     if (personalMode) {
       const back = document.querySelector(".back");
       back.href = "index.html#personal";
-      back.querySelector("span").textContent = "My lessons";
+      back.querySelector("span").textContent = "My course";
       document.querySelector(".trace").hidden = true;
       if (!/^[1-9]\d*$/.test(personal)) throw new Error("Choose a lesson from your course.");
     }
@@ -137,8 +137,7 @@ async function loadLesson() {
       `${lesson.section_label || lesson.section} · Task ${index + 1} of ${tasks.length}`;
     if (personalMode) {
       const eyebrow = document.querySelector(".eyebrow");
-      const source = payload.source === "sample" ? "Sample · " : "";
-      eyebrow.textContent = source + payload.topic + " · " + payload.level + " · " + eyebrow.textContent;
+      eyebrow.textContent = payload.topic + " · " + payload.level + " · " + eyebrow.textContent;
       document.querySelector(".lesson-band img").src = "assets/lesson-flight.svg";
       showPersonalSteps();
     }
@@ -155,7 +154,7 @@ async function loadLesson() {
     else showText();
     skipLink.href = tasks[index + 1]
       ? lessonLink(tasks[index + 1]) : (personalMode ? "index.html#personal" : "index.html#outline-title");
-    if (personalMode && !tasks[index + 1]) skipLink.textContent = "My lessons";
+    if (personalMode && !tasks[index + 1]) skipLink.textContent = "My course";
     skipLink.hidden = false;
     showProgress();
     if (!personalMode) trace("GET /api/course · current task", null, lesson);
@@ -180,7 +179,7 @@ function finishExercise() {
   skipLink.hidden = true;
   if (personalMode) showPersonalSteps();
   nextLink.href = next ? lessonLink(next) : (personalMode ? "index.html#personal" : "index.html");
-  nextLink.querySelector("span").textContent = next ? "Next" : (personalMode ? "My lessons" : "Back to course");
+  nextLink.querySelector("span").textContent = next ? "Next" : (personalMode ? "My course" : "Back to course");
   nextLink.hidden = false;
   form.querySelector("#speaking").hidden = !!next;
   showProgress();
