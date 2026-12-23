@@ -34,25 +34,44 @@ a.preview-switch:focus-visible { outline: 3px solid #5b86fa; outline-offset: 3px
 
 # Five saved words per Word Blast difficulty, then four suggested words.
 WORDS = {
-    "bridge": ("мост", "A structure that takes a road or path over water.", "We crossed the bridge on foot."),
-    "ticket": ("билет", "A pass that lets you travel or enter a place.", "Keep your ticket until you leave the train."),
-    "train": ("поезд", "A line of vehicles that travels on rails.", "The last train leaves at midnight."),
-    "map": ("карта", "A drawing that shows where places are.", "Can you find the station on this map?"),
-    "island": ("остров", "A piece of land surrounded by water.", "We took a boat to the island."),
-    "journey": ("путешествие", "A trip from one place to another.", "Our journey began at sunrise."),
-    "station": ("вокзал", "A place where trains stop for passengers.", "Meet me outside the station."),
-    "suitcase": ("чемодан", "A case for carrying clothes on a trip.", "My suitcase is heavier than yours."),
-    "passport": ("паспорт", "An official document for travel abroad.", "I put my passport in a safe place."),
-    "adventure": ("приключение", "An exciting or unusual experience.", "What an adventure that trip was!"),
-    "destination": ("место назначения", "The place you are travelling to.", "Our final destination is London."),
-    "reservation": ("бронь", "An arrangement to keep a seat or room for you.", "I made a reservation for two."),
-    "accommodation": ("жильё", "A place to stay for a while.", "We found cheap accommodation by the sea."),
-    "sightseeing": ("осмотр достопримечательностей", "Visiting interesting places.", "We went sightseeing in Rome."),
-    "underground": ("метро", "A railway below the streets of a city.", "Take the underground to the museum."),
-    "platform": ("платформа", "The place where you wait for a train.", "The train leaves from platform six."),
-    "harbour": ("гавань", "A sheltered area where boats can stay.", "A small ship entered the harbour."),
-    "luggage": ("багаж", "The bags you take on a journey.", "Where can I leave my luggage?"),
-    "departure": ("отправление", "The act of leaving a place.", "The fog delayed our departure."),
+    "bridge": ("мост", "A structure that takes a road or path over water.",
+                {"en": "We crossed the bridge on foot.", "ru": "Мы перешли мост пешком."}),
+    "ticket": ("билет", "A pass that lets you travel or enter a place.",
+                {"en": "Keep your ticket until you leave the train.", "ru": "Сохраните билет до выхода из поезда."}),
+    "train": ("поезд", "A line of vehicles that travels on rails.",
+               {"en": "The last train leaves at midnight.", "ru": "Последний поезд отправляется в полночь."}),
+    "map": ("карта", "A drawing that shows where places are.",
+             {"en": "Can you find the station on this map?", "ru": "Ты можешь найти вокзал на этой карте?"}),
+    "island": ("остров", "A piece of land surrounded by water.",
+                {"en": "We took a boat to the island.", "ru": "Мы добрались до острова на лодке."}),
+    "journey": ("путешествие", "A trip from one place to another.",
+                 {"en": "Our journey began at sunrise.", "ru": "Наше путешествие началось на рассвете."}),
+    "station": ("вокзал", "A place where trains stop for passengers.",
+                 {"en": "Meet me outside the station.", "ru": "Встреть меня перед вокзалом."}),
+    "suitcase": ("чемодан", "A case for carrying clothes on a trip.",
+                  {"en": "My suitcase is heavier than yours.", "ru": "Мой чемодан тяжелее твоего."}),
+    "passport": ("паспорт", "An official document for travel abroad.",
+                  {"en": "I put my passport in a safe place.", "ru": "Я положил паспорт в надёжное место."}),
+    "adventure": ("приключение", "An exciting or unusual experience.",
+                   {"en": "What an adventure that trip was!", "ru": "Каким же приключением оказалась эта поездка!"}),
+    "destination": ("место назначения", "The place you are travelling to.",
+                     {"en": "Our final destination is London.", "ru": "Наш конечный пункт назначения — Лондон."}),
+    "reservation": ("бронь", "An arrangement to keep a seat or room for you.",
+                     {"en": "I made a reservation for two.", "ru": "Я забронировал столик на двоих."}),
+    "accommodation": ("жильё", "A place to stay for a while.",
+                       {"en": "We found cheap accommodation by the sea.", "ru": "Мы нашли недорогое жильё у моря."}),
+    "sightseeing": ("осмотр достопримечательностей", "Visiting interesting places.",
+                     {"en": "We went sightseeing in Rome.", "ru": "В Риме мы осматривали достопримечательности."}),
+    "underground": ("метро", "A railway below the streets of a city.",
+                     {"en": "Take the underground to the museum.", "ru": "Поезжайте до музея на метро."}),
+    "platform": ("платформа", "The place where you wait for a train.",
+                  {"en": "The train leaves from platform six.", "ru": "Поезд отправляется с шестой платформы."}),
+    "harbour": ("гавань", "A sheltered area where boats can stay.",
+                 {"en": "A small ship entered the harbour.", "ru": "В гавань вошёл небольшой корабль."}),
+    "luggage": ("багаж", "The bags you take on a journey.",
+                 {"en": "Where can I leave my luggage?", "ru": "Где я могу оставить багаж?"}),
+    "departure": ("отправление", "The act of leaving a place.",
+                   {"en": "The fog delayed our departure.", "ru": "Туман задержал наше отправление."}),
 }
 
 
@@ -118,7 +137,8 @@ def offline_dictionary(request):
     """Simulate the worker protocol. The shared word_store still writes to SQLite."""
     action, word = request["action"], request["text"].lower()
     translation, meaning, example = WORDS.get(word, (
-        "Preview only", "No offline definition for this word.", f'Today I learnt the word “{word}”.',
+        "Preview only", "No offline definition for this word.",
+        {"en": f"Today I learnt the word “{word}”.", "ru": f"Сегодня я выучил слово «{word}»."},
     ))
     if action == "translate":
         return {"translation": translation}

@@ -14,19 +14,19 @@
     element.animate([from, { transform: "none", opacity: 1 }], { duration, easing: "ease-out" });
   }
 
-  const flip = document.querySelector(".review #flip");
-  if (flip) {
-    const word = flip.querySelector("#word");
-    const prompt = flip.querySelector(".prompt");
+  const card = document.querySelector(".review .flashcard");
+  if (card) {
+    const word = card.querySelector("#word");
+    const prompt = card.querySelector(".prompt");
     const changes = new MutationObserver(records => {
       if (records.some(record => record.target === word)) {
         animate(prompt, { transform: "translateY(12px)", opacity: .35 });
       } else {
-        const angle = flip.getAttribute("aria-expanded") === "true" ? -50 : 50;
+        const angle = card.dataset.side === "back" ? -50 : 50;
         animate(prompt, { transform: `perspective(680px) rotateY(${angle}deg)`, opacity: .3 }, 230);
       }
     });
-    changes.observe(flip, { attributes: true, attributeFilter: ["aria-expanded"] });
+    changes.observe(card, { attributes: true, attributeFilter: ["data-side"] });
     changes.observe(word, { childList: true });
   }
 

@@ -95,7 +95,7 @@ class SelectionTests(unittest.TestCase):
 
     @patch("parts.vocabulary._call")
     def test_candidate_example_and_addition(self, call):
-        self.addCleanup(vocabulary.details.cache_clear)
+        self.addCleanup(vocabulary._cached_details.cache_clear)
         data = {"word": "train station"}
         call.return_value = {**data, "example": {"en": "At the train station.", "ru": "На вокзале."}}
         for _ in range(2):
@@ -118,6 +118,19 @@ class SelectionTests(unittest.TestCase):
         call.assert_called_with("relative", guest, data["word"])
         call.side_effect = vocabulary.MissingWord
         self.assertEqual(self.student.post("/api/vocabulary/details", json={"word": "other"}).status_code, 404)
+
+    @patch("parts.vocabulary._call")
+    def test_retry_incomplete_example_then_cache_both_sides(self, call):
+        self.addCleanup(vocabulary._cached_details.cache_clear)
+        data = {"word": "journey"}
+        incomplete = {**CARD, "example": {"en": "Our journey.", "ru": " "}}
+        complete = {**CARD, "example": {"en": "A long journey.", "ru": "Долгое путешествие."}}
+        call.side_effect = [incomplete, complete]
+        for expected in [incomplete, complete, complete]:
+            response = self.student.post("/api/vocabulary/details", json=data)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), expected)
+        self.assertEqual(call.call_count, 2)
 
     def test_shared_menu(self):
         self.assertEqual(self.student.get("/cards.html").status_code, 200)

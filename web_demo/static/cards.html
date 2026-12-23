@@ -25,20 +25,27 @@
 
     <section id="round" aria-label="Word review" hidden>
       <div class="deck">
-        <button id="flip" type="button" aria-expanded="false" aria-controls="translation meaning ratings">
+        <div class="flashcard" data-side="front">
           <span class="side" id="side">Recall the translation</span>
           <span class="prompt">
-            <span lang="en" id="word"></span>
+            <span class="term-wrap">
+              <button type="button" id="term" aria-controls="meaning" aria-expanded="false" aria-describedby="meaning">
+                <span lang="en" id="word"></span>
+                <span lang="ru" id="translation" hidden></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>
+                </svg>
+              </button>
+              <span id="meaning" lang="en" role="tooltip" hidden></span>
+            </span>
             <span lang="en" id="sentence" aria-live="polite"></span>
-            <span lang="ru" id="translation" hidden></span>
-            <span lang="en" id="meaning" hidden></span>
           </span>
-          <span class="turn">
+          <button id="flip" class="turn" type="button" aria-expanded="false" aria-controls="translation sentence ratings">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/>
             </svg>
             <span id="turn-label">Show answer</span>
-          </span>
+          </button>
           <svg class="deck-cat" viewBox="0 0 152 116" fill="none" stroke="#242322" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M13 95Q25 72 56 93Q87 78 114 99L122 125H9Z" fill="#ffdf67"/>
             <g transform="rotate(-9 64 72)">
@@ -53,7 +60,7 @@
             <path d="M70 102L72 115M23 90Q6 77 3 98Q3 107 17 106Q28 103 23 90ZM116 103Q106 88 122 85Q135 82 135 98Q132 108 116 103Z" fill="#fffdf7"/>
             <path d="M129 12Q130 25 142 26Q130 27 128 40Q127 27 115 26Q127 24 129 12Z" stroke-width="2.4" fill="#ffdf67"/>
           </svg>
-        </button>
+        </div>
         <button type="button" class="pronounce" id="listen" aria-label="Listen to the word" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
