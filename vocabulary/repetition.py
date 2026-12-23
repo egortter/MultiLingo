@@ -3,6 +3,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db_Vocabulary import get_conn
+from words import add_word
 
 def update_word(word, last_res, user_id):
     conn = get_conn()
@@ -13,6 +14,7 @@ def update_word(word, last_res, user_id):
     
     if not row:
         conn.close()
+        add_word(word, user_id)
         return
 
     fr, ef, rep, inter, t = row

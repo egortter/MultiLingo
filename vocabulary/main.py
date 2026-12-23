@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.db import init_db, get_connection
 from datetime import datetime
 from db_Vocabulary import init, get_conn
-from ai import get_sentence, get_test, topic, words
+from ai import get_sentence, get_test, topic, words, get_frequency
 from words import add_word
 from repetition import update_word
 
@@ -132,6 +132,22 @@ def update_level_after_test(user_id, answers):
 def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
     update_word(word, last_res, user_id)
     
+def get_level_api(word):
+    freq = get_frequency(word)
+    
+    if freq >= 78:
+        return "A1"
+    if freq >= 70:
+        return "A2"
+    if freq >= 62:
+        return "B1"
+    if freq >= 54:
+        return "B2"
+    if freq >= 42:
+        return "C1"
+    
+    return "C2"
+    
 def get_topic(user_id):
     conn = get_conn()
     
@@ -168,7 +184,7 @@ def get_topic(user_id):
 def show_table(user_id):
     conn = get_conn()
 
-    rows = conn.execute("SELECT * FROM cards WHERE user_id = ?", (user_id, )).fetchall()
+    rows = conn.execute("SELECT * FROM cards WHERE user_id = ? AND easy_factor < 1e9", (user_id, )).fetchall()
     rows_rel = conn.execute("SELECT * FROM relatives WHERE user_id = ?", (user_id, )).fetchall()
     conn.close()
         
@@ -201,6 +217,19 @@ def show_table(user_id):
             for row in rows_rel
         ]
     }
+    
+def delete_cards_api(user_id, word):
+    conn = get_conn()
+    
+    conn.execute(
+        "DELETE FROM relatives WHERE user_id = ? AND word = ?",
+        (user_id, word)
+    )
+        
+    conn.execute("UPDATE cards SET easy_factor = ?, next_due_at = ?, WHERE word = ? AND user_id = ?", (1e9, "9999-12-31T23:59:59", word, user_id))        
+        
+    conn.commit()
+    conn.close()
 
 def get_cards(user_id):
     conn = get_conn()

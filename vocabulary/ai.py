@@ -1,6 +1,13 @@
 from cloud_ru import ask
 import json
 
+from wordfreq import zipf_frequency
+
+def get_freq_score(word):
+    zipf = zipf_frequency(word, "en")
+    score = (zipf / 7.7) * 100
+    return round(min(max(score, 0), 100))
+
 def get_test():
     prompt = """Создай тест уровня английского по шкале CEFR (A1–C1), ровно 40 вопросов.
 
@@ -70,12 +77,7 @@ def get_everything(word):
         return {"meaning": "-", "frequency": 0.0, "translation": "-"}
 
 def get_frequency(word):
-    ans = ask(f"Оцени целым числом простоту слова {word!r} от 0 до 100 где 100 означает очень просто, 0 очень сложно. Выведи это число и ничего более")
-
-    try:
-        return float(ans.split()[0].strip(".,"))
-    except (ValueError, IndexError):
-        return 0.0
+    return get_freq_score(word)
     
 def translate(word):
     ans = ask(f"Переведи английское слово {word!r} на русский в самом популярном значении. Верни только перевод, ничего больше.")
