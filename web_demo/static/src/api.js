@@ -96,17 +96,23 @@ function createStudyTimer() {
     if (started !== null) elapsed += Math.min(120000, now - started);
     started = running && !document.hidden ? now : null;
   }
-  function pause() {
-    running = false;
+  const events = ["visibilitychange", "keydown", "pointerdown", "scroll"];
+  function start() {
+    if (running) return;
+    running = true;
     tick();
+    for (const event of events) document.addEventListener(event, tick, { passive: true });
+  }
+  function pause() {
+    if (running) {
+      running = false;
+      tick();
+      for (const event of events) document.removeEventListener(event, tick);
+    }
     return Math.min(3600, Math.ceil(elapsed / 1000));
   }
-  for (const event of ["visibilitychange", "keydown", "pointerdown", "scroll"]) {
-    document.addEventListener(event, tick, { passive: true });
-  }
   return {
-    tick, pause,
-    start() { running = true; tick(); },
+    tick, start, pause,
     reset() { pause(); elapsed = 0; },
   };
 }

@@ -189,6 +189,7 @@ def check(client, path):
     stats = call("GET", "/api/v1/stats", 200).json()
     assert stats["total_seconds"] == stats["week_seconds"] == stats["month_seconds"] == 27
     assert stats["current_streak_days"] == stats["best_streak_days"] == 1
+    assert stats["profile_level"] == "C1"
     assert stats["overall"]["count"] == 5 and stats["overall"]["scored_count"] == 4
     assert stats["overall"]["avg_score_percent"] == 75
     assert stats["activity_labels"]["vocabulary"] == "Vocabulary"
