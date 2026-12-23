@@ -393,20 +393,8 @@ def _level_score(connection: sqlite3.Connection, user_id: int) -> dict:
     coverage = min(100.0, math.log1p(goals_count) / math.log1p(50) * 100.0)
     level = round(0.5 * avg_mastery + 0.3 * avg_acc + 0.2 * coverage, 1)
 
-    if level >= 85:
-        cefr = "C1+"
-    elif level >= 70:
-        cefr = "B2"
-    elif level >= 55:
-        cefr = "B1"
-    elif level >= 40:
-        cefr = "A2"
-    else:
-        cefr = "A1"
-
     return {
         "level_score": level,
-        "cefr_estimate": cefr,
         "avg_mastery": round(avg_mastery, 1),
         "avg_accuracy": round(avg_acc, 1),
         "coverage": round(coverage, 1),
