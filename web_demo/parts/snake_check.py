@@ -1,5 +1,6 @@
 """Проверка хода по выданному полю. Счёт, буквы и исход определяет сервер."""
 from collections import OrderedDict
+from dataclasses import dataclass
 import random
 from secrets import token_urlsafe
 from threading import Lock
@@ -18,29 +19,62 @@ _rounds = OrderedDict()
 _lock = Lock()
 
 
+@dataclass
+class Round:
+    expires: float
+    user_id: int
+    boards: list
+    demo: bool
+    base_score: int
+    following: dict | None = None
+
+
 def issue(user_id, payload):
+    with _lock:
+        return _issue_locked(user_id, payload, 0)
+
+
+def _issue_locked(user_id, payload, base_score):
     boards = []
     for word in payload["words"]:
         word["cells"] = random.sample(CELLS, len(word["bank"]))
         apples = dict(zip(word["cells"], word["bank"]))
         boards.append(({"letters": list(word["word"].lower())}, apples))
     token = token_urlsafe(24)
-    with _lock:
-        now = monotonic()
-        while _rounds and (len(_rounds) >= MAX_ROUNDS or next(iter(_rounds.values()))[0] <= now):
-            _rounds.popitem(last=False)
-        _rounds[token] = (now + TTL, user_id, boards)
+    now = monotonic()
+    while _rounds and (len(_rounds) >= MAX_ROUNDS or next(iter(_rounds.values())).expires <= now):
+        _rounds.popitem(last=False)
+    _rounds[token] = Round(now + TTL, user_id, boards, payload["source"] == "demo", base_score)
     return {**payload, "round_id": token}
 
 
-def check(user_id, round_id, moves):
+def check(user_id, round_id, moves, next_words=None):
     with _lock:
         entry = _rounds.get(round_id)
-        if entry is None or entry[1] != user_id or entry[0] <= monotonic():
+        if entry is None or entry.user_id != user_id or entry.expires <= monotonic():
             return None
-        boards = entry[2]
-    # Повтор того же запроса после обрыва связи даёт тот же результат.
-    return replay(boards, moves)
+
+    result = replay(entry.boards, moves)
+    result["score"] += entry.base_score
+    if next_words is None or result["status"] != "won":
+        return result
+
+    # Повтор при обрыве связи выдаёт тот же набор и не удваивает очки.
+    with _lock:
+        following = entry.following
+    if following is None:
+        payload = next_words(entry.demo)  # Чтение словаря вне общей блокировки.
+        words = payload["words"]
+        last = "".join(entry.boards[-1][0]["letters"])
+        if words[0]["word"].lower() == last:
+            words[0], words[1] = words[1], words[0]
+        with _lock:
+            if _rounds.get(round_id) is not entry or entry.expires <= monotonic():
+                return None
+            if entry.following is None:
+                entry.following = _issue_locked(user_id, payload, result["score"])
+            following = entry.following
+    return {**result, "next_round": following}
 
 
 def replay(boards, moves):

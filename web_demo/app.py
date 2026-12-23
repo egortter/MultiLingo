@@ -266,25 +266,34 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
 
 class SnakeCheck(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    endless: bool = Field(default=False, strict=True)
     round_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
     # За 30 минут при 320 мс на шаг получится не больше 5625 шагов.
     moves: str = Field(min_length=1, max_length=6000, pattern=r"^[udlr]+$")
 
 
-@app.get("/api/games/snake")
-def snake(response: Response, user_id: int = Depends(current_user), demo: bool = False):
-    response.headers["Cache-Control"] = "no-store"
+def snake_words(user_id, demo, *, continuing=False):
     try:
         cards = [] if demo else vocabulary.get_words(user_id).get("cards", [])
     except (OSError, RuntimeError):
         raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
-    return snake_check.issue(user_id, games.snake_round(cards))
+    return games.snake_round(cards, continuing=continuing)
+
+
+@app.get("/api/games/snake")
+def snake(response: Response, user_id: int = Depends(current_user), demo: bool = False):
+    response.headers["Cache-Control"] = "no-store"
+    return snake_check.issue(user_id, snake_words(user_id, demo))
 
 
 @app.post("/api/games/snake/check")
 def check_snake(attempt: SnakeCheck, user_id: int = Depends(current_user)):
+    def following(demo):
+        return snake_words(user_id, demo, continuing=True)
+
     try:
-        result = snake_check.check(user_id, attempt.round_id, attempt.moves)
+        result = snake_check.check(user_id, attempt.round_id, attempt.moves,
+                                   following if attempt.endless else None)
     except ValueError:
         raise HTTPException(422, "Invalid sequence of moves.") from None
     if result is None:

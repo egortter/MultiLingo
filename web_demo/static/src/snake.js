@@ -10,6 +10,7 @@
   const arena = document.querySelector(".arena");
   const stepMs = 320;
   let game, timer, phase, hinted, roundId, forceDemo;
+  let nextTimer, nextRound, pauseAfterCheck, wordsBeforeBatch;
 
   function center(n) { return 40 * n + 20; }
 
@@ -36,7 +37,7 @@
 
   function showWord() {
     const {word, definition} = game.words[game.index];
-    $("progress").textContent = "Word " + (game.index + 1) + " of " + game.words.length;
+    $("progress").textContent = "Word " + (wordsBeforeBatch + game.index + 1);
     $("score").textContent = "Score " + game.score;
     $("meaning").textContent = definition;
     const slots = $("spelling");
@@ -68,8 +69,7 @@
       ready: ["Start", "Use the clue to spell the word. The snake starts moving to the right."],
       playing: ["Pause", "Steer the snake towards the next letter."],
       paused: ["Resume", "Paused. Resume when you’re ready."],
-      word: ["Next word", "Correct! " + word + ". Get ready for the next word."],
-      won: ["New round", "You win! You spelled all five words."],
+      word: ["Pause", "Correct! " + word + " · +" + word.length + " pts"],
       lost: ["Play again", reason[game.reason] + " The word was " + word + "."],
     };
     [action.textContent, $("message").textContent] = states[value];
@@ -79,17 +79,47 @@
     if (value === "playing") timer = setInterval(move, stepMs);
   }
 
+  function startBatch(batch, score) {
+    roundId = batch.round_id;
+    game = engine.create(batch.words, score);
+    const personal = batch.source === "personal";
+    $("source").textContent = personal ? "My words" : "Practice";
+    $("dictionary-note").hidden = personal || forceDemo;
+  }
+
+  function advance(paused = false) {
+    clearTimeout(nextTimer);
+    if (nextRound) {
+      wordsBeforeBatch += game.words.length;
+      startBatch(nextRound, game.score);
+      nextRound = null;
+    } else {
+      engine.next(game);
+    }
+    ready(paused ? "paused" : "playing");
+  }
+
   async function verify() {
+    pauseAfterCheck = false;
     showPhase("checking");
     try {
       const result = await api("/api/games/snake/check", {
-        method: "POST", body: { round_id: roundId, moves: game.moves },
+        method: "POST", body: { round_id: roundId, moves: game.moves, endless: true },
       });
       if (result.status !== game.status || result.reason !== game.reason || result.score !== game.score) {
         return showPhase("expired");
       }
       $("score").textContent = "Score " + result.score;
-      showPhase(result.status);
+      if (result.status === "lost") return showPhase("lost");
+
+      // "won" подтверждает пять слов. Следующая пятёрка уже в этом ответе.
+      if (result.status === "won") {
+        nextRound = result.next_round;
+        if (!nextRound?.round_id || !nextRound.words?.length) return showPhase("expired");
+      }
+      if (pauseAfterCheck || document.hidden) return advance(true);
+      showPhase("word");
+      nextTimer = setTimeout(() => advance(document.hidden), 850);
     } catch (error) {
       if (error.status === 401) return;
       showPhase([404, 410, 422].includes(error.status) ? "expired" : "retry");
@@ -108,16 +138,19 @@
     if (game.status !== "playing") verify();
   }
 
-  function ready() {
+  function ready(state = "ready") {
     hinted = false;
     drawApples();
     drawSnake();
     showWord();
-    showPhase("ready");
+    showPhase(state);
   }
 
   async function load(demo = false) {
     clearInterval(timer);
+    clearTimeout(nextTimer);
+    wordsBeforeBatch = 0;
+    nextRound = null;
     game = null;
     phase = "loading";
     $("match").hidden = $("source").hidden = $("recovery").hidden = true;
@@ -125,13 +158,9 @@
     $("status").textContent = "Choosing words…";
     try {
       const result = await api("/api/games/snake" + (demo ? "?demo=true" : ""));
-      roundId = result.round_id;
       forceDemo = demo;
-      game = engine.create(result.words);
+      startBatch(result, 0);
       ready();
-      const personal = result.source === "personal";
-      $("source").textContent = personal ? "My words" : "Practice round";
-      $("dictionary-note").hidden = personal || demo;
       $("loading").hidden = true;
       $("source").hidden = $("match").hidden = false;
     } catch (error) {
@@ -147,11 +176,8 @@
     if (!game || phase === "checking") return;
     if (phase === "playing") return showPhase("paused");
     if (phase === "retry") return verify();
-    if (phase === "won" || phase === "lost" || phase === "expired") return load(forceDemo);
-    if (phase === "word") {
-      engine.next(game);
-      return ready();
-    }
+    if (phase === "lost" || phase === "expired") return load(forceDemo);
+    if (phase === "word") return advance(true);
     showPhase("playing");
   }
 
@@ -181,6 +207,8 @@
   $("retry").onclick = () => load();
   $("demo").onclick = () => load(true);
   function pause() {
+    if (phase === "checking") pauseAfterCheck = true;
+    if (phase === "word") return advance(true);
     if (phase === "playing") showPhase("paused");
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });

@@ -73,7 +73,14 @@ a.game-card:hover { transform: translateY(-4px); }
 .spelling .current { background: var(--mint); border-color: #347e56; }
 #message { margin: 16px 0 12px; min-height: 3em; font-weight: 540; overflow-wrap: anywhere; }
 .arena[data-state="lost"] #message { color: #a53117; }
-.arena:is([data-state="won"], [data-state="word"]) #message { color: #17613c; }
+.arena[data-state="word"] #message { color: #17613c; font-weight: 720; }
+.arena[data-state="word"] .spelling .filled { background: var(--mint); }
+@media (prefers-reduced-motion: no-preference) {
+  .arena[data-state="word"] .spelling { animation: snake-complete .42s ease-out; }
+  @keyframes snake-complete {
+    40% { transform: translateY(-5px); }
+  }
+}
 #action { min-width: 132px; }
 #demo, #hint { border-radius: 15px; background: var(--canvas); border: 1px solid var(--line); padding: 11px 15px; font-weight: 600; }
 #hint:disabled { color: var(--muted); cursor: default; }
