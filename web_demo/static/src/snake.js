@@ -75,13 +75,14 @@
     [action.textContent, $("message").textContent] = states[value];
     action.disabled = value === "checking";
     hint.hidden = game.status !== "playing";
-    for (const button of arrows) button.disabled = hint.hidden;
+    for (const button of arrows) button.disabled = !canSteer();
     if (value === "playing") timer = setInterval(move, stepMs);
   }
 
-  function startBatch(batch, score) {
+  function startBatch(batch) {
     roundId = batch.round_id;
-    game = engine.create(batch.words, score);
+    if (game) engine.next(game, batch.words);
+    else game = engine.create(batch.words);
     const personal = batch.source === "personal";
     $("source").textContent = personal ? "My words" : "Practice";
     $("dictionary-note").hidden = personal || forceDemo;
@@ -91,7 +92,7 @@
     clearTimeout(nextTimer);
     if (nextRound) {
       wordsBeforeBatch += game.words.length;
-      startBatch(nextRound, game.score);
+      startBatch(nextRound);
       nextRound = null;
     } else {
       engine.next(game);
@@ -116,6 +117,10 @@
       if (result.status === "won") {
         nextRound = result.next_round;
         if (!nextRound?.round_id || !nextRound.words?.length) return showPhase("expired");
+      } else {
+        const nextWord = game.words[game.index + 1];
+        if (result.next_cells?.length !== nextWord.bank.length) return showPhase("expired");
+        nextWord.cells = result.next_cells;
       }
       if (pauseAfterCheck || document.hidden) return advance(true);
       showPhase("word");
@@ -159,7 +164,7 @@
     try {
       const result = await api("/api/games/snake" + (demo ? "?demo=true" : ""));
       forceDemo = demo;
-      startBatch(result, 0);
+      startBatch(result);
       ready();
       $("loading").hidden = true;
       $("source").hidden = $("match").hidden = false;
@@ -181,16 +186,24 @@
     showPhase("playing");
   }
 
+  function canSteer() {
+    return game && (game.status === "playing" || phase === "word" ||
+      (phase === "checking" && game.status !== "lost"));
+  }
+
   function steer(direction) {
-    if (!game || game.status !== "playing") return;
+    if (!canSteer()) return;
+    // Во время проверки и короткой паузы можно заранее повернуть от стены.
     const accepted = engine.turn(game, direction);
-    if (phase !== "playing" && (accepted || game.dir === direction)) showPhase("playing");
+    if (game.status === "playing" && phase !== "playing" && (accepted || game.dir === direction)) {
+      showPhase("playing");
+    }
   }
 
   document.addEventListener("keydown", event => {
     if (!game || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     if (Object.hasOwn(directions, event.key)) {
-      if (game.status !== "playing") return;
+      if (!canSteer()) return;
       event.preventDefault();
       if (!event.repeat) steer(directions[event.key]);
     } else if (event.code === "Space" && event.target !== hint) {
