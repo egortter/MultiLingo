@@ -6,7 +6,6 @@ import sqlite3
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal
-import math
 from datetime import date
 
 import jwt
@@ -16,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .db import get_connection, init_db
 from .schemas import (
+    ALLOWED_ACTIVITY_TYPES,
     AttemptCreate,
     GoalPatch,
     InterestsReplace,
@@ -374,34 +374,6 @@ def _update_streak(connection: sqlite3.Connection, user_id: int, today: date) ->
     )
 
 
-def _level_score(connection: sqlite3.Connection, user_id: int) -> dict:
-    mastery_row = connection.execute(
-        "SELECT AVG(mastery_score) AS avg_mastery, COUNT(*) AS goals_count "
-        "FROM goals WHERE user_id = ?",
-        (user_id,),
-    ).fetchone()
-    accuracy_row = connection.execute(
-        "SELECT AVG(score * 100.0 / max_score) AS avg_acc "
-        "FROM attempts WHERE user_id = ? AND score IS NOT NULL AND max_score > 0",
-        (user_id,),
-    ).fetchone()
-
-    avg_mastery = mastery_row["avg_mastery"] or 0.0
-    avg_acc = accuracy_row["avg_acc"] or 0.0
-    goals_count = mastery_row["goals_count"] or 0
-
-    coverage = min(100.0, math.log1p(goals_count) / math.log1p(50) * 100.0)
-    level = round(0.5 * avg_mastery + 0.3 * avg_acc + 0.2 * coverage, 1)
-
-    return {
-        "level_score": level,
-        "avg_mastery": round(avg_mastery, 1),
-        "avg_accuracy": round(avg_acc, 1),
-        "coverage": round(coverage, 1),
-        "goals_count": goals_count,
-    }
-
-
 def _activity_breakdown(connection: sqlite3.Connection, user_id: int) -> dict:
     rows = connection.execute(
         """
@@ -426,6 +398,123 @@ def _activity_breakdown(connection: sqlite3.Connection, user_id: int) -> dict:
         }
         for row in rows
     }
+
+
+def _achievements(ctx: dict) -> list[dict]:
+    """ctx — уже посчитанные агрегаты из /stats."""
+    out = []
+
+    def add(code, title, description, unlocked, current=0, target=1):
+        out.append({
+            "code": code,
+            "title": title,
+            "description": description,
+            "unlocked": bool(unlocked),
+            "progress": {"current": min(current, target), "target": target},
+        })
+
+    total_seconds = ctx["total_seconds"]
+    attempts_total = ctx["attempts_total"]
+    best_streak = ctx["best_streak"]
+    activities = ctx["activities"]
+    mastered_total = ctx["mastered_total"]
+    mastered_by_type = ctx["mastered_by_type"]
+    perfect_count = ctx["perfect_count"]
+    zero_correct_count = ctx["zero_correct_count"]
+
+    # время
+    add("first_attempt", "Первый шаг", "Выполни первое упражнение",
+        attempts_total >= 1, attempts_total, 1)
+    add("time_1h", "Час за учёбой", "Позанимайся суммарно 1 час",
+        total_seconds >= 3600, total_seconds, 3600)
+    add("time_10h", "10 часов", "Позанимайся суммарно 10 часов",
+        total_seconds >= 36000, total_seconds, 36000)
+    add("time_100h", "100 часов", "Позанимайся суммарно 100 часов",
+        total_seconds >= 360000, total_seconds, 360000)
+    add("attempts_100", "Сотня", "Выполни 100 упражнений",
+        attempts_total >= 100, attempts_total, 100)
+    add("attempts_1000", "Тысяча", "Выполни 1000 упражнений",
+        attempts_total >= 1000, attempts_total, 1000)
+
+    # стрики
+    add("streak_3", "Три дня подряд", "Занимайся 3 дня подряд",
+        best_streak >= 3, best_streak, 3)
+    add("streak_7", "Неделя", "Занимайся 7 дней подряд",
+        best_streak >= 7, best_streak, 7)
+    add("streak_30", "Месяц", "Занимайся 30 дней подряд",
+        best_streak >= 30, best_streak, 30)
+    add("streak_100", "Сто дней", "Занимайся 100 дней подряд",
+        best_streak >= 100, best_streak, 100)
+
+    # активности
+    speaking = activities.get("speaking", {}).get("count", 0)
+    vocab = activities.get("vocabulary", {}).get("count", 0)
+    snake = activities.get("minigame_snake", {}).get("count", 0)
+    wb = activities.get("minigame_wordblast", {}).get("count", 0)
+    add("speaker_1", "Первый спикинг", "Пройди первый speaking-тест",
+        speaking >= 1, speaking, 1)
+    add("speaker_10", "10 спикингов", "Пройди 10 speaking-тестов",
+        speaking >= 10, speaking, 10)
+    add("speaker_50", "50 спикингов", "Пройди 50 speaking-тестов",
+        speaking >= 50, speaking, 50)
+    add("vocab_50", "50 словарных", "Выполни 50 словарных упражнений",
+        vocab >= 50, vocab, 50)
+    add("wordblast_first", "WordBlast", "Попробуйте WordBlast", wb >= 1, wb, 1)
+    add("snake_first", "Snake", "Попробуйте Snake", snake >= 1, snake, 1)
+
+    # качество
+    add("perfect_attempt", "Идеально", "Получи 100% в одном упражнении",
+        perfect_count >= 1, perfect_count, 1)
+    add("perfect_10", "10 идеальных", "Получи 100% в 10 упражнениях",
+        perfect_count >= 10, perfect_count, 10)
+    add("totally_wrong", "0% правильных",
+        "Чтобы дать исключительно неверные ответы, нужно знать правильные", zero_correct_count >= 1, zero_correct_count, 1)
+    
+
+    # правильные / неправильные ответы
+    correct_total = ctx["correct_total"]
+    wrong_total = ctx["wrong_total"]
+    add("correct_100", "100 правильных", "Дай 100 правильных ответов",
+        correct_total >= 100, correct_total, 100)
+    add("correct_1000", "1000 правильных", "Дай 1000 правильных ответов",
+        correct_total >= 1000, correct_total, 1000)
+    add("wrong_100", "Учимся на ошибках", "Сделай 100 ошибок — не бойся ошибаться",
+        wrong_total >= 100, wrong_total, 100)
+
+    # время суток (UTC)
+    early_count = ctx["early_count"]
+    night_count = ctx["night_count"]
+    weekend_count = ctx["weekend_count"]
+    add("early_bird", "Ранняя пташка", "Позанимайся до 07:00 UTC",
+        early_count >= 1, early_count, 1)
+    add("night_owl", "Полуночник", "Позанимайся после 23:00 UTC",
+        night_count >= 1, night_count, 1)
+    add("weekend_warrior", "Выходной воин", "Позанимайся в субботу или воскресенье",
+        weekend_count >= 1, weekend_count, 1)
+
+    # разнообразие
+    all_types_count = len(activities)
+    add("all_rounder", "Мастер на все руки", "Попробуй 4 разных типа активности",
+        all_types_count >= 4, all_types_count, 4)
+    add("all_types_day", "How did we get here?",
+        "Попробуй все типы активности за один день",
+        ctx["max_types_in_day"] >= len(ALLOWED_ACTIVITY_TYPES),
+        ctx["max_types_in_day"], len(ALLOWED_ACTIVITY_TYPES))
+
+    # профиль
+    add("profile_complete", "Полный профиль",
+        "Заполни родной язык, цель обучения и частоту занятий",
+        ctx["profile_complete"])
+
+    # mastery
+    add("first_mastered", "Первое освоенное", "Освой первый элемент (3+ правильных подряд с mastery ≥ 80)",
+        mastered_total >= 1, mastered_total, 1)
+    add("mastered_10", "10 освоенных", "Освой 10 элементов",
+        mastered_total >= 10, mastered_total, 10)
+    add("mastered_50", "50 освоенных", "Освой 50 элементов",
+        mastered_total >= 50, mastered_total, 50)
+
+    return out
 
 @app.post("/api/v1/attempts", status_code=201)
 def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user)):
@@ -692,8 +781,107 @@ def stats(user: dict = Depends(get_current_user)):
             (user["id"],),
         ).fetchone()["last"]
 
-        level = _level_score(connection, user["id"])
         activities = _activity_breakdown(connection, user["id"])
+
+        attempts_total = connection.execute(
+            "SELECT COUNT(*) AS c FROM attempts WHERE user_id = ?", (user["id"],)
+        ).fetchone()["c"]
+        perfect_count = connection.execute(
+            "SELECT COUNT(*) AS c FROM attempts "
+            "WHERE user_id = ? AND max_score > 0 AND score IS NOT NULL AND score = max_score",
+            (user["id"],),
+        ).fetchone()["c"]
+        mastered_total = connection.execute(
+            "SELECT COUNT(*) AS c FROM goals WHERE user_id = ? AND status = 'mastered'",
+            (user["id"],),
+        ).fetchone()["c"]
+        mastered_rows = connection.execute(
+            "SELECT item_type, COUNT(*) AS c FROM goals "
+            "WHERE user_id = ? AND status = 'mastered' GROUP BY item_type",
+            (user["id"],),
+        ).fetchall()
+        mastered_by_type = {r["item_type"]: r["c"] for r in mastered_rows}
+
+        avg_acc = connection.execute(
+            "SELECT AVG(score * 100.0 / max_score) AS a FROM attempts "
+            "WHERE user_id = ? AND score IS NOT NULL AND max_score > 0",
+            (user["id"],),
+        ).fetchone()["a"] or 0.0
+
+        zero_correct_count = connection.execute(
+            """
+            SELECT COUNT(*) AS c FROM attempts a
+            WHERE a.user_id = ?
+              AND (
+                (a.score IS NOT NULL AND a.score = 0)
+                OR (
+                  EXISTS (SELECT 1 FROM observations o WHERE o.attempt_id = a.id AND o.user_id = a.user_id)
+                  AND NOT EXISTS (
+                    SELECT 1 FROM observations o
+                    WHERE o.attempt_id = a.id AND o.user_id = a.user_id AND o.is_correct = 1
+                  )
+                )
+              )
+            """,
+            (user["id"],),
+        ).fetchone()["c"]
+
+        obs_row = connection.execute(
+            "SELECT "
+            "COALESCE(SUM(is_correct), 0) AS correct_total, "
+            "COALESCE(SUM(1 - is_correct), 0) AS wrong_total "
+            "FROM observations WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+
+        time_row = connection.execute(
+            "SELECT "
+            "COALESCE(SUM(CASE WHEN CAST(strftime('%H', created_at) AS INTEGER) < 7 THEN 1 ELSE 0 END), 0) AS early_count, "
+            "COALESCE(SUM(CASE WHEN CAST(strftime('%H', created_at) AS INTEGER) >= 23 THEN 1 ELSE 0 END), 0) AS night_count, "
+            "COALESCE(SUM(CASE WHEN strftime('%w', created_at) IN ('0','6') THEN 1 ELSE 0 END), 0) AS weekend_count "
+            "FROM attempts WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()
+
+        day_types_row = connection.execute(
+            "SELECT COALESCE(MAX(types), 0) AS max_types FROM ("
+            "  SELECT day, COUNT(DISTINCT activity_type) AS types "
+            "  FROM daily_stats WHERE user_id = ? GROUP BY day"
+            ")",
+            (user["id"],),
+        ).fetchone()
+
+        profile = connection.execute(
+            "SELECT native_language, learning_goal, study_frequency "
+            "FROM users WHERE id = ?",
+            (user["id"],),
+        ).fetchone()
+        profile_complete = bool(
+            profile
+            and profile["native_language"].strip()
+            and profile["learning_goal"].strip()
+            and profile["study_frequency"].strip()
+        )
+
+        ctx = {
+            "total_seconds": total_seconds,
+            "attempts_total": attempts_total,
+            "best_streak": best_streak,
+            "activities": activities,
+            "avg_accuracy": avg_acc,
+            "mastered_total": mastered_total,
+            "mastered_by_type": mastered_by_type,
+            "perfect_count": perfect_count,
+            "zero_correct_count": zero_correct_count,
+            "correct_total": obs_row["correct_total"],
+            "wrong_total": obs_row["wrong_total"],
+            "early_count": time_row["early_count"],
+            "night_count": time_row["night_count"],
+            "weekend_count": time_row["weekend_count"],
+            "max_types_in_day": day_types_row["max_types"],
+            "profile_complete": profile_complete,
+        }
+        achievements = _achievements(ctx)
 
     return {
         "total_seconds": total_seconds,
@@ -702,14 +890,14 @@ def stats(user: dict = Depends(get_current_user)):
         "current_streak_days": current_streak,
         "best_streak_days": best_streak,
         "last_activity_at": last_activity,
-        "level": level,
         "activities": activities,
+        "achievements": achievements,
     }
 
 
 @app.get("/api/v1/stats/daily")
 def stats_daily(days: int = Query(default=30, ge=1, le=365), user: dict = Depends(get_current_user)):
-    since = (datetime.now(timezone.utc).date() - timedelta(days=days)).isoformat()
+    since = (datetime.now(timezone.utc).date() - timedelta(days=days - 1)).isoformat()
     with get_connection() as connection:
         rows = connection.execute(
             """
