@@ -120,7 +120,11 @@
   background: var(--canvas);
 }
 #counter { margin-top: 9px; color: var(--muted); font-size: 14px; }
-#exercise .feedback:not(:empty) { background: #fff3ec; border-radius: 15px; padding: 14px 18px; }
+#writing-check { margin-top: 12px; }
+#writing-check label { display: flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+#writing-check input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: #5140ad; }
+#writing-hint { display: block; margin-left: 25px; }
+#exercise .feedback:not(:empty) { background: #fff3ec; border-radius: 15px; padding: 14px 18px; overflow-wrap: anywhere; white-space: pre-line; }
 #exercise .feedback.correct { background: #e6f8ef; }
 .lesson-actions a:not(.primary) { padding: 10px 0; color: #5546a2; font-weight: 560; }
 .lesson-actions a:not(.primary):hover { text-decoration: underline; }

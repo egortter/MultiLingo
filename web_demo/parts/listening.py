@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from parts import voice
+from parts.checking import Tester
 from parts.listening_bank import Exercise, load_bank
 
 router = APIRouter(prefix="/api/listening")
@@ -83,8 +84,11 @@ def check(key: str, attempt: Submission):
         raise HTTPException(422, "Выбери один вариант для каждого ответа.")
     if item.block == "1" and len(set(values)) != len(values):
         raise HTTPException(422, "Каждое утверждение можно использовать только один раз.")
+    result = Tester().check_digit_positions(
+        key, "listening", "".join(map(str, values)), "".join(map(str, item.answers)),
+    )
     return {
-        "score": sum(a == b for a, b in zip(values, item.answers)),
-        "total": len(item.answers),
+        "score": int(result["score"]),
+        "total": int(result["max_score"]),
         "correct": item.answers,
     }

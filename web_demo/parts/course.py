@@ -2,6 +2,7 @@
 import re
 from string import ascii_lowercase
 
+from . import checking
 from .exercises import EXERCISES
 
 # Прежний учебный пример оставляем для /api/lesson и его сохранённых попыток.
@@ -92,12 +93,12 @@ def normalize(text):
     return " ".join(text.strip().rstrip(".!?").split())
 
 
-def check_choices(task, answer):
+def check_choices(number, activity, task, answer):
     keys = set(ascii_lowercase[:len(task["choices"])])
     if task["kind"] == "single":
         if not isinstance(answer, str) or answer not in keys:
             raise ValueError("Выбери один из вариантов.")
-        return answer == task["solution"]
+        return checking.exact(number, activity, answer, task["solution"])
 
     if not isinstance(answer, list) or not answer or not set(answer) <= keys:
         raise ValueError("Проверь выбранные варианты.")
@@ -106,18 +107,21 @@ def check_choices(task, answer):
     if task["kind"] == "pairs":
         if len(answer) != len(task["words"]):
             raise ValueError("Для каждого слова нужен перевод.")
-        return answer == task["solution"]
-    return set(answer) == set(task["solution"])
+        return checking.pairs(number, answer, task["solution"])[0]
+    return checking.choices(number, activity, answer, task["solution"])
 
 
-def check_answer(user_id, exercise_id, answer, hidden=()):
+def check_answer(user_id, exercise_id, answer, hidden=(), *, ai_check=False):
+    if ai_check and EXERCISES.get(exercise_id, {}).get("kind") != "writing":
+        raise ValueError("AI feedback is only available for short writing.")
     if exercise_id == TASK["exercise_id"] and isinstance(answer, str) and answer in FEEDBACK:
-        return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
+        return {"correct": checking.exact(exercise_id, "vocabulary", answer, "b"), "feedback": FEEDBACK[answer]}
     task = EXERCISES.get(exercise_id)
     if not task or vocabulary_hidden(task, hidden):
         raise ValueError("Задание или вариант не найден. Обнови страницу.")
 
     explanation = ENGLISH[exercise_id][2] if exercise_id in ENGLISH else task["explanation"]
+    activity = SECTIONS[task["section"]].lower()
     if task["kind"] in ("text", "writing"):
         if not isinstance(answer, str) or not normalize(answer):
             raise ValueError("Введи ответ.")
@@ -125,13 +129,18 @@ def check_answer(user_id, exercise_id, answer, hidden=()):
             # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
             count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
             enough = task["min_words"] <= count <= task["max_words"]
+            if enough and ai_check:
+                from parts.answer_feedback import writing
+                correct, feedback = writing(exercise_id, task, answer)
+                return {"correct": correct, "feedback": feedback}
             detail = explanation if enough else (
                 f"Write between {task['min_words']} and {task['max_words']} words."
             )
             return {"correct": enough, "feedback": f"Word count · {count}. {detail}"}
-        correct = normalize(answer) in map(normalize, task["solution"])
+        correct = any(checking.exact(exercise_id, activity, answer, expected, normalizer=normalize)
+                      for expected in task["solution"])
     else:
-        correct = check_choices(task, answer)
+        correct = check_choices(exercise_id, activity, task, answer)
 
     message = "Correct! " if correct else "Try again. "
     return {"correct": correct, "feedback": message + explanation}

@@ -94,6 +94,18 @@
 .prompt #listen-hint { font-size: 19px; font-weight: 500; color: #5b5577; }
 #sound:empty { margin-right: auto; }
 .listen-options label { min-height: 36px; }
+#transcript-check { display: grid; gap: 0; }
+#transcript-check label { gap: 8px; }
+#transcript-check input { flex: none; margin: 0; }
+#transcript-hint { margin-left: 25px; }
+#transcript-feedback, #answers span small {
+  display: block;
+  margin-top: 6px;
+  color: #514493;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: pre-line;
+}
 .speech #speaking .record { gap: 24px; flex-direction: row; align-items: center; }
 #clock { flex: 1 1 120px; max-width: 215px; font-variant-numeric: tabular-nums; }
 .time { justify-content: flex-start; align-items: baseline; gap: 5px; font-weight: 650; }

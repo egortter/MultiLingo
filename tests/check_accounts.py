@@ -114,6 +114,28 @@ def check_personal_lesson(call, path):
             WHERE item_type = 'word' AND item_key = 'level'
         """).fetchall()
         assert goals == [(owner, 2, 1, 1)]
+
+        # Совпадает только score → счёт. Один балл из пяти не закрывает задание.
+        pairs = tasks[2]
+        assert pairs["kind"] == "pairs"
+        before = db.execute("SELECT max(id) FROM attempts").fetchone()[0]
+        submission = {"exercise_id": pairs["exercise_id"], "answer": list("abcde"), "duration_seconds": 19}
+        call("POST", url + "/attempts", 422, {**submission, "answer": list("abcdd")})
+        result = call("POST", url + "/attempts", 200, submission).json()
+        assert result["correct"] is False and "1 of 5" in result["feedback"]
+        assert call("GET", url, 200).json()["exercises"][2]["solved"] is False
+        assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
+        saved = db.execute("""
+            SELECT a.user_id, l.lesson_id, l.exercise_id, a.score, a.max_score, a.duration_seconds
+            FROM attempts a LEFT JOIN lesson_attempts l ON a.id=l.attempt_id AND a.user_id=l.user_id
+            WHERE a.id > ?
+        """, (before,)).fetchall()
+        assert saved == [(owner, latest, pairs["exercise_id"], 0, 1, 19)]
+        observed = db.execute("""
+            SELECT item_key, is_correct FROM observations
+            WHERE user_id=? AND attempt_id>? AND item_type='word' ORDER BY item_key
+        """, (owner, before)).fetchall()
+        assert observed == [("character", 0), ("game", 0), ("level", 0), ("play", 0), ("score", 1)]
     return url, payload
 
 

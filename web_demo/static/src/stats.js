@@ -22,11 +22,11 @@
 
   const rules = {
     listening: "Each checked set counts once. Accuracy is the average percentage of correct answers per set.",
-    speaking: "Each transcribed interview answer counts once. Study time measures recording time. Speech is ungraded.",
+    speaking: "Each transcribed interview answer counts once. Study time measures recording time. Only transcripts sent for AI feedback have a score.",
     flashcards: "Each saved card rating counts once. Free practice and self-ratings don’t affect accuracy.",
     minigame_snake: "A completed set or a lost round counts once. Time is estimated from moves. Game points don’t affect accuracy.",
     minigame_wordblast: "Each completed five-word round counts once. Game points don’t affect accuracy.",
-    writing: "Each submission counts once. Short writing is checked for length only.",
+    writing: "Each submission counts once. Short writing needs 20–40 words. If you request AI feedback, you also need 70/100 to pass.",
   };
 
   function showSummary(summary, rows, label, key, today) {

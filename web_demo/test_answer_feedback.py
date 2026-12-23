@@ -1,0 +1,83 @@
+"""Проверка по запросу ученика, без настоящих записей и сетевых вызовов."""
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from app import app, data
+from parts import lesson_tasks
+
+SAMPLE = Path(__file__).parent / "parts/sample_lesson.json"
+PASS = '{"grammar_score": 80, "meaning_score": 60, "errors": ["Check the verb."]}'
+FAIL = '{"grammar_score": 80, "meaning_score": 58, "errors": []}'
+ANSWER = "At the weekend I like to play chess with my friends and learn how to play new games at the library."
+
+
+class AnswerFeedback(unittest.TestCase):
+    def setUp(self):
+        self.gateway = self.enterContext(patch("parts.lesson_generation.gateway", return_value=PASS))
+        self.client = self.enterContext(TestClient(app))
+
+    def test_personal_writing_uses_only_the_question_and_counts_threshold(self):
+        task = lesson_tasks.normalize(json.loads(SAMPLE.read_text(encoding="utf-8")))["exercises"][-1]
+        self.assertTrue(lesson_tasks.check(task, ANSWER)["correct"])
+        self.assertFalse(lesson_tasks.check(task, "too short", ai_check=True)["correct"])
+        self.gateway.assert_not_called()
+        for reply, passed in [(PASS, True), (FAIL, False)]:
+            self.gateway.return_value = reply
+            result = lesson_tasks.check(task, ANSWER, ai_check=True)
+            self.assertIs(result["correct"], passed)
+            self.assertIs(result["observations"][0]["is_correct"], passed)
+            self.assertIn("Grammar 80", result["feedback"])
+            prompt, = self.gateway.call_args.args
+            self.assertIn(task["passage"], prompt)
+            self.assertNotIn(task["solution"], prompt)
+
+    def test_failed_checks_are_not_failed_attempts(self):
+        def submit(**extra):
+            return self.client.post("/api/attempts", json={"exercise_id": 111, "answer": ANSWER,
+                                                           "ai_check": True, **extra})
+        for change in ({"ai_check": "false"}, {"exercise_id": 101, "answer": "b"}, {"score": 100}):
+            self.assertEqual(submit(**change).status_code, 422)
+        self.gateway.assert_not_called()
+        for reply in ("unavailable", '{"grammar_score":101,"meaning_score":99}', PASS.replace('"Check the verb."', '42')):
+            self.gateway.return_value = reply
+            self.assertEqual(submit().status_code, 503)
+        self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 0)
+        self.gateway.return_value = PASS
+        result = submit().json()
+        self.assertTrue(result["correct"])
+        self.assertIn("Check the verb.", result["feedback"])
+        self.assertEqual(result["progress"]["attempts"], 1)
+
+    @patch("app.speaking.interviews", return_value={13: {"questions": ["What do you read?"]}})
+    @patch("app.voice.transcribe", return_value="I read novels.")
+    def test_only_opted_in_interviews_are_scored_once(self, transcribe, interviews):
+        def send(**params):
+            return self.client.post("/api/speaking/transcribe", params=params, content=b"speech",
+                                    headers={"Content-Type": "audio/webm"})
+
+        info = dict(variant_id=13, number=1, duration_seconds=10)
+        with patch.object(data, "save_activity") as save:
+            self.assertEqual(send().json(), {"text": transcribe.return_value})
+            self.assertEqual(send(ai_check=True).status_code, 422)
+            save.assert_not_called()
+            self.assertEqual(send(**info).json(), {"text": transcribe.return_value})
+            self.gateway.assert_not_called()
+            save.reset_mock()
+            response = send(**info, ai_check=True).json()
+            self.assertIn("70/100", response["feedback"])
+            save.assert_called_once()
+            self.assertEqual(save.call_args.args[1:], ("speaking", 10, 70, 100))
+            prompt, = self.gateway.call_args.args
+            self.assertIn("What do you read?", prompt)
+            self.assertIn(transcribe.return_value, prompt)
+            save.reset_mock()
+            self.gateway.return_value = "Bad JSON"
+            response = send(**info, ai_check=True).json()
+            self.assertEqual(response["text"], transcribe.return_value)
+            self.assertIn("no score", response["feedback"])
+            save.assert_called_once()
+            self.assertEqual(save.call_args.args[1:], ("speaking", 10))

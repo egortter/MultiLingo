@@ -90,7 +90,7 @@ test("Listening считает только время текущего набо
   await tick();
 });
 
-test("Speaking передаёт вопрос и время записи до Stop без ожидания файла", async t => {
+async function interview(t, reply = () => Response.json({ text: "My answer" })) {
   const { w, get, advance, start } = page(t, "speaking");
   const uploads = [];
   w.fetch = async (url, options) => {
@@ -99,9 +99,10 @@ test("Speaking передаёт вопрос и время записи до Sto
     }
     if (options.method !== "POST") return new Response(null, {status: 503});
     uploads.push(new URL(url, w.location.href));
-    return Response.json({ text: "My answer" });
+    return reply();
   };
   w.URL.createObjectURL = () => "blob:test";
+  w.URL.revokeObjectURL = () => {};
   w.navigator.mediaDevices = { getUserMedia: async () => ({ getTracks: () => [] }) };
   w.MediaRecorder = class {
     constructor(stream) { this.stream = stream; }
@@ -113,6 +114,11 @@ test("Speaking передаёт вопрос и время записи до Sto
     }
   };
   await start();
+  return { get, advance, uploads };
+}
+
+test("Speaking передаёт вопрос и время записи до Stop без ожидания файла", async t => {
+  const { get, advance, uploads } = await interview(t);
   get("next").click();
   advance(3);
   get("record").click();
@@ -125,4 +131,37 @@ test("Speaking передаёт вопрос и время записи до Sto
   assert.deepEqual(Object.fromEntries(uploads[0].searchParams), {
     variant_id: "101", number: "2", duration_seconds: "12",
   });
+});
+
+test("Speaking проверяет только выбранную запись и показывает отзыв текстом в обоих режимах", async t => {
+  const response = Promise.withResolvers();
+  const { get, uploads } = await interview(t, () => response.promise.then(data => Response.json(data)));
+  const check = get("check-transcript");
+  assert.equal(check.checked, false);
+  check.click();
+  get("record").click();
+  await tick();
+  assert.equal(check.disabled, true);
+  get("record").click();
+  assert.equal(uploads[0].searchParams.get("ai_check"), "true");
+  assert.equal(check.checked, false);
+  assert.equal(check.disabled, false);
+  get("summary").click();
+  const feedback = "82/100 · <b>Good answer</b>";
+  response.resolve({ text: "Here is my answer.", feedback });
+  await tick();
+  const first = get("answers").firstElementChild;
+  assert.ok(first.textContent.includes(feedback));
+  assert.equal(first.querySelector("b"), null);
+  first.click();
+  assert.equal(get("transcript-feedback").textContent, feedback);
+  assert.equal(get("transcript-feedback").hidden, false);
+  assert.equal(get("heard").textContent, "Here is my answer.");
+  get("record").click();
+  await tick();
+  get("record").click();
+  await tick();
+  assert.equal(uploads[1].searchParams.has("ai_check"), false);
+  assert.equal(get("heard").textContent, "Here is my answer.");
+  assert.equal(get("transcript-feedback").hidden, true);
 });

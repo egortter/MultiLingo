@@ -3,6 +3,7 @@ import re
 from string import ascii_lowercase
 from unicodedata import normalize as unicode_normalize
 
+from parts import checking
 from parts.word_store import word_key
 
 
@@ -191,9 +192,12 @@ def _sentence(value):
     return " ".join(re.findall(r"[^\W_]+(?:'[^\W_]+)*", value))
 
 
-def check(task, answer):
-    """Проверяем ответ по сохранённому заданию без повторного вызова модели."""
+def check(task, answer, *, ai_check=False):
+    """Модель нужна только для запрошенного разбора свободного письма."""
     kind, solution = task["kind"], task["solution"]
+    number, activity = task["exercise_id"], task["activity_type"]
+    if ai_check and kind != "writing":
+        raise ValueError("AI feedback is only available for short writing.")
     if kind in ("text", "writing"):
         if not isinstance(answer, str) or len(answer) > 1000 or not _sentence(answer):
             raise ValueError("Enter an answer.")
@@ -210,21 +214,26 @@ def check(task, answer):
     if kind == "writing":
         count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
         correct = task["min_words"] <= count <= task["max_words"]
-        feedback = f"Word count · {count}. " + (f"Compare with this example. {solution}" if correct
-                                                else "Write 20–40 words in English.")
+        if correct and ai_check:
+            from parts.answer_feedback import writing
+            correct, feedback = writing(number, task, answer)
+        else:
+            hint = f"Compare with this example. {solution}" if correct else "Write 20–40 words in English."
+            feedback = f"Word count · {count}. {hint}"
     elif kind == "text":
         given, expected = _sentence(answer), _sentence(solution)
         if task["activity_type"] == "writing":
             given, expected = (re.sub(r"\bin the (morning|evening|afternoon)s\b", r"in the \1", t)
                                for t in (given, expected))
-        correct = given == expected
+        correct = checking.exact(number, activity, given, expected, normalizer=str)
         feedback = "Correct!" if correct else "Try again. Check the spelling and word order."
     elif kind == "pairs":
+        correct, count = checking.pairs(number, answer, solution)
         matched = [a == b for a, b in zip(answer, solution)]
-        correct = all(matched)
-        feedback = f"{sum(matched)} of {len(matched)} pairs match." + ("" if correct else " Try again.")
+        feedback = f"{count} of {len(solution)} pairs match." + ("" if correct else " Try again.")
     else:
-        correct = set(answer) == set(solution) if kind == "multiple" else answer == solution
+        compare = checking.choices if kind == "multiple" else checking.exact
+        correct = compare(number, activity, answer, solution)
         feedback = "Correct!" if correct else "Try again."
 
     # Для пар сохраняем результат каждого слова отдельно, даже при частичном успехе.

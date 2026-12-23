@@ -198,6 +198,7 @@ class Answer(BaseModel):
     exercise_id: int = Field(strict=True, gt=0, le=9)
     duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
     answer: str | list[str] = Field(min_length=1, max_length=1000)
+    ai_check: bool = Field(default=False, strict=True)
 
 
 class Empty(BaseModel):
@@ -310,7 +311,7 @@ def install(app, current_user, backend, get_profile):
         if task is None:
             raise HTTPException(404, "This task does not belong to your lesson.")
         try:
-            result = lesson_tasks.check(task, payload.answer)
+            result = lesson_tasks.check(task, payload.answer, ai_check=payload.ai_check)
         except ValueError:
             raise HTTPException(422, "Check the format of your answer.") from None
         record = backend.AttemptCreate(

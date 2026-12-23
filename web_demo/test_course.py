@@ -78,6 +78,13 @@ class CourseTests(unittest.TestCase):
                 self.submit(number, answer, 422)
         self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
 
+    def test_feedback_preserves_text_rules_and_multiple_accepted_answers(self):
+        for answer in ("Our destination is London.", "Our destination’s London!"):
+            self.assertTrue(self.submit(110, answer)["correct"])
+        self.assertFalse(self.submit(110, "Our destination s London")["correct"])
+        self.assertEqual(self.student.get("/api/me/progress").json(),
+                         {"attempts": 3, "correct": 2, "solved": 1})
+
     def test_writing_counts_english_words_only(self):
         for count, expected in [(19, False), (20, True), (40, True), (41, False)]:
             answer = "It's my well-known " + "hobby " * (count - 3) + "123 — ... "

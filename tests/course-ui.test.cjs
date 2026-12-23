@@ -78,7 +78,7 @@ async function page(t, id) {
     if (!correct) assert.equal(button.disabled, false);
     assert.equal(get("#next").hidden, !correct);
   }
-  return { get, fill, submit, advance };
+  return { get, fill, submit, advance, attempts, w };
 }
 
 test("Таймер исключает скрытую вкладку и сеть, ограничивает простой и сбрасывается после ответа", async t => {
@@ -138,8 +138,37 @@ test("Текст для чтения виден, на проверку уход�
 
 test("Счётчик слов обновляется при вводе рассказа, текст передаётся целиком", async t => {
   const { get, fill, submit } = await page(t, 111);
+  assert.equal(get("#check-writing").checked, false);
   const text = "I love playing the piano. My brother taught me to play my first song when we were both at primary school.";
   fill(get("textarea"), text);
   assert.match(get("#counter").textContent, /\b21\b/);
   await submit(text);
+});
+
+test("Проверка GigaChat доступна по выбору только для рассказа из 20–40 слов", async t => {
+  const { get, fill, attempts, w } = await page(t, 111);
+  const button = get("#exercise button[type=submit]");
+  assert.equal(get("#writing-check").hidden, false);
+  get("#check-writing").click();
+  assert.match(button.textContent, /GigaChat/);
+  for (const n of [19, 41]) {
+    fill(get("textarea"), "word ".repeat(n));
+    button.click();
+    assert.match(get(".feedback").textContent, /20–40/);
+    assert.equal(attempts.length, 0);
+  }
+  const answer = "word ".repeat(20);
+  fill(get("textarea"), answer);
+  const timers = [];
+  const schedule = w.setTimeout;
+  w.setTimeout = (fn, delay) => { timers.push(delay); return schedule(fn, delay); };
+  button.click();
+  assert.ok(timers.includes(90000));
+  assert.deepEqual(attempts[0].body, { exercise_id: 111, answer, ai_check: true });
+  const feedback = "75/100 · <b>Good work!</b>";
+  attempts[0].resolve(Response.json({ correct: true, feedback }));
+  await tick();
+  assert.equal(get(".feedback").textContent, feedback);
+  assert.equal(get(".feedback b"), null);
+  assert.equal(get("#next").hidden, false);
 });

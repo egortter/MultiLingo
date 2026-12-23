@@ -32,7 +32,7 @@ async def current_user(request: Request, response: Response):
 
 # Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
 from accounts import COOKIE, configured_accounts
-from parts import placement
+from parts import answer_feedback, placement
 
 current_user, data = configured_accounts(app, current_user, data)
 placement.install(app, current_user, data, COOKIE)
@@ -44,6 +44,7 @@ class Attempt(BaseModel):
     exercise_id: int = Field(strict=True, gt=0)
     duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
     answer: str | list[str] = Field(min_length=1, max_length=1000)
+    ai_check: bool = Field(default=False, strict=True)
 
 
 @app.get("/api/course")
@@ -59,7 +60,8 @@ def lesson(user_id: int = Depends(current_user)):
 @app.post("/api/attempts")
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
-        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer, vocabulary.hidden_words(user_id))
+        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer,
+                                     vocabulary.hidden_words(user_id), ai_check=attempt.ai_check)
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
 
@@ -266,12 +268,13 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 @app.post("/api/speaking/transcribe")
 async def recognize(request: Request, response: Response, user_id: int = Depends(current_user),
                     variant_id: int | None = None, number: int | None = None,
-                    duration_seconds: int | None = Query(default=None, ge=1, le=3600)):
+                    duration_seconds: int | None = Query(default=None, ge=1, le=3600),
+                    ai_check: bool = False):
     # Диктовка в словаре тоже использует распознавание, но не относится к интервью.
-    if variant_id is not None or number is not None or duration_seconds is not None:
+    if ai_check or variant_id is not None or number is not None or duration_seconds is not None:
         if variant_id is None or number is None or duration_seconds is None:
             raise HTTPException(422, "Для интервью нужны вариант, номер вопроса и время ответа.")
-        question_text(variant_id, number)
+        question = question_text(variant_id, number)
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
@@ -291,9 +294,19 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
             raise HTTPException(422, "Не удалось разобрать речь. Повтори ответ по-английски.") from None
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
+    result = {"text": text}
     if duration_seconds is not None:
-        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds)
-    return {"text": text}
+        scores = ()
+        if ai_check:
+            review = await run_in_threadpool(answer_feedback.evaluate, f"{variant_id}:{number}",
+                                             "speaking", question, text)
+            if review is None:
+                result["feedback"] = "AI feedback is unavailable. This answer has no score."
+            else:
+                score, _, result["feedback"] = review
+                scores = (score, 100)
+        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds, *scores)
+    return result
 
 
 class SnakeCheck(BaseModel):
