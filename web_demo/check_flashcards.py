@@ -184,6 +184,24 @@ def check():
         assert request(accounts, first, "add", shared, calls=0)["added"]
         assert shared in {row["word"] for row in request(accounts, first, "cards")["cards"]}
         assert request(accounts, first, "add", "apple", calls=0)["card"]["level"] == level_of("apple")
+        # Два старых написания одного слова и отклонённое предложение во время сохранения.
+        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
+            db.executemany("INSERT INTO cards(user_id,word,meaning,translation,frequency_rank) VALUES (?,?,?,?,?)",
+                           [(first, word, "Do not", "не надо", 50) for word in ("Don’t", "don't")])
+            db.execute("INSERT INTO relatives(user_id,word,frequency_rank) VALUES (?,?,?)", (first, "later", 50))
+        assert request(accounts, first, "remove", "don't")["removed"]
+        assert request(accounts, first, "add", "don't", calls=0)["added"]
+        assert request(accounts, first, "details", "don't", calls=0)["meaning"] == "Do not"
+
+        def slow_save(payload):
+            assert request(accounts, first, "remove", "later")["removed"]
+            return {"added": True, "card": {"word": "later", "meaning": "Later", "translation": "позже"},
+                    "_change": {"rank": 50}}
+
+        result = word_store.dispatch(accounts / "site.sqlite3",
+                                     {"user": first, "action": "relative", "text": "later"}, slow_save)
+        assert result == {"error": "missing"}
+        assert request(accounts, first, "details", "later") == {"error": "missing"}
         assert [p.name for p in accounts.iterdir()] == ["site.sqlite3"]
     print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, A1–C2, hide/restore and two accounts")
 

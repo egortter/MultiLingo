@@ -69,7 +69,8 @@ class VocabularyRemovalTests(unittest.TestCase):
         vocabulary._cached_details.cache_clear()
         self.addCleanup(vocabulary._cached_details.cache_clear)
         data = {"word": "train station"}
-        with TestClient(app) as client, patch.object(vocabulary, "_call") as call:
+        with TestClient(app) as client, patch.object(vocabulary, "hidden_words", return_value=set()), \
+                patch.object(vocabulary, "_call") as call:
             def remove(payload):
                 return client.post("/api/vocabulary/remove", json=payload)
 

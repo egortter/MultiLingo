@@ -29,11 +29,15 @@
 
 Меню [selection.js](static/src/selection.js) отправляет выделение только при нажатии. Озвучка использует `Audio.script_tts.text_to_speech`. Для перевода и добавления сервер передаёт текст учебному шлюзу через функции Аяза. При добавлении его модуль также запрашивает родственные слова у Datamuse. Не выделяй личные данные.
 
-Для локального запуска нужны `web_demo`, `vocabulary`, `app`, `cloud_ru`, `eng_games` и для звука `Audio`. В выборочной копии используй `git sparse-checkout add vocabulary app cloud_ru eng_games` и установи зависимости из `web_demo/requirements.txt`. Проверил подключение с модулями из `3aea3d1`. Файл `vocabulary/dictionary.db` из репозитория сайт не использует. Запускай `python app.py` из `web_demo`.
+Для локального запуска нужны `web_demo`, `vocabulary`, `app`, `cloud_ru`, `eng_games` и для звука `Audio`. В выборочной копии используй `git sparse-checkout add vocabulary app cloud_ru eng_games` и установи зависимости из `web_demo/requirements.txt`. Файл `vocabulary/dictionary.db` из репозитория сайт не использует. Запускай `python app.py` из `web_demo`.
 
 Идентификатор ученика берётся из сеанса. В [dictionary_service.py](dictionary_service.py) вызываются функции из `vocabulary/main.py`. Для учётных записей действует ограничение `UNIQUE(user_id, word)`. Одно и то же слово может быть у нескольких учеников.
 
 - `GET /api/vocabulary` возвращает сохранённые слова из `cards` и ещё не добавленные варианты из `relatives`. Передаём строку в `POST /api/vocabulary/details` как `{"word":"time"}`. Пример берём из `get_sentence_api`. Для кандидатов с недостающими данными вызываем `get_everything` один раз и сохраняем результат в `relatives`. При запуске сервер добавляет недостающие столбцы `meaning` и `translation` без пересоздания таблицы. В словарь при просмотре ничего не добавляется.
+- Рядом с каждым словом в обеих таблицах показываю `level` из `get_level_api(word)` Аяза. Это оценка A1–C2 по частотности в английском корпусе wordfreq. Уровень профиля и оценки карточек на неё не влияют. Для старых карточек уровень тоже вычисляется по слову.
+- **Remove** в словаре или **Hide** в предложениях запрашивает подтверждение и отправляет `POST /api/vocabulary/remove` с `{"word":"time"}`. Ответ — `{"removed":true}`. Ученика определяет сеанс. Если слова нет ни в одном списке, сервер отвечает 404.
+- Скрытая карточка остаётся в `cards` с `easy_factor >= 1e9` и датой следующего показа в 9999 году. Для отклонённого предложения сохраняю такую же отметку и убираю строку из `relatives`. Повторных предложений и автоматического возврата нет. Через **Add a word** можно вернуть одно английское слово и начать повторение заново. Поле принимает до 64 букв и знаков, включая дефис и апостроф. Фразы через эту форму добавить нельзя.
+- Скрытые слова исключены из карточек, новых игровых наборов (включая пробные), глоссария и словарных заданий. В готовых уроках пропускаю задания, где такое слово нужно подобрать, выбрать или ввести. Номера заданий и прошлые попытки сохраняются. Открытый ранее раунд и случайные упоминания в текстах могут остаться.
 - Кнопка «В словарь» у кандидата отправляет `POST /api/vocabulary` с `{"text":"time","relative":true}`. Сервер проверяет принадлежность слова к списку ученика.
 - Страница [карточек](static/cards.html) запрашивает `GET /api/cards`. Поле `total` показывает размер словаря, а `cards` содержит только результат `get_cards(user_id)` к повторению. После переворота карточки выбираем от 1 (очень сложно) до 4 (очень просто). Запрос `POST /api/cards/answer` с `{"word":"time","level":3}` вызывает `answer_card(word, level, user_id)`. Если карточка уже оценена в другой вкладке, сервер вернёт 409 и страница перечитает очередь.
 - Лицевая сторона показывает слово и предложение на английском, оборот — их переводы на русский. Для одного слова используем пару `example.en` и `example.ru` из одного ответа `POST /api/vocabulary/details`. Если модель пропустила перевод, Get another example откроет новый пример с лицевой стороны. Чтобы увидеть определение, наведи указатель на слово или перевод, коснись его либо выбери клавишей Tab. Escape закрывает подсказку.
@@ -46,9 +50,9 @@
 В режиме входа таблицы `cards` и `relatives` находятся в общей базе рядом с `users`. Путь на сайте — `/var/lib/multilingo-web/site.sqlite3`. В программе [просмотра базы](../ops/inspect_db.py) доступны команды `.words`, `cards` и `relatives`. Попробуй запросы по одной строке.
 
 ```sql
-SELECT user_id, word, translation, meaning, next_due_at FROM cards ORDER BY id DESC LIMIT 20;
+SELECT user_id, word, translation, meaning, next_due_at FROM cards WHERE easy_factor < 1e9 ORDER BY id DESC LIMIT 20;
 SELECT user_id, word, frequency_rank FROM relatives ORDER BY frequency_rank DESC LIMIT 20;
-SELECT u.id, COUNT(c.id) AS words FROM users u LEFT JOIN cards c ON c.user_id = u.id GROUP BY u.id;
+SELECT u.id, COUNT(c.id) AS words FROM users u LEFT JOIN cards c ON c.user_id = u.id AND c.easy_factor < 1e9 GROUP BY u.id;
 ```
 
 В `parts/word_store.py` сайт читает строки одного ученика и передаёт их службе словаря. Функции Аяза работают с ними в памяти. Сайт записывает ответ короткой транзакцией, поэтому ожидание модели не блокирует другие записи. Генерируемые примеры не хранятся в таблице. Проверки с временной БД и гости не меняют рабочие данные.
@@ -57,7 +61,7 @@ SELECT u.id, COUNT(c.id) AS words FROM users u LEFT JOIN cards c ON c.user_id = 
 
 Для одного ученика повторное добавление того же слова получает результат текущей операции. Если заняты все три места для длительных запросов или сохраняется другое слово этого ученика, API возвращает 429. Запрос можно повторить вручную.
 
-Для размещения на Linux предусмотрен [multilingo-words.service](multilingo-words.service). В отдельном каталоге `/opt/multilingo-words` нужны окружение `venv` с requests и python-dotenv, файлы `web_demo/dictionary_service.py` и `web_demo/parts/word_store.py`, проверенные модули `vocabulary/{main,words,ai,db_Vocabulary,repetition}.py`, `app/{__init__,db}.py` и `cloud_ru/{__init__,access,client,endpoint}.py`. Служба принимает только локальные запросы от пользователя `multilingo-web`. Передай сайту `MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock`. Самому сайту доступ в интернет не требуется.
+Для размещения на Linux предусмотрен [multilingo-words.service](multilingo-words.service). В отдельном каталоге `/opt/multilingo-words` нужны окружение `venv` с requests, python-dotenv и `wordfreq>=3.1,<4`, файлы `web_demo/dictionary_service.py` и `web_demo/parts/word_store.py`, проверенные модули `vocabulary/{main,words,ai,db_Vocabulary,repetition}.py`, `app/{__init__,db}.py` и `cloud_ru/{__init__,access,client,endpoint}.py`. Служба принимает только локальные запросы от пользователя `multilingo-web`. Передай сайту `MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock`. Самому сайту доступ в интернет не требуется.
 
 ### Speaking
 
@@ -95,7 +99,7 @@ SELECT u.id, COUNT(c.id) AS words FROM users u LEFT JOIN cards c ON c.user_id = 
 | Курс и проверка | `course.py` — `get_course`, `check_answer` | `GET /api/course`, `POST /api/attempts` | `home.js`, `lesson.js` |
 | Анкета | `data.py` — `get_profile`, `save_profile` | `GET /api/me`, `PUT /api/me` | `start.js` |
 | История | `data.py` — `save_attempt`, `get_progress` | `POST /api/attempts`, `GET /api/me/progress` | `lesson.js`, `home.js` |
-| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `POST /api/vocabulary`, `POST /api/vocabulary/details`, `POST /api/selection/translate`, `POST /api/selection/audio`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
+| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `POST /api/vocabulary`, `POST /api/vocabulary/details`, `POST /api/vocabulary/remove`, `POST /api/selection/translate`, `POST /api/selection/audio`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
 | Карточки | `vocabulary.py` — `cards`, `answer_card` | `GET /api/cards`, `POST /api/cards/answer` | `cards.js` |
 | Speaking | `speaking.py` — `interviews`, `get_prompt` | `GET /api/speaking/interviews`, `GET /api/speaking` | `speaking.js` |
 | Игры | `games.py` — `snake_round`, `wordblast_round` | `GET /api/games/snake`, `GET /api/games/wordblast` | `snake.js`, `wordblast.js` |

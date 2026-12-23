@@ -37,30 +37,41 @@ def initialize(db):
             db.execute(f"ALTER TABLE relatives ADD COLUMN {name} TEXT")
 
 
+def word_key(word):
+    return word.casefold().replace("’", "'")
+
+
 def hidden_words(db, uid):
     # У старых баз уроков до подключения словаря таблицы могло ещё не быть.
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cards'").fetchone():
         return set()
-    return {row[0].casefold() for row in db.execute(
-        "SELECT word FROM cards WHERE user_id=? AND easy_factor>=1e9", (uid,))}
+    # В старой базе могут одновременно лежать, например, Home и home.
+    # Возврат одной карточки снимает исключение для обоих написаний.
+    return {word_key(row[0]) for row in db.execute("""
+        SELECT word FROM cards WHERE user_id=?
+        GROUP BY replace(word, '’', char(39)) COLLATE NOCASE HAVING min(easy_factor)>=1e9
+    """, (uid,))}
 
 
 def delete_cards_api(db, user_id, word):
     """Адаптация удаления Аяза для открытого соединения сайта или гостя."""
+    word = word_key(word)
     # Первым запросом захватываем запись. Не вставляем произвольное слово
     # от клиента и не удаляем историю ответов. Карточка служит отметкой отказа.
     with db:
         changed = db.execute("""
             UPDATE cards SET easy_factor=1e9, next_due_at='9999-12-31T23:59:59'
-            WHERE user_id=? AND word=? COLLATE NOCASE
+            WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE
         """, (user_id, word)).rowcount
         if not changed:
             changed = db.execute("""
                 INSERT INTO cards (user_id, word, meaning, translation, frequency_rank, easy_factor, next_due_at)
                 SELECT user_id, word, meaning, translation, frequency_rank, 1e9, '9999-12-31T23:59:59'
-                FROM relatives WHERE user_id=? AND word=? COLLATE NOCASE LIMIT 1
+                FROM relatives WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE LIMIT 1
             """, (user_id, word)).rowcount
-        db.execute("DELETE FROM relatives WHERE user_id=? AND word=? COLLATE NOCASE", (user_id, word))
+        db.execute("""
+            DELETE FROM relatives WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE
+        """, (user_id, word))
     return {"removed": bool(changed)}
 
 
@@ -113,7 +124,7 @@ def dispatch(path, request, invoke):
                     result["added"] = restore(db, uid, card, change["rank"])
                     return result
                 # Слово могли скрыть из другой вкладки, пока шёл запрос к модели.
-                if word.casefold() in hidden_words(db, uid):
+                if word_key(word) in hidden_words(db, uid):
                     return {"error": "missing"}
                 cursor = db.execute("""
                     INSERT INTO cards (user_id, word, meaning, translation, frequency_rank)

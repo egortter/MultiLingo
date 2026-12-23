@@ -61,11 +61,21 @@ ENGLISH = {
 }
 
 
-def get_course(solved):
+def vocabulary_hidden(task, hidden):
+    if not hidden or task["section"] != "Слова":
+        return False
+    # В парах английские слова находятся в words, для ввода — в ключе ответа.
+    terms = task.get("words") or task.get("choices") or task["solution"]
+    return any(normalize(word) in hidden for word in terms)
+
+
+def get_course(solved, hidden=()):
     """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
     exercises = []
     fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
     for number, task in EXERCISES.items():
+        if vocabulary_hidden(task, hidden):
+            continue
         item = {key: task[key] for key in fields if key in task}
         if number in ENGLISH:
             item["title"], item["question"], _ = ENGLISH[number]
@@ -100,11 +110,11 @@ def check_choices(task, answer):
     return set(answer) == set(task["solution"])
 
 
-def check_answer(user_id, exercise_id, answer):
+def check_answer(user_id, exercise_id, answer, hidden=()):
     if exercise_id == TASK["exercise_id"] and isinstance(answer, str) and answer in FEEDBACK:
         return {"correct": answer == "b", "feedback": FEEDBACK[answer]}
     task = EXERCISES.get(exercise_id)
-    if not task:
+    if not task or vocabulary_hidden(task, hidden):
         raise ValueError("Задание или вариант не найден. Обнови страницу.")
 
     explanation = ENGLISH[exercise_id][2] if exercise_id in ENGLISH else task["explanation"]

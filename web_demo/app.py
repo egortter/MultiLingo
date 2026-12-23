@@ -48,7 +48,7 @@ class Attempt(BaseModel):
 
 @app.get("/api/course")
 def exercises(user_id: int = Depends(current_user)):
-    return course.get_course(data.solved_exercises(user_id))
+    return course.get_course(data.solved_exercises(user_id), vocabulary.hidden_words(user_id))
 
 
 @app.get("/api/lesson")
@@ -59,7 +59,7 @@ def lesson(user_id: int = Depends(current_user)):
 @app.post("/api/attempts")
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
-        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer)
+        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer, vocabulary.hidden_words(user_id))
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
 

@@ -177,7 +177,7 @@ def details(word, user_id, include_example=True):
     except _IncompleteExample as partial:
         result = partial.result
     # Генерация примера могла завершиться после удаления из другой вкладки.
-    if word.casefold() in hidden_words(user_id):
+    if word_store.word_key(word) in hidden_words(user_id):
         raise MissingWord
     return result
 

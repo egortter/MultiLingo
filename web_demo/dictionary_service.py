@@ -151,18 +151,20 @@ def process(request, directory, snapshot=None, connect=None):
                 "meaning": row["meaning"] or "", "level": get_level_api(row["word"])}
 
     table = show_table(uid)
-    saved = {row["word"].casefold(): row
+    saved = {word_store.word_key(row["word"]): row
              for row in table["cards"] if row["user_id"] == uid}
     if action == "cards":
         return changes({"cards": [public_card(row) for row in get_cards(uid)], "total": len(saved)})
 
     with closing(db.get_conn()) as conn:
         hidden = word_store.hidden_words(conn, uid)
-        if action == "add" and text.casefold() in hidden:
+        if action == "add" and word_store.word_key(text) in hidden:
             row = conn.execute("""
                 SELECT word, meaning, translation, frequency_rank FROM cards
-                WHERE user_id=? AND word=? COLLATE NOCASE AND easy_factor>=1e9
+                WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE AND easy_factor>=1e9
             """, (uid, text)).fetchone()
+            if row is None:
+                return {"error": "missing"}
             info = dict(zip(("word", "meaning", "translation", "frequency_rank"), row))
             if not has_details(info):
                 info = lookup(info["word"])
@@ -176,7 +178,7 @@ def process(request, directory, snapshot=None, connect=None):
 
     candidates = {}
     for row in sorted(table["relatives"], key=lambda r: -float(r["frequency_rank"])):
-        key = row["word"].casefold()
+        key = word_store.word_key(row["word"])
         if row["user_id"] == uid and key not in hidden and key not in saved and key not in candidates:
             entry = dict(row)
             if not has_details(row):
@@ -188,8 +190,8 @@ def process(request, directory, snapshot=None, connect=None):
                        for row in candidates.values()]
         return changes({"cards": listing, "relatives": suggestions})
 
-    card = saved.get(text.casefold())
-    candidate = candidates.get(text.casefold())
+    card = saved.get(word_store.word_key(text))
+    candidate = candidates.get(word_store.word_key(text))
     if action in ("relative", "details", "definition") and not (card or candidate):
         return {"error": "missing"}
     if action in ("details", "definition"):
