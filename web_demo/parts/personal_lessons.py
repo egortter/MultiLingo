@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import sys
 import threading
 from typing import Optional
 
@@ -26,6 +27,12 @@ def initialize(db):
             ready_at TEXT,
             UNIQUE(id,user_id)
         )""")
+    # У прежних уроков нет предшественника. Данные и номера попыток сохраняются.
+    if "previous_lesson_id" not in {row[1] for row in db.execute("PRAGMA table_info(personal_lessons)")}:
+        db.execute("ALTER TABLE personal_lessons ADD COLUMN previous_lesson_id INTEGER")
+    db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS one_successor
+                  ON personal_lessons(user_id,previous_lesson_id)
+                  WHERE previous_lesson_id IS NOT NULL AND status!='failed'""")
     db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS one_build_per_user ON personal_lessons(user_id)
                   WHERE source='generated' AND status IN ('queued','building')""")
     db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS one_example_per_user ON personal_lessons(user_id)
@@ -49,43 +56,64 @@ def save_lesson(db, lesson_id, uid, lesson):
           lesson["grammar"], lesson_id, uid))
 
 
-def list_lessons(db, uid, enabled):
-    # На сайте виден один урок текущего уровня. Прежние записи остаются в БД.
-    level = db.execute("SELECT english_level FROM users WHERE id=?", (uid,)).fetchone()[0]
-    rows = db.execute("""
+def summary(db, uid, lid):
+    row = db.execute("""
         SELECT l.id,l.source,l.level,l.topic,l.grammar,
                json_extract(l.content,'$.words') AS glossary,
                json_array_length(l.content,'$.exercises') AS total,
-               COUNT(DISTINCT CASE WHEN a.score=1 THEN t.exercise_id END) AS solved
+               COUNT(DISTINCT CASE WHEN a.score=1 THEN t.exercise_id END) AS solved,
+               COUNT(a.id) AS attempts
         FROM personal_lessons l LEFT JOIN lesson_attempts t ON l.id=t.lesson_id AND t.user_id=l.user_id
         LEFT JOIN attempts a ON t.attempt_id=a.id AND a.user_id=l.user_id
-        WHERE l.id=(
-            SELECT id FROM personal_lessons
-            WHERE user_id=? AND source='generated' AND status='ready' AND level=?
-            ORDER BY id DESC LIMIT 1
-        )
+        WHERE l.id=? AND l.user_id=? AND l.source='generated' AND l.status='ready'
         GROUP BY l.id
-    """, (uid, level)).fetchall()
-    lessons = []
-    for row in rows:
-        meta = dict(row)
-        meta["words"] = json.loads(meta.pop("glossary"))
-        lessons.append(meta)
-    state = db.execute("""SELECT status FROM personal_lessons WHERE user_id=? AND source='generated'
-                          ORDER BY id DESC LIMIT 1""", (uid,)).fetchone()
-    status = state[0] if state else "empty"
-    if status == "ready" and not lessons:
-        status = "empty"
-    if status in ("building", "queued"):
-        status = "generating"
-    return {"lessons": lessons, "status": status, "can_generate": enabled, "profile_level": level}
+    """, (lid, uid)).fetchone()
+    if not row:
+        return None
+    item = dict(row)
+    item["words"] = json.loads(item.pop("glossary"))
+    item["started"] = bool(item.pop("attempts"))
+    return item
+
+
+def unfinished(item):
+    return item and item["solved"] < item["total"]
+
+
+def list_lessons(db, uid, enabled):
+    """Пока ученик занимается, даже полностью готовый следующий урок остаётся в очереди."""
+    level = db.execute("SELECT english_level FROM users WHERE id=?", (uid,)).fetchone()[0]
+    level = level if level in lesson_generation.LEVELS else "A1"
+    recent = db.execute("""
+        SELECT id,status,previous_lesson_id FROM personal_lessons
+        WHERE user_id=? AND source='generated' AND level=? ORDER BY id DESC LIMIT 1
+    """, (uid, level)).fetchone()
+    response = {"profile_level": level, "can_generate": enabled, "lessons": [],
+                "status": "empty", "next_status": None}
+    if not recent:
+        return response
+    state = recent["status"]
+    if state in ("queued", "building"):
+        state = "generating"
+    if recent["previous_lesson_id"] is not None:
+        previous = summary(db, uid, recent["previous_lesson_id"])
+        if unfinished(previous) and previous["level"] == level:
+            return dict(response, lessons=[previous], status="ready", next_status=state)
+    if state == "ready":
+        current = summary(db, uid, recent["id"])
+        if unfinished(current):
+            response.update(status="ready", lessons=[current])
+    else:
+        response["status"] = state
+    return response
 
 
 def load(db, uid, lesson_id):
-    row = db.execute("""SELECT source,content FROM personal_lessons
+    row = db.execute("""SELECT source,content,previous_lesson_id FROM personal_lessons
                         WHERE id=? AND user_id=? AND source='generated' AND status='ready'""",
                      (lesson_id, uid)).fetchone()
-    if not row:
+    if not row or (row["previous_lesson_id"] is not None
+                   and unfinished(summary(db, uid, row["previous_lesson_id"]))):
         raise HTTPException(404, "Lesson unavailable. Choose a lesson from your course.")
     return dict(json.loads(row["content"]), source=row["source"], id=lesson_id)
 
@@ -108,18 +136,20 @@ class Queue:
             # Освобождаем блокировку и соединение до сетевых вызовов.
             with self.lock, self.connect() as db:
                 db.execute("BEGIN IMMEDIATE")
-                row = db.execute("""SELECT id,user_id FROM personal_lessons
+                row = db.execute("""SELECT id,user_id,level FROM personal_lessons
                                     WHERE status='queued' ORDER BY id LIMIT 1""").fetchone()
                 if not row:
                     self.thread = None
                     return
-                lid, uid = row
+                lid, uid, level = row
                 db.execute("UPDATE personal_lessons SET status='building' WHERE id=?", (lid,))
             try:
                 stage = "generation"
                 raw = lesson_generation.generate(self.connect, uid)
                 stage = "validation"
                 lesson = lesson_tasks.normalize(raw)
+                if level and level != lesson["level"]:
+                    raise ValueError("Profile level changed during generation")
                 stage = "database"
                 with self.connect() as db:
                     save_lesson(db, lid, uid, lesson)
@@ -141,39 +171,91 @@ class Empty(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def install(app, current_user, backend):
+def install(app, current_user, backend, get_profile):
     connect = backend.get_connection
-    enabled = os.getenv("MULTILINGO_LOOPBACK_TEST") != "1" and os.getenv("MULTILINGO_LOCAL_ONLY") != "1"
+    enabled = ("--check" not in sys.argv and os.getenv("MULTILINGO_LOOPBACK_TEST") != "1"
+               and os.getenv("MULTILINGO_LOCAL_ONLY") != "1")
     queue = Queue(backend)
     with connect() as db:
         initialize(db)
         # На VPS один процесс сайта. Незавершённый запрос мог быть прерван при обновлении.
         db.execute("UPDATE personal_lessons SET status='queued' WHERE status='building'")
+        db.execute("""UPDATE personal_lessons SET level=(SELECT english_level FROM users WHERE id=user_id)
+                      WHERE status='queued' AND level IS NULL""")
         pending = db.execute("SELECT 1 FROM personal_lessons WHERE status='queued' LIMIT 1").fetchone()
     if enabled and pending:
         queue.wake()
 
+    def prepare(uid, *, opened=None, retry=False, profile_saved=False):
+        if not enabled:
+            with connect() as db:
+                return list_lessons(db, uid, False)
+
+        with connect() as db:
+            # Две вкладки могут одновременно войти, открыть задание или отправить ответ.
+            db.execute("BEGIN IMMEDIATE")
+            state = list_lessons(db, uid, True)
+            level = state["profile_level"]
+            if opened is not None:
+                load(db, uid, opened)
+            # Уровень изменился. Устаревший ответ не должен занять место нового урока.
+            db.execute("""UPDATE personal_lessons SET status='failed',level=NULL
+                          WHERE user_id=? AND status IN ('queued','building') AND level<>?""",
+                       (uid, level))
+            current = state["lessons"][0] if state["lessons"] else None
+            previous = None
+            if current:
+                if opened is not None and current["id"] != opened:
+                    return state
+                if state["next_status"] in ("ready", "generating"):
+                    return state
+                if state["next_status"] == "failed":
+                    if not retry:
+                        return state
+                elif opened is None and not current["started"]:
+                    return state
+                previous = current["id"]
+            elif opened is not None or state["status"] == "generating":
+                return state
+            elif state["status"] == "failed" and not retry:
+                return state
+            elif not profile_saved and not db.execute(
+                    "SELECT 1 FROM personal_lessons WHERE user_id=? AND source='generated' LIMIT 1",
+                    (uid,)).fetchone() and not get_profile(uid):
+                return dict(state, needs_profile=True)
+            db.execute("""INSERT INTO personal_lessons(user_id,source,status,level,previous_lesson_id)
+                          VALUES (?,'generated','queued',?,?)""", (uid, level, previous))
+            result = list_lessons(db, uid, True)
+        queue.wake()
+        return result
+
+    def on_entry(uid, *, profile_saved=False):
+        # Сбой подготовки урока не отменяет вход, запись анкеты или принятую попытку.
+        if enabled:
+            try:
+                prepare(uid, profile_saved=profile_saved)
+            except Exception as error:
+                logger.warning("Lesson scheduling failed (%s)", type(error).__name__)
+
     @app.get(ROUTE)
     def mine(uid: int = Depends(current_user)):
         with connect() as db:
+            db.execute("BEGIN")
             return list_lessons(db, uid, enabled)
 
+    @app.post(ROUTE + "/ensure")
+    def ensure(body: Optional[Empty] = None, uid: int = Depends(current_user)):
+        return prepare(uid)
+
+    @app.post(ROUTE + "/{lesson_id}/start")
+    def open_lesson(lesson_id: int, body: Optional[Empty] = None, uid: int = Depends(current_user)):
+        return prepare(uid, opened=lesson_id)
+
     @app.post(ROUTE, status_code=202)
-    def start(body: Optional[Empty] = None, uid: int = Depends(current_user)):
+    def retry(body: Optional[Empty] = None, uid: int = Depends(current_user)):
         if not enabled:
             raise HTTPException(503, "Lesson generation is unavailable in this preview.")
-        with connect() as db:
-            db.execute("BEGIN IMMEDIATE")
-            current = list_lessons(db, uid, enabled)
-            if current["lessons"]:
-                lesson = current["lessons"][0]
-                if lesson["solved"] < lesson["total"]:
-                    return current
-            db.execute("""INSERT OR IGNORE INTO personal_lessons(user_id,source,status)
-                          VALUES (?,'generated','queued')""", (uid,))
-            result = list_lessons(db, uid, enabled)
-        queue.wake()
-        return result
+        return prepare(uid, retry=True)
 
     @app.get(ROUTE + "/{lesson_id}")
     def details(lesson_id: int, uid: int = Depends(current_user)):
@@ -206,4 +288,8 @@ def install(app, current_user, backend):
         with connect() as db:
             db.execute("""INSERT INTO lesson_attempts(attempt_id,lesson_id,user_id,exercise_id)
                           VALUES(?,?,?,?)""", (saved["id"], lesson_id, uid, payload.exercise_id))
+        # Страховка для старой вкладки и для потерянного запроса /start.
+        on_entry(uid)
         return {"correct": result["correct"], "feedback": result["feedback"]}
+
+    return on_entry

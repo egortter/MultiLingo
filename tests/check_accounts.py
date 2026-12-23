@@ -243,7 +243,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web_demo"))
     with TemporaryDirectory() as folder:
         db = Path(folder).resolve() / "check.sqlite3"
-        os.environ.update(MULTILINGO_ACCOUNT_MODE="1", MULTILINGO_DB_PATH=str(db), ENGLISH_APP_DB_PATH=str(db),
+        os.environ.update(MULTILINGO_LOCAL_ONLY="1", MULTILINGO_ACCOUNT_MODE="1", MULTILINGO_DB_PATH=str(db), ENGLISH_APP_DB_PATH=str(db),
                           MULTILINGO_BACKEND_DIR=str(Path(sys.argv[1]).resolve()),
                           JWT_SECRET_KEY=secrets.token_urlsafe(48), PUBLIC_HOST="testserver",
                           MULTILINGO_LOGIN_KEY=secrets.token_urlsafe(48))

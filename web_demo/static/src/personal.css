@@ -47,6 +47,8 @@
 }
 .personal-completion, .personal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .personal-actions { margin-top: 24px; }
+.personal-actions:not(:has(> :not([hidden]))) { display: none; }
+.personal-copy:has(#personal-open:not([hidden])) #personal-state { font-size: 14px; color: #594918; margin-top: 7px; }
 .personal-completion { font-size: 15px; font-weight: 620; margin-top: 15px; gap: 10px; }
 #personal-progress {
   appearance: none;

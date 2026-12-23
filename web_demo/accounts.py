@@ -126,7 +126,8 @@ def configured_accounts(app, guest_user, guest_data):
     def current_user(user: dict = Depends(current)):
         return user["id"]
 
-    personal_lessons.install(app, current_user, backend)
+    prepare_lesson = personal_lessons.install(app, current_user, backend, data.get_profile)
+    data.on_profile_saved = prepare_lesson
 
     # Используем ту же сессию, что и у курса. user_id из запроса не принимаем.
     @app.get("/api/v1/stats")
@@ -183,6 +184,8 @@ def configured_accounts(app, guest_user, guest_data):
             raise HTTPException(503, "Не удалось открыть сеанс.") from None
         response.set_cookie(COOKIE, result["access_token"], secure=True, httponly=True,
                             samesite="strict", path="/", max_age=backend.ACCESS_TOKEN_EXPIRE_DAYS * 86400)
+        if not register:
+            prepare_lesson(result["user"]["id"])
         return {"authenticated": True}
 
     @app.post("/api/auth/register", status_code=201)

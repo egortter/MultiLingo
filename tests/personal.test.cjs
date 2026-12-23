@@ -30,6 +30,26 @@ function page(t, search = "") {
   });
   const w = dom.window;
   const $ = selector => w.document.querySelector(selector);
+  // Управляем только пятисекундным опросом. Таймауты запросов работают как обычно.
+  const schedule = w.setTimeout.bind(w);
+  const cancel = w.clearTimeout.bind(w);
+  let nextPoll = null;
+  w.setTimeout = (fn, delay, ...args) => {
+    if (delay !== 5000) return schedule(fn, delay, ...args);
+    assert.equal(nextPoll, null);
+    nextPoll = fn;
+    return -1;
+  };
+  w.clearTimeout = id => {
+    if (id === -1) nextPoll = null;
+    else cancel(id);
+  };
+  function poll() {
+    assert.ok(nextPoll);
+    const check = nextPoll;
+    nextPoll = null;
+    check();
+  }
   let hidden = false;
   Object.defineProperty(w.document, "hidden", { get: () => hidden });
   w.performance.now = () => 0;
@@ -56,37 +76,93 @@ function page(t, search = "") {
     hidden = value;
     w.document.dispatchEvent(new w.Event("visibilitychange"));
   }
-  return { $, w, reply, background };
+  return { $, w, reply, background, poll, hasPoll: () => !!nextPoll };
 }
 
-test("Уровень берётся из профиля. Урок запускается по нажатию и открывается после возврата на вкладку", async t => {
-  const { $, w, reply, background } = page(t);
-  await reply("GET", "", { ...available, status: "empty", lessons: [] });
+test("Первый урок готовится автоматически. В фоне опрос останавливается, при возврате обновляется прогресс", async t => {
+  const { $, w, reply, background, poll, hasPoll } = page(t);
+  await reply("POST", "/ensure", { ...available, status: "generating", lessons: [] });
   assert.equal($("#personal").hidden, false);
   assert.match($("#personal").textContent, /\bB1\b/);
-  assert.equal($("#personal-sample, #personal-history, #personal-switch"), null);
-  assert.equal($("#personal-create").hidden, false);
-  assert.match($("#personal-create").textContent, /Create my lesson/i);
-  $("#personal-create").click();
-  $("#personal-create").click();
-  await reply("POST", "", { ...available, status: "generating", lessons: [] }, undefined, 202);
-  assert.ok($("#personal-create").hidden || $("#personal-create").disabled);
-  assert.doesNotMatch($("#personal").textContent, /sample|lesson history/i);
+  assert.equal($("#personal-sample, #personal-history, #personal-create"), null);
+  assert.equal($("#personal-retry").hidden, true);
+  assert.equal($("#personal-open").hidden, true);
+  poll();
+  await reply("GET", "", { ...available, status: "generating", lessons: [] });
+  assert.equal(hasPoll(), true);
+  background(true);
+  assert.equal(hasPoll(), false);
+  background(false);
+  await reply("POST", "/ensure", { ...available, status: "ready", lessons: [{ ...lesson, solved: 0 }] });
+  assert.equal(hasPoll(), false);
+  assert.match($("#personal-open").textContent, /Start lesson/);
   background(true);
   background(false);
-  await reply("GET", "", { ...available, status: "ready", lessons: [lesson] });
+  await reply("POST", "/ensure", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
   assert.equal($("#personal-topic").textContent, "Nature");
   assert.equal($("#personal-progress").value, 1);
   assert.equal($("#personal-open").hidden, false);
   assert.match($("#personal-open").textContent, /Continue/i);
   assert.equal($("#personal-open").search, "?personal=8");
   assert.equal($("#personal-words dd").textContent, "река");
-  assert.equal($("#personal-sample, #personal-history, #personal-switch"), null);
+  assert.match($("#personal-state").textContent, /next lesson/i);
+  poll();
+  await reply("GET", "", { ...available, status: "ready", lessons: [lesson], next_status: "ready" });
+  assert.equal(hasPoll(), false);
+  assert.match($("#personal-state").textContent, /ready/i);
+  assert.equal($("#personal-open").search, "?personal=8");
   $("#personal-details").open = true;
   await new Promise(resolve => w.setTimeout(resolve, 0));
   await reply("GET", "/8", { ...lesson, exercises });
   assert.deepEqual(Array.from($("#personal-tasks").querySelectorAll("a"), link => link.search),
     ["?personal=8&id=1", "?personal=8&id=2", "?personal=8&id=3"]);
+});
+
+test("После завершения открывается новый урок, даже если на вкладке не шёл опрос", async t => {
+  const { $, reply, background } = page(t);
+  await reply("POST", "/ensure", { ...available, status: "ready", lessons: [lesson], next_status: "ready" });
+  background(true);
+  background(false);
+  await reply("POST", "/ensure", { ...available, status: "ready", lessons: [{ ...lesson, id: 9, topic: "Travel", solved: 0 }] });
+  assert.equal($("#personal-topic").textContent, "Travel");
+  assert.equal($("#personal-open").search, "?personal=9");
+  assert.equal($("#personal-progress").value, 0);
+  assert.equal($("#personal-state").textContent, "");
+});
+
+test("Для незаполненного профиля доступна анкета, без ручного запуска", async t => {
+  const { $, reply, hasPoll } = page(t);
+  await reply("POST", "/ensure", { ...available, status: "empty", needs_profile: true, lessons: [] });
+  assert.equal($("#personal-profile").getAttribute("href"), "start.html");
+  assert.equal($("#personal-profile").hidden, false);
+  assert.equal($("#personal button:not([hidden])"), null);
+  assert.equal(hasPoll(), false);
+});
+
+test("Повторный запуск доступен после сбоя, включая фоновый, и не заменяет незавершённый урок", async t => {
+  for (const active of [false, true]) {
+    const { $, reply, hasPoll } = page(t);
+    const failed = active ? { status: "ready", next_status: "failed", lessons: [lesson] }
+      : { status: "failed", next_status: null, lessons: [] };
+    await reply("POST", "/ensure", { ...available, ...failed });
+    assert.equal($("#personal-retry").hidden, false);
+    assert.equal($("#personal-open").hidden, !active);
+    assert.equal(hasPoll(), false);
+    $("#personal-retry").click();
+    $("#personal-retry").click();
+    const generating = active ? { status: "ready", next_status: "generating", lessons: [lesson] }
+      : { status: "generating", next_status: null, lessons: [] };
+    await reply("POST", "", { ...available, ...generating }, undefined, 202);
+    assert.equal($("#personal-retry").hidden, true);
+    assert.equal($("#personal-open").hidden, !active);
+    assert.equal(hasPoll(), true);
+  }
+});
+
+test("При повторении уже пройденного урока следующий не запрашивается", async t => {
+  const { $, reply } = page(t, "?personal=8");
+  await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: true })) });
+  assert.equal($("#personal-steps [aria-current]").search, "?personal=8&id=1");
 });
 
 test("Продолжение открывает нерешённое задание, даёт исправить ответ и сохраняет номер урока", async t => {
@@ -95,6 +171,8 @@ test("Продолжение открывает нерешённое задан�
   assert.equal($("#personal-steps [aria-current]").search, "?personal=8&id=2");
   assert.equal($("#skip").search, "?personal=8&id=3");
   assert.equal($(".back").hash, "#personal");
+  assert.equal($("#exercise button").disabled, false);
+  await reply("POST", "/8/start", {}, undefined, 503);
   for (const answer of ["a", "b"]) {
     $("#answers input[value=" + answer + "]").click();
     $("#exercise button").click();
@@ -107,6 +185,7 @@ test("Продолжение открывает нерешённое задан�
 test("Письмо проверяет число слов, после последнего ответа доступен возврат к личным урокам", async t => {
   const { $, w, reply } = page(t, "?personal=8&id=3");
   await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: task.exercise_id < 3 })) });
+  await reply("POST", "/8/start", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
   const answer = "I often go to the river with my friends. We like to sit on the grass and watch the birds.";
   $("textarea").value = answer;
   $("textarea").dispatchEvent(new w.Event("input"));
@@ -119,9 +198,9 @@ test("Письмо проверяет число слов, после после
 
 test("Автономный режим и гостевой курс без маршрута скрывают весь блок", async t => {
   const offline = page(t);
-  await offline.reply("GET", "", { status: "empty", lessons: [], can_generate: false, profile_level: "B1" });
+  await offline.reply("POST", "/ensure", { status: "empty", lessons: [], can_generate: false, profile_level: "B1" });
   assert.equal(offline.$("#personal").hidden, true);
   const guest = page(t);
-  await guest.reply("GET", "", {}, undefined, 404);
+  await guest.reply("POST", "/ensure", {}, undefined, 404);
   assert.equal(guest.$("#personal").hidden, true);
 });

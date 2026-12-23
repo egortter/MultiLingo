@@ -162,6 +162,12 @@ async function loadLesson() {
     trackTime();
     fields.disabled = false;
     button.disabled = false;
+    // Подготовка следующего урока не задерживает ответы на задания текущего.
+    if (personalMode && tasks.some(task => !task.solved)) {
+      api(coursePath + "/start", { method: "POST" }).catch(() => {
+        // При следующем открытии урока сервер повторно проверит состояние очереди.
+      });
+    }
   } catch (error) {
     legend.textContent = "Couldn’t open the task.";
     feedback.textContent = error.message;

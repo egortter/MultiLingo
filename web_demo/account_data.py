@@ -7,6 +7,7 @@ PROFILE_FIELDS = ("display_name", "native_language", "english_level", "learning_
 class AccountData:
     def __init__(self, backend):
         self.backend = backend
+        self.on_profile_saved = None
 
     def get_profile(self, user_id):
         # get_profile работает с уже загруженным пользователем. В ответ формы
@@ -53,6 +54,8 @@ class AccountData:
             self.backend.update_profile(patch, user=owner)
         if replacement is not None:
             self.backend.replace_interests(replacement, user=owner)
+        if self.on_profile_saved and (fields or replacement is not None):
+            self.on_profile_saved(user_id, profile_saved=True)
 
     def save_attempt(self, user_id, exercise_id, is_correct, duration_seconds=0):
         # Результат уже проверен course.check_answer. Цель обновит API Тимофея.
