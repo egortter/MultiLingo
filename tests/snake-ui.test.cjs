@@ -24,7 +24,7 @@ async function page(t, data = round()) {
   const calls = [], errors = [], timers = new Map();
   const virtualConsole = new VirtualConsole().on("jsdomError", error => errors.push(error.message));
   const dom = new JSDOM(source("snake.html"), {
-    url: "https://multilingo.test/snake.html", runScripts: "outside-only", virtualConsole,
+    url: "https://multilingo.test/snake.html", runScripts: "outside-only", pretendToBeVisual: true, virtualConsole,
   });
   const w = dom.window;
   t.after(() => {
@@ -34,6 +34,18 @@ async function page(t, data = round()) {
   let timer = 0;
   w.setInterval = fn => { timers.set(++timer, fn); return timer; };
   w.clearInterval = id => timers.delete(id);
+  const delays = new Map();
+  w.setTimeout = fn => { delays.set(++timer, fn); return timer; };
+  w.clearTimeout = id => delays.delete(id);
+  const blur = () => w.dispatchEvent(new w.Event("blur"));
+  function advance() {
+    assert.equal(timers.size, 0);
+    assert.equal(delays.size, 1);
+    const [id, fn] = delays.entries().next().value;
+    delays.delete(id);
+    fn();
+  }
+  const idle = () => assert.equal(timers.size + delays.size, 0);
   const $ = id => w.document.getElementById(id);
   const state = () => w.document.querySelector(".arena").dataset.state;
   const key = code => w.document.dispatchEvent(new w.KeyboardEvent("keydown", {
@@ -46,7 +58,7 @@ async function page(t, data = round()) {
     }
   }
   function collect() {
-    $("action").click();
+    if (state() === "ready") $("action").click();
     move();
     key("ArrowUp");
     move(2);
@@ -77,30 +89,87 @@ async function page(t, data = round()) {
     const request = calls.at(-1);
     assert.equal(request.method, "POST");
     assert.equal(request.url, endpoint + "/check");
-    assert.deepEqual(request.body, { round_id: id.padEnd(32, "0"), moves });
+    assert.deepEqual(request.body, { round_id: id.padEnd(32, "0"), moves, endless: true });
     return request;
   }
-  return { $, calls, key, state, move, collect, pending };
+  return { $, calls, key, state, move, collect, pending, advance, blur, idle };
 }
 
-test("Все пять слов требуют подтверждения, сервер получает выполненные ходы с начала партии", async t => {
-  const { $, calls, state, collect, pending } = await page(t);
-  for (let i = 1; i <= 5; i++) {
+test("Автоматически проходим границы 5 и 10 слов, с общим счётом и короткой историей ходов", async t => {
+  const { $, calls, state, collect, pending, advance, move } = await page(t);
+  for (let i = 1; i <= 11; i++) {
+    assert.equal($("progress").textContent, "Word " + i);
     collect();
     assert.equal(calls.length, i + 1);
-    const request = pending("ruu".repeat(i));
+    const batch = Math.ceil(i / 5);
+    const request = pending("ruu".repeat((i - 1) % 5 + 1), "round-" + batch);
+    const response = { status: "word", reason: null, score: i };
+    if (i % 5 === 0) {
+      response.status = "won";
+      response.next_round = round("round-" + (batch + 1));
+    }
+    await request.ok(response);
+    assert.equal(state(), "word");
     assert.doesNotMatch($("message").textContent, /you win/i);
-    const status = i === 5 ? "won" : "word";
-    await request.ok({ status, reason: null, score: i });
-    assert.equal(state(), status);
-    if (i < 5) $("action").click();
+    assert.equal($("action").textContent, "Pause");
+    advance();
+    assert.equal(state(), "playing");
+    assert.equal($("score").textContent, "Score " + i);
   }
-  assert.match($("score").textContent, /\b5\b/);
+  move(13);
+  await pending("ruu" + "r".repeat(13), "round-3").ok({ status: "lost", reason: "wall", score: 11 });
+  assert.equal(state(), "lost");
   $("action").click();
   assert.equal(calls.at(-1).method, "GET");
   await calls.at(-1).ok(round("another"));
+  assert.equal($("score").textContent, "Score 0");
+  assert.equal($("progress").textContent, "Word 1");
   collect();
   pending("ruu", "another");
+});
+
+test("Смена вкладки во время проверки или перехода ставит следующее слово на паузу", async t => {
+  const { $, state, collect, pending, blur, key, idle } = await page(t);
+  collect();
+  const first = pending("ruu");
+  blur();
+  await first.ok({ status: "word", reason: null, score: 1 });
+  assert.equal(state(), "paused");
+  assert.equal($("progress").textContent, "Word 2");
+  idle();
+  key("Space");
+  collect();
+  await pending("ruuruu").ok({ status: "word", reason: null, score: 2 });
+  assert.equal(state(), "word");
+  blur();
+  assert.equal(state(), "paused");
+  assert.equal($("progress").textContent, "Word 3");
+  idle();
+});
+
+test("После сбоя на пятом слове повтор проверки не сбрасывает счёт", async t => {
+  const { $, state, collect, pending, advance, key, idle } = await page(t);
+  for (let i = 1; i <= 4; i++) {
+    collect();
+    await pending("ruu".repeat(i)).ok({ status: "word", reason: null, score: i });
+    advance();
+  }
+  collect();
+  await pending("ruu".repeat(5)).fail(503);
+  assert.equal(state(), "retry");
+  idle();
+  $("action").click();
+  await pending("ruu".repeat(5)).ok({ status: "won", reason: null, score: 5, next_round: round("more") });
+  key("Space");
+  idle();
+  assert.equal(state(), "paused");
+  assert.equal($("progress").textContent, "Word 6");
+  assert.equal($("score").textContent, "Score 5");
+  key("Space");
+  collect();
+  await pending("ruu", "more").ok({ status: "word", reason: null, score: 6 });
+  advance();
+  assert.equal($("progress").textContent, "Word 7");
 });
 
 test("Ошибка на яблоке отправляет последний шаг, при сбое связи проверка повторяется", async t => {

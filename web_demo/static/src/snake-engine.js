@@ -17,8 +17,8 @@ var SnakeEngine = (() => {
     game.apples = bank.map((letter, i) => ({ x: cells[i][0], y: cells[i][1], letter }));
   }
 
-  function create(words) {
-    const game = { words, moves: "", index: 0, score: 0 };
+  function create(words, score = 0) {
+    const game = { words, moves: "", index: 0, score };
     startWord(game);
     return game;
   }

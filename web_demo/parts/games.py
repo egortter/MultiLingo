@@ -51,7 +51,7 @@ def wordblast_round(cards, level):
     }
 
 
-def snake_round(cards):
+def snake_round(cards, *, continuing=False):
     """Словарь сайта отдаёт карточки без коэффициента. У них равные шансы."""
     words = {}
     for card in cards:
@@ -63,7 +63,8 @@ def snake_round(cards):
     # В main есть make_round_word, в установленной версии ещё и prepare_round.
     pool = [(word, meaning, 2.5) for word, meaning in words.items()]
     if len(pool) < 5:
-        selected = [start.make_round_word(word, clue, 2.5) for word, clue in DEMO[1]]
+        examples = random.sample(DEMO[1] + DEMO[2], 5) if continuing else DEMO[1]
+        selected = [start.make_round_word(word, clue, 2.5) for word, clue in examples]
     elif hasattr(start, "prepare_round"):
         selected = start.prepare_round(pool)
     else:

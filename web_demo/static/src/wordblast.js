@@ -66,6 +66,93 @@
     return node;
   }
 
+  // Плитка удерживает указатель. Строку под ним выбираем по координатам,
+  // даже когда палец оказался над переводом, галочкой или краем кнопки.
+  let drag, skipClick;
+
+  function highlight() {
+    const row = document.elementFromPoint(drag.x, drag.y)?.closest(".blast-slot:enabled");
+    if (row === drag.row) return;
+    drag.row?.classList.remove("drop-target");
+    row?.classList.add("drop-target");
+    drag.row = row;
+  }
+
+  // Дотянуться до всех пяти слов на невысоком экране.
+  function scrollBoard() {
+    const bounds = $("slots").getBoundingClientRect();
+    const dy = drag.y < 48 && bounds.top < 0 ? -9 :
+      drag.y > window.innerHeight - 48 && bounds.bottom > window.innerHeight ? 9 : 0;
+    if (dy) {
+      window.scrollBy(0, dy);
+      highlight();
+      drag.frame = requestAnimationFrame(scrollBoard);
+    } else {
+      drag.frame = null;
+    }
+  }
+
+  function track(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.ghost) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+      drag.tile.classList.add("in-flight");
+      drag.ghost = span("blast-ghost", drag.tile.textContent);
+      drag.ghost.setAttribute("aria-hidden", "true");
+      document.body.append(drag.ghost);
+      $("round").classList.add("dragging");
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.ghost.style.left = drag.x + "px";
+    drag.ghost.style.top = (drag.y - (event.pointerType === "touch" ? 48 : 0)) + "px";
+    highlight();
+    if (!drag.frame) scrollBoard();
+  }
+
+  function cancelDrag() {
+    if (!drag) return;
+    const { ghost, tile, row, id, frame } = drag;
+    drag = null;
+    if (frame) cancelAnimationFrame(frame);
+    ghost?.remove();
+    row?.classList.remove("drop-target");
+    tile.classList.remove("in-flight");
+    $("round").classList.remove("dragging");
+    if (tile.hasPointerCapture?.(id)) tile.releasePointerCapture(id);
+    skipClick = true;
+  }
+
+  $("tiles").addEventListener("pointerdown", event => {
+    const tile = event.target.closest("button:enabled");
+    if (!round || !tile || drag || event.button !== 0 || event.isPrimary === false) return;
+    skipClick = false;
+    drag = { tile, id: event.pointerId, x: event.clientX, y: event.clientY };
+    tile.setPointerCapture?.(event.pointerId);
+  });
+  document.addEventListener("pointermove", track);
+  document.addEventListener("pointerup", event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    track(event);
+    const { ghost, tile, row } = drag;
+    cancelDrag();
+    // После отпускания браузер может отправить click той же плитке.
+    // Обычное короткое нажатие по-прежнему отвечает в выбранной строке.
+    skipClick = Boolean(ghost);
+    if (row) {
+      select(Array.from(rows).indexOf(row));
+      answer(tile);
+    }
+  });
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    document.addEventListener(type, event => {
+      if (event.pointerId === drag?.id) cancelDrag();
+    });
+  }
+  window.addEventListener("blur", cancelDrag);
+  window.addEventListener("pagehide", cancelDrag);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cancelDrag(); });
+
   function buildBoard(words) {
     const letters = words.map(word => word.letter.toUpperCase());
     for (let i = letters.length - 1; i > 0; i--) {
@@ -80,7 +167,15 @@
       row.type = "button";
       row.className = "blast-slot";
       const word = span("blast-word", "");
-      word.append(en.slice(0, idx).toUpperCase(), span("gap", "?"), en.slice(idx + 1).toUpperCase());
+      // Отдельные буквы разлетаются от центра, не меняя размеры строки.
+      Array.from(en.toUpperCase()).forEach((letter, i) => {
+        const glyph = i === idx ? span("gap", "?") : span("glyph", letter);
+        const offset = (i - (en.length - 1) / 2) / Math.max(en.length / 2, 1);
+        glyph.style.setProperty("--dx", Math.round(offset * 74) + "px");
+        glyph.style.setProperty("--dy", (i % 2 ? 1 : -1) * (28 + (i % 3) * 11) + "px");
+        glyph.style.setProperty("--twist", (i % 2 ? -1 : 1) * (30 + (i % 4) * 19) + "deg");
+        word.append(glyph);
+      });
       const clue = span("blast-clue", ru);
       clue.lang = "ru";
       row.append(span("blast-number", index + 1), word, clue);
@@ -94,7 +189,10 @@
       const tile = document.createElement("button");
       tile.type = "button";
       tile.textContent = letter;
-      tile.onclick = () => answer(tile);
+      tile.onclick = event => {
+        if (!drag && (!skipClick || !event.detail)) answer(tile);
+        skipClick = false;
+      };
       $("tiles").append(tile);
     }
     $("tiles").hidden = false;
@@ -102,10 +200,11 @@
     score = solved = 0;
     select(0);
     updateScore();
-    message("Tap or type a letter. Use ↑ and ↓ to choose a word.");
+    message("Drag a letter onto any word, or choose a word and tap or type a letter.");
   }
 
   async function load(value) {
+    cancelDrag();
     const current = ++request;
     level = value;
     round = null;
@@ -142,6 +241,10 @@
   $("retry").onclick = $("next").onclick = () => load(level);
 
   document.addEventListener("keydown", event => {
+    if (drag) {
+      if (event.key === "Escape") cancelDrag();
+      return;
+    }
     if (!round || solved === rows.length || event.repeat || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
     if (event.target !== document && event.target !== document.body && !event.target.closest(".blast")) return;

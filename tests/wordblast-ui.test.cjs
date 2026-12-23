@@ -124,3 +124,123 @@ test("При ошибке словаря можно повторить загр�
   assert.equal(rows[0].querySelector(".blast-clue").textContent, "<img>");
   assert.equal(rows[0].querySelector("img"), null);
 });
+
+function pointerGame(t, pointerType = "mouse") {
+  const ui = page(t);
+  const { $, tiles } = ui;
+  const doc = $("slots").ownerDocument;
+  const w = doc.defaultView;
+  const tile = letter => [...tiles].find(b => b.textContent === letter && !b.disabled);
+  const ghost = () => doc.querySelector(".blast-ghost");
+  let source;
+  function pointer(type, target, x = 70, y = 100, id = 1) {
+    doc.elementFromPoint = (px, py) => px === x && py === y ? target : null;
+    source.dispatchEvent(new w.PointerEvent(type, {
+      bubbles: true, clientX: x, clientY: y, pointerId: id, isPrimary: true, pointerType,
+    }));
+  }
+  function down(button) {
+    source = button;
+    pointer("pointerdown", button, 20, 350);
+  }
+  function up(target) {
+    pointer("pointerup", target);
+    source.dispatchEvent(new w.MouseEvent("click", { bubbles: true, detail: 1 }));
+    assert.equal(ghost(), null);
+    assert.equal(doc.querySelector(".in-flight, .drop-target, .dragging"), null);
+  }
+  function drag(button, target) {
+    down(button);
+    pointer("pointermove", target);
+    up(target);
+  }
+  return { ...ui, w, tile, ghost, pointer, down, up, drag };
+}
+
+test("Мышью можно бросить любую плитку на перевод, номер или слово. Промах штрафует ровно один раз", async t => {
+  const { $, calls, rows, tile, down, up, pointer, ghost, drag } = pointerGame(t);
+  await calls[0].ok();
+  const k = tile("K");
+  down(k);
+  pointer("pointermove", rows[1]);
+  assert.equal(ghost().textContent, "K");
+  assert.ok(rows[1].classList.contains("drop-target"));
+  const clue = rows[2].querySelector(".blast-clue");
+  pointer("pointermove", clue);
+  assert.ok(rows[2].classList.contains("drop-target"));
+  assert.ok(!rows[1].classList.contains("drop-target"));
+  up(clue);
+  assert.ok(rows[2].disabled && k.disabled);
+  assert.equal(rows[2].querySelector(".blast-word").textContent, "DESK");
+  assert.equal(rows[2].querySelectorAll(".blast-word > span").length, 4);
+  assert.equal($("score").textContent, "10 pts");
+  const p = tile("P");
+  drag(p, rows[4].querySelector(".blast-number"));
+  assert.equal($("score").textContent, "5 pts");
+  assert.ok(!p.disabled && !rows[4].disabled);
+  assert.equal(rows[4].getAttribute("aria-pressed"), "true");
+  drag(p, rows[2]);
+  assert.equal($("score").textContent, "5 pts");
+  drag(p, rows[1].querySelector(".glyph"));
+  assert.ok(rows[1].disabled && p.disabled);
+  assert.equal($("score").textContent, "15 pts");
+});
+
+test("Пальцем можно пройти раунд в обратном порядке, в том числе две одинаковые буквы подряд", async t => {
+  const { $, calls, rows, tile, drag } = pointerGame(t, "touch");
+  await calls[0].ok();
+  for (const index of [4, 3, 2, 1, 0]) {
+    const source = tile(words[index].letter.toUpperCase());
+    drag(source, rows[index].querySelector(".gap"));
+    assert.ok(source.disabled && rows[index].disabled);
+  }
+  assert.equal($("score").textContent, "50 pts");
+  assert.equal($("meter").value, 5);
+  assert.ok($("tiles").hidden && !$("next").hidden);
+  assert.equal(calls.length, 1);
+  $("next").click();
+  await calls[1].ok();
+  assert.ok([...rows].every(row => !row.disabled));
+});
+
+test("Отмена, потеря фокуса и отпускание вне слова не расходуют букву", async t => {
+  const { $, calls, rows, w, tile, down, up, pointer, ghost, key, level } = pointerGame(t);
+  await calls[0].ok();
+  const p = tile("P");
+  for (const cancel of [
+    () => pointer("pointercancel", rows[0]),
+    () => pointer("lostpointercapture", rows[0]),
+    () => w.dispatchEvent(new w.Event("blur")),
+    () => key("Escape"),
+    () => pointer("pointermove", null),
+  ]) {
+    down(p);
+    pointer("pointermove", rows[0]);
+    assert.ok(ghost());
+    cancel();
+    up(null);
+    assert.ok(!p.disabled && !rows[0].disabled);
+    assert.equal($("meter").value, 0);
+  }
+  down(p);
+  pointer("pointermove", rows[0]);
+  level(2);
+  assert.equal(ghost(), null);
+  await calls[1].ok();
+  up(rows[0]);
+  assert.equal($("meter").value, 0);
+});
+
+test("Лёгкое движение при касании остаётся обычным нажатием, второй указатель игнорируется", async t => {
+  const { $, calls, rows, tile, down, pointer, ghost, w } = pointerGame(t, "touch");
+  await calls[0].ok();
+  const p = tile("P");
+  down(p);
+  pointer("pointermove", rows[4], 20, 60, 2);
+  assert.equal(ghost(), null);
+  pointer("pointermove", p, 21, 351);
+  pointer("pointerup", p, 21, 351);
+  p.dispatchEvent(new w.MouseEvent("click", { bubbles: true, detail: 1 }));
+  assert.ok(rows[0].disabled);
+  assert.equal($("score").textContent, "10 pts");
+});
