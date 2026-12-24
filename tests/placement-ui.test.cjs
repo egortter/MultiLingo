@@ -23,12 +23,13 @@ const score = {
 };
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-async function openTest(t, saved = null) {
+async function openTest(t, { saved, level = "A2", fromProgress = false } = {}) {
   const virtualConsole = new VirtualConsole();
   const errors = [], calls = [];
   virtualConsole.on("jsdomError", error => errors.push(error.message));
   const dom = new JSDOM(source("start.html"), {
-    url: "https://multilingo.test/start.html", runScripts: "outside-only", virtualConsole,
+    url: "https://multilingo.test/start.html" + (fromProgress ? "#level-test" : ""),
+    runScripts: "outside-only", virtualConsole,
   });
   const w = dom.window;
   const $ = selector => w.document.querySelector(selector);
@@ -58,9 +59,9 @@ async function openTest(t, saved = null) {
   }
   assert.ok($("#take-test").disabled);
   assert.equal(calls[0].url, "/api/me");
-  await calls[0].reply(200, { english_level: "A2", interests: ["music"] });
+  await calls[0].reply(200, { english_level: level, interests: ["music"] });
   $('[name="display_name"]').value = "Robin";
-  $("#take-test").click();
+  if (!fromProgress) $("#take-test").click();
   assert.ok(dialog.open);
   assert.equal(calls[1].method, "GET");
   assert.equal(calls[1].url, route);
@@ -70,6 +71,33 @@ async function openTest(t, saved = null) {
   }
   return { $, dialog, calls, answer };
 }
+
+for (const level of ["A1", "B1", "C2"]) {
+  for (const fromProgress of [false, true]) {
+    const entry = fromProgress ? "Progress" : "анкета";
+    test(`${entry} · выход без ответов сохраняет прежний выбор ${level} без записи на сервер`, async t => {
+      const { $, dialog, calls } = await openTest(t, { level, fromProgress });
+      await calls[1].reply(200, quiz);
+      assert.equal($("#test-progress").value, 0);
+      assert.ok($("#test-next").disabled);
+      $("#test-close").click();
+      await settle();
+      assert.ok(!dialog.open);
+      assert.ok($("#test-result").hidden);
+      assert.equal($('[name="english_level"]:checked').value, level);
+      assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/me"], ["GET", route]]);
+    });
+  }
+}
+
+test("Закрытие до загрузки вопросов не меняет уровень и не открывает тест повторно", async t => {
+  const { $, dialog, calls } = await openTest(t, { fromProgress: true });
+  $("#test-close").click();
+  await calls[1].reply(200, quiz);
+  assert.ok(!dialog.open);
+  assert.equal($('[name="english_level"]:checked').value, "A2");
+  assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/me"], ["GET", route]]);
+});
 
 test("Тест сохраняет черновик, принимает исправления и подставляет результат сервера в анкету", async t => {
   const { $, dialog, calls, answer } = await openTest(t);
@@ -132,7 +160,7 @@ test("Повтор загрузки и отправки после сбоя, н�
 test("Черновик этой вкладки, клавиши 1–4, Enter и порядок после возврата", async t => {
   const values = Array(40).fill(null);
   values[0] = "A";
-  const { $, dialog, calls } = await openTest(t, { version: quiz.version, index: 1, answers: values });
+  const { $, dialog, calls } = await openTest(t, { saved: { version: quiz.version, index: 1, answers: values } });
   await calls[1].reply(200, quiz);
   const w = dialog.ownerDocument.defaultView;
   const press = key => dialog.dispatchEvent(new w.KeyboardEvent("keydown", { key }));
@@ -151,7 +179,7 @@ test("Черновик этой вкладки, клавиши 1–4, Enter и �
 });
 
 test("Чужой черновик не подставляется, смена сеанса не меняет уровень", async t => {
-  const { $, calls, answer } = await openTest(t, { version: "older", index: 9, answers: Array(40).fill("C") });
+  const { $, calls, answer } = await openTest(t, { saved: { version: "older", index: 9, answers: Array(40).fill("C") } });
   await calls[1].reply(200, quiz);
   assert.match($("#test-question").textContent, /Item 1 /);
   assert.ok($("#test-next").disabled);
