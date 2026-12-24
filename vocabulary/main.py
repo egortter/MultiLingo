@@ -135,15 +135,15 @@ def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
 def get_level_api(word):
     freq = get_frequency(word)
     
-    if freq >= 70:
-        return "A1"
     if freq >= 50:
+        return "A1"
+    if freq >= 25:
         return "A2"
-    if freq >= 30:
+    if freq >= 15:
         return "B1"
-    if freq >= 20:
-        return "B2"
     if freq >= 10:
+        return "B2"
+    if freq >= 5:
         return "C1"
     
     return "C2"
