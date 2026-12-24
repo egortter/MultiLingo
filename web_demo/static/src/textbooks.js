@@ -143,7 +143,8 @@
     const items = exercises.map((item, index) => ({ ...item, number: index + 1 }));
     const current = items.find(item => item.id === task?.id) || null;
     picker = createPracticePicker({
-      items, compact: true, hasHistory: true, libraryTitle: "Textbook practice · " + level,
+      items, compact: true, hasHistory: true, inlineTypes: true,
+      libraryTitle: "Textbook practice · " + level,
       describe(item) {
         const group = item.activity === "grammar" ? "Grammar" : "Vocabulary";
         return {
@@ -253,7 +254,7 @@
     picker?.lock(value);
     for (const el of [...levelButtons, levelToggle, review, next]) el.disabled = value;
     find("fieldset").disabled = value || !!state?.result || !errorBox.hidden;
-    check.disabled = value || !find("input:checked") || !errorBox.hidden;
+    check.disabled = value || !choices.querySelector("input:checked") || !errorBox.hidden;
   }
 
   async function load(action, value) {
@@ -302,7 +303,7 @@
   choices.onchange = () => { check.disabled = false; };
   form.onsubmit = event => {
     event.preventDefault();
-    const selected = find("input:checked");
+    const selected = choices.querySelector("input:checked");
     if (!selected || check.disabled || check.hidden || busy) return;
     load("answer", {
       level: state.level, id: state.task.id, attempt: state.task.attempt,

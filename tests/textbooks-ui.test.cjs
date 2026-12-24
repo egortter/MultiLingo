@@ -189,6 +189,59 @@ test("Progress deep links open the requested level, stale submissions refresh, a
   assert.equal(q("#tb-check").disabled, true);
 });
 
+test("Type buttons combine with search and completion without selecting an answer", async t => {
+  const exercises = opened.exercises.map((item, index) => ({ ...item, done: index === 1 }));
+  const { w, q, click, calls } = await setup(t, [{ ...opened, exercises, completed: 1 }, graded]);
+  const counts = () => [...q("#practice-filters").querySelectorAll("span")].map(s => Number(s.textContent));
+  const rows = () => [...q("#practice-list").children].map(b => b.dataset.id);
+  await click("#browse");
+  assert.equal(q("#practice-library select"), null);
+  const types = q('#practice-types[role="radiogroup"]');
+  assert.equal(types.hidden, false);
+  assert.deepEqual([...types.querySelectorAll("label")].map(label => label.textContent),
+    ["All types", "Grammar", "Vocabulary"]);
+  assert.equal(q("#practice-types input:checked").value, "");
+  await click('#practice-types input[value="Grammar"]');
+  assert.deepEqual(counts(), [2, 1, 1]);
+  await click('#practice-filters [data-filter="done"]');
+  assert.deepEqual(rows(), ["b1-02"]);
+  await click('#practice-types input[value="Vocabulary"]');
+  assert.deepEqual(counts(), [1, 1, 0]);
+  assert.equal(q("#practice-empty").hidden, false);
+  await click('#practice-filters [data-filter="todo"]');
+  assert.deepEqual(rows(), ["b1-03"]);
+  const search = q("#practice-search");
+  search.value = "lunch";
+  search.dispatchEvent(new w.Event("input"));
+  assert.deepEqual(counts(), [0, 0, 0]);
+  await click('#practice-types input[value="Grammar"]');
+  assert.deepEqual(counts(), [1, 0, 1]);
+  assert.equal(search.value, "lunch");
+  await click("#practice-close");
+  assert.equal(q("#tb-check").disabled, true);
+  await click("#lesson-completion");
+  assert.equal(search.value, "");
+  assert.equal(q("#practice-types input:checked").value, "");
+  assert.deepEqual(counts(), [3, 2, 1]);
+  assert.deepEqual(rows(), ["b1-02"]);
+  await click('#practice-types input[value="Grammar"]');
+  await click("#practice-close");
+  assert.equal(calls.length, 1);
+  await click("#tb-exercise input[value='2']");
+  await click("#tb-check");
+  assert.equal(calls[1].body.choice, 2);
+});
+
+test("Single-type levels keep the full search field and hide the type controls", async t => {
+  const exercises = opened.exercises.filter(item => item.activity === "grammar");
+  const { q, click } = await setup(t, [{ ...opened, exercises, total: exercises.length }]);
+  await click("#browse");
+  assert.equal(q("#practice-types").hidden, true);
+  assert.equal(q("#practice-types input, #practice-library select"), null);
+  assert.equal(q("#practice-list").children.length, 2);
+  assert.equal(q("#practice-search").placeholder, "Search by topic or number");
+});
+
 test("Selecting a question links the header to the original topic at the correct PDF page", async t => {
   const spotlight = { ...task, id: "b1-02", title: "Lunch", source: "Spotlight 9 · p. 148, ex. 2",
     link: { kind: "page", label: "Spotlight 9 · p. 148",

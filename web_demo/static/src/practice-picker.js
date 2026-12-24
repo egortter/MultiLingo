@@ -8,7 +8,7 @@ async function practiceHistory() {
 }
 
 function createPracticePicker({ items, describe, select, hasHistory, onBrowse, onClose, randomItem,
-                                compact = false, libraryTitle, allowRandom }) {
+                                compact = false, libraryTitle, allowRandom, inlineTypes = false }) {
   if (!items.length) throw new Error("No exercises available.");
   const $ = id => document.getElementById(id);
   const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -53,7 +53,9 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
             ${icon("M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5")}
             <input id="practice-search" type="search" placeholder="Search by topic or number" aria-label="Search by topic or number">
           </label>
-          <select id="practice-group" aria-label="Exercise type" hidden><option value="">All types</option></select>
+          ${inlineTypes
+            ? '<div id="practice-types" role="radiogroup" aria-label="Exercise type" hidden></div>'
+            : '<select id="practice-group" aria-label="Exercise type" hidden><option value="">All types</option></select>'}
         </div>
         <div id="practice-filters" role="group" aria-label="Completion">
           <button type="button" data-filter="all">All <span></span></button>
@@ -72,12 +74,28 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
   }
   const library = $("practice-library");
   const search = $("practice-search");
-  const group = $("practice-group");
+  const group = $(inlineTypes ? "practice-types" : "practice-group");
   const list = $("practice-list");
   const filters = [...$("practice-filters").children];
   const groups = new Set(items.map(item => describe(item).group).filter(Boolean));
   if (groups.size > 1) {
-    for (const name of groups) group.add(new Option(name, name));
+    if (inlineTypes) {
+      search.placeholder = "Topic or number";
+      for (const name of ["", ...[...groups].sort()]) {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "practice-type";
+        radio.value = name;
+        radio.checked = !name;
+        const caption = document.createElement("span");
+        caption.textContent = name || "All types";
+        label.append(radio, caption);
+        group.append(label);
+      }
+    } else {
+      for (const name of groups) group.add(new Option(name, name));
+    }
     group.hidden = false;
   }
   $("practice-heading").textContent = libraryTitle || heading.textContent + " exercises";
@@ -98,8 +116,9 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
 
   function renderList() {
     const query = search.value.trim().toLowerCase();
+    const type = inlineTypes ? group.querySelector("input:checked")?.value : group.value;
     const matches = items.map(item => ({ item, ...describe(item) })).filter(row =>
-      (!group.value || group.value === row.group) &&
+      (!type || type === row.group) &&
       [row.section, row.title, row.info, row.keywords, row.item.id].join(" ").toLowerCase().includes(query));
     const done = matches.filter(row => row.done).length;
     const counts = { all: matches.length, todo: matches.length - done, done };
@@ -141,14 +160,16 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
     list.replaceChildren(rows);
     const empty = $("practice-empty");
     empty.hidden = !!list.childElementCount;
-    empty.textContent = query || group.value ? "No matches. Try a different search or filter." :
+    empty.textContent = query || type ? "No matches. Try a different search or filter." :
       filter === "done" ? "Exercises you complete will appear here." : "All done! Pick an exercise to practise again.";
   }
 
   function open(mode) {
     if (locked) return;
     filter = mode;
-    group.value = search.value = "";
+    search.value = "";
+    if (!inlineTypes) group.value = "";
+    else if (!group.hidden) group.querySelector("input").checked = true;
     renderList();
     onBrowse();
     library.showModal();
