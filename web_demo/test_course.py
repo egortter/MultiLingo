@@ -98,7 +98,7 @@ class CourseTests(unittest.TestCase):
         self.assertEqual(task["passage"], "Наш пункт назначения — Лондон.")
         self.assertNotIn("destination", task["question"].lower())
         self.assertNotIn("solution", task)
-        answer = "We're heading to London."
+        answer = "The destination for our trip is London."
         self.gateway.return_value = '{"verdict":"accept","hint":""}'
         result = self.submit(110, answer)
         self.assertTrue(result["correct"])
@@ -106,6 +106,12 @@ class CourseTests(unittest.TestCase):
         self.gateway.assert_called_once()
         for text in (task["passage"], "Our destination is London.", answer):
             self.assertIn(text, self.gateway.call_args.args[0])
+
+    def test_common_paraphrases_stay_available_without_a_connection(self):
+        for answer in ("We're heading to London.", "We are going to London!",
+                       "London is our destination.", "London is where we’re going."):
+            self.assertTrue(self.submit(110, answer)["correct"])
+        self.gateway.assert_not_called()
 
     def test_writing_counts_english_words_only(self):
         for count, expected in [(19, False), (20, True), (40, True), (41, False)]:

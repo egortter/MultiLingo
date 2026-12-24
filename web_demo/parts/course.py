@@ -128,7 +128,8 @@ def check_answer(user_id, exercise_id, answer, hidden=(), *, ai_check=False):
             from parts.answer_feedback import writing
             correct, feedback = writing(exercise_id, task, answer, ai_check=ai_check)
             return {"correct": correct, "feedback": feedback}
-        correct = any(checking.exact(exercise_id, activity, answer, expected, normalizer=normalize)
+        normalizer = checking.normalize_sentence if task.get("translation") else normalize
+        correct = any(checking.exact(exercise_id, activity, answer, expected, normalizer=normalizer)
                       for expected in task["solution"])
         if task.get("translation"):
             if correct:

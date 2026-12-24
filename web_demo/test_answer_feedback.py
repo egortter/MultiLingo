@@ -87,7 +87,7 @@ class AnswerFeedback(unittest.TestCase):
         self.gateway.assert_not_called()
 
     def test_no_attempt_for_unverified_translations(self):
-        body = {"exercise_id": 110, "answer": "We're heading to London."}
+        body = {"exercise_id": 110, "answer": "The destination for our trip is London."}
         url = "/api/attempts"
         self.assertEqual(self.client.post(url, json=body).status_code, 409)
         body["ai_check"] = True

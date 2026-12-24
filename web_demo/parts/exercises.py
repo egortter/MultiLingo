@@ -155,7 +155,11 @@ EXERCISES = {
         "question": "Переведи предложение на английский.",
         "passage": "Наш пункт назначения — Лондон.",
         "translation": True,
-        "solution": ["Our destination is London.", "Our destination's London."],
+        # Знакомые варианты проходят без сети. Остальные проверяем по смыслу.
+        "solution": [
+            "Our destination is London.", "Our destination's London.", "London is our destination.",
+            "We're heading to London.", "We're going to London.", "London is where we're going.",
+        ],
         "explanation": "Можно передать тот же смысл своими словами.",
     },
     # writing.write_short_text
