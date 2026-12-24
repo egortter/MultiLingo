@@ -1,9 +1,9 @@
 """Преобразование урока Миланы в упражнения сайта. Эталоны остаются на сервере."""
 import re
 from string import ascii_lowercase
-from unicodedata import normalize as unicode_normalize
 
 from parts import checking
+from parts.checking import normalize_sentence
 from parts.word_store import word_key
 
 
@@ -127,7 +127,7 @@ def _adapt(name, data, topic, grammar, glossary):
     if name == "correct_the_mistake":
         sentence = _text(data["sentence_with_error"])
         correct = _text(data["correct_sentence"])
-        _require(_sentence(sentence) != _sentence(correct) and re.search("[a-zA-Z]", correct))
+        _require(normalize_sentence(sentence) != normalize_sentence(correct) and re.search("[a-zA-Z]", correct))
         return _task("grammar", "text", "Correct the sentence",
                      f"Fix the mistake and rewrite the whole sentence. Focus on {grammar.lower()}.",
                      correct, rule, passage=sentence)
@@ -200,24 +200,21 @@ def normalize(raw):
             "words": [{"word": word, "translation": tr} for word, tr in glossary.items()]}
 
 
+def _is_translation(task):
+    # Эти два поля есть и в ранее сохранённых уроках. Номер задания может меняться.
+    return task["kind"] == "text" and task["activity_type"] == "writing"
+
+
 def public(task):
     fields = ("exercise_id", "section_label", "kind", "title", "question", "passage",
               "words", "min_words", "max_words")
     view = {key: task[key] for key in fields if key in task}
+    if _is_translation(task):
+        view["translation"] = True
     if "choices" in task:
         view["choices"] = [{"id": key, "text": value}
                            for key, value in zip(ascii_lowercase, task["choices"])]
     return view
-
-
-def _sentence(value):
-    value = unicode_normalize("NFKC", value).casefold().replace("’", "'")
-    value = re.sub(r"\bwon't\b", "will not", value)
-    value = re.sub(r"\b(can't|cannot)\b", "can not", value)
-    value = re.sub(r"n't\b", " not", value)
-    for ending, expanded in (("'m", "am"), ("'re", "are"), ("'ve", "have"), ("'ll", "will")):
-        value = re.sub(ending + r"\b", " " + expanded, value)
-    return " ".join(re.findall(r"[^\W_]+(?:'[^\W_]+)*", value))
 
 
 def _text_hint(given, expected, sample):
@@ -229,7 +226,7 @@ def _text_hint(given, expected, sample):
         return "Check for extra words at the end of the sentence."
     words = sample.split()
     for i, word in enumerate(words):
-        offset -= len(_sentence(word).split())
+        offset -= len(normalize_sentence(word).split())
         if offset < 0:
             phrase = " ".join(words[max(0, i - 2):i + 1])
             return f'Compare your wording with this part of the example — “{phrase}”'
@@ -257,10 +254,10 @@ def check(task, answer, *, ai_check=False):
     """В грамматике решение принимает Tester. Пояснение запрашивается после записи попытки."""
     kind, solution = task["kind"], task["solution"]
     number, activity = task["exercise_id"], task["activity_type"]
-    if ai_check and kind != "writing":
-        raise ValueError("AI feedback is only available for short writing.")
+    if ai_check and kind != "writing" and not _is_translation(task):
+        raise ValueError("This exercise does not support AI checks.")
     if kind in ("text", "writing"):
-        if not isinstance(answer, str) or len(answer) > 1000 or not _sentence(answer):
+        if not isinstance(answer, str) or len(answer) > 1000 or not normalize_sentence(answer):
             raise ValueError("Enter an answer.")
     else:
         keys = set(ascii_lowercase[:len(task["choices"])])
@@ -276,13 +273,16 @@ def check(task, answer, *, ai_check=False):
         from parts.answer_feedback import writing
         correct, feedback = writing(number, task, answer, ai_check=ai_check)
     elif kind == "text":
-        given, expected = _sentence(answer), _sentence(solution)
-        if task["activity_type"] == "writing":
+        given, expected = normalize_sentence(answer), normalize_sentence(solution)
+        if _is_translation(task):
             given, expected = (re.sub(r"\bin the (morning|evening|afternoon)s\b", r"in the \1", t)
                                for t in (given, expected))
         correct = checking.exact(number, activity, given, expected, normalizer=str)
         feedback = "Correct!"
-        if not correct:
+        if not correct and _is_translation(task):
+            from parts.answer_feedback import translation
+            correct, feedback = translation(task["passage"], solution, answer, ai_check=ai_check)
+        elif not correct:
             feedback = "Try again. " + (task.get("explanation") or _text_hint(given, expected, solution))
     elif kind == "pairs":
         correct, count = checking.pairs(number, answer, solution)

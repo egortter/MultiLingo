@@ -78,6 +78,10 @@ function wordCount(text) {
   return (text.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g) || []).length;
 }
 
+function isTranslation() {
+  return lesson.kind === "text" && lesson.translation === true;
+}
+
 function showText() {
   const writing = lesson.kind === "writing";
   const input = document.createElement(writing ? "textarea" : "input");
@@ -90,13 +94,17 @@ function showText() {
   input.placeholder = "Write your answer in English";
   input.setAttribute("aria-label", input.placeholder);
   answers.append(input);
-  if (!writing) return;
+  if (!writing && !isTranslation()) return;
+  const hint = form.querySelector("#counter");
+  hint.hidden = false;
+  input.setAttribute("aria-describedby", hint.id);
+  if (isTranslation()) {
+    hint.textContent = "You can use your own words. Keep the same meaning.";
+    return;
+  }
   input.rows = 6;
-  const counter = form.querySelector("#counter");
-  counter.hidden = false;
-  input.setAttribute("aria-describedby", "counter");
   function countWords() {
-    counter.textContent = `${wordCount(input.value)} words · Target ${lesson.min_words}–${lesson.max_words}`;
+    hint.textContent = `${wordCount(input.value)} words · Target ${lesson.min_words}–${lesson.max_words}`;
   }
   input.addEventListener("input", countWords);
   countWords();
@@ -138,6 +146,7 @@ async function loadLesson() {
     legend.textContent = lesson.question;
     if (lesson.passage) {
       const passage = form.querySelector("#passage");
+      if (isTranslation()) passage.lang = "ru";
       passage.textContent = lesson.passage;
       passage.hidden = false;
     }
@@ -236,8 +245,8 @@ form.addEventListener("submit", async event => {
       feedback.textContent = `Write ${lesson.min_words}–${lesson.max_words} words in English.`;
       return;
     }
-    body.ai_check = true;
   }
+  if (lesson.kind === "writing" || isTranslation()) body.ai_check = true;
   const seconds = studyTimer.pause();
   if (seconds) body.duration_seconds = seconds;
   const caption = button.textContent;

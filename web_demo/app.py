@@ -397,6 +397,16 @@ def check_wordblast(attempt: WordBlastCheck, user_id: int = Depends(current_user
     return {"saved": True}
 
 
+@app.get("/api/games/crossword")
+def crossword(response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    cards = vocabulary.get_words(user_id)["cards"]
+    try:
+        return games.crossword_round(cards, hidden=vocabulary.hidden_words(user_id))
+    except games.InsufficientWords:
+        raise HTTPException(409, "Save more words with definitions and translations to build a crossword.") from None
+
+
 @app.get("/api/games/round")
 def game(user_id: int = Depends(current_user)):
     return games.get_round(user_id)

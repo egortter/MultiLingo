@@ -1,0 +1,202 @@
+.crossword {
+  --violet: #5546b6;
+  --green: #13633f;
+  --stage: clamp(365px, 53vh, 590px);
+  padding-top: 20px;
+}
+.crossword .back { margin-bottom: 12px; }
+.puzzle-title, .clue-heading, .clue-strip, .solved, #restart, #answers, #answers li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.puzzle-title { margin-bottom: 18px; }
+#source, #count {
+  padding: 5px 12px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 640;
+  background: var(--lilac);
+}
+#count { background: var(--yellow); font-variant-numeric: tabular-nums; }
+#restart {
+  margin-left: auto;
+  padding: 11px 17px;
+  border-radius: 15px;
+  font-weight: 620;
+  gap: 8px;
+  color: white;
+  background: var(--ink);
+}
+#restart:hover { background: #41413c; }
+#restart:disabled { opacity: .6; cursor: wait; }
+#status { padding: 24px 0; color: var(--muted); }
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+  gap: 20px;
+}
+.play-board { display: flex; flex-direction: column; min-width: 0; }
+.grid-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #cdc4ed 1.1px, transparent 1.4px) center / 20px 20px, #eee9ff;
+  height: var(--stage);
+  padding: 18px;
+  container-type: size;
+}
+#grid {
+  --size: min(100cqw / var(--cols), 100cqh / var(--rows), 52px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--size));
+  grid-template-rows: repeat(var(--rows), var(--size));
+  user-select: none;
+  touch-action: manipulation;
+  font-size: calc(var(--size) * .52);
+}
+.square {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 1px;
+  border-radius: 18%;
+  background: white;
+  border: 1.3px solid #827b9c;
+  box-shadow: 0 1.5px #beb5df;
+  line-height: 1;
+  text-transform: uppercase;
+  font-weight: 730;
+}
+.square b {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  font-size: max(8px, .47em);
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+.square b + span { transform: translate(7%, 10%); }
+.square.selected { background: #fff3bd; border-color: #9c7420; }
+.square.locked { background: #ceefdc; color: var(--green); border-color: #5da77f; box-shadow: 0 1.5px #98cbb1; }
+.square[aria-current] { background: var(--yellow); border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); z-index: 1; }
+.square:hover:not(:disabled) { border-color: var(--violet); }
+.square:disabled { cursor: default; opacity: 1; }
+#entry {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  font-size: 16px;
+}
+.grid-stage:focus-within .square[aria-current] { box-shadow: 0 0 0 2px var(--ink), 0 3px 0 var(--ink); }
+.clue-strip { padding: 14px 18px; flex: 1; min-height: 96px; }
+.clue-strip button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.clue-strip button:hover { background: var(--lilac); }
+#selected-clue { flex: 1; text-align: center; overflow-wrap: anywhere; line-height: 1.35; }
+#position { color: var(--violet); font-size: 14px; }
+#position.miss { color: #aa391d; }
+#definition { margin-top: 4px; font-size: 17px; font-weight: 545; }
+.definitions { display: flex; flex-direction: column; min-width: 0; }
+.crossword h2 { font-size: 22px; }
+.clue-heading { justify-content: space-between; padding: 20px 22px 14px; }
+#clues {
+  list-style: none;
+  padding: 5px 11px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c6d6 transparent;
+  flex: 1 1 0;
+  height: 0;
+}
+#clues li + li { margin-top: 4px; }
+.clue {
+  background: transparent;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 11px;
+  padding: 11px;
+  text-align: left;
+  border-radius: 15px;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.clue b {
+  flex: none;
+  background: #f2f1ee;
+  border-radius: 10px;
+  padding: 6px 0;
+  width: 47px;
+  text-align: center;
+  font-weight: 660;
+}
+.clue small { margin-left: auto; font-size: 13px; font-weight: 540; }
+.clue:hover { background: var(--canvas); }
+.clue[aria-pressed=true] { background: #fff4bf; }
+.clue[aria-pressed=true] b { background: var(--yellow); }
+.clue:disabled { color: var(--green); background: #e2f7eb; cursor: default; opacity: 1; }
+.clue:disabled b { background: #baeacf; }
+.clue:disabled small { color: inherit; font-size: 18px; font-weight: 760; }
+.clue:focus-visible { outline-offset: -2px; }
+.solved { margin-top: 18px; padding: 17px 22px; min-height: 78px; gap: 18px; }
+.solved h2 { flex: none; font-size: 19px; }
+#answers { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; gap: 8px; }
+#answers:empty { display: none; }
+#answers li {
+  max-width: 100%;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 2px solid #399769;
+  color: var(--green);
+  background: #f3fcf7;
+  border-radius: 999px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+#answers li b { font-weight: 720; }
+#empty, #hint, #demo-note { color: var(--muted); font-size: 14px; }
+#hint, #demo-note { margin-top: 12px; text-align: center; }
+#demo-note a { text-decoration: underline; text-underline-offset: 3px; }
+#puzzle.complete :is(#count, #position) { color: var(--green); }
+#puzzle.complete #count { background: var(--mint); }
+#puzzle.complete .grid-stage { background-color: #e1f7eb; }
+@media (prefers-reduced-motion: no-preference) {
+  #answers li { animation: reveal .25s ease-out; }
+  @keyframes reveal { from { opacity: .3; transform: translateY(5px); } }
+}
+@media (max-width: 780px) {
+  .crossword { --stage: min(92vw, 475px); max-width: 580px; padding-top: 14px; }
+  .play-area { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .puzzle-title { gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .puzzle-title h1 { font-size: 27px; }
+  #source { font-size: 12px; padding: 4px 8px; }
+  #restart { padding: 10px 12px; gap: 5px; font-size: 14px; }
+  .grid-stage { padding: 10px; }
+  .square { margin: .6px; border-width: 1px; border-radius: 14%; }
+  .square b { font-size: max(7px, .52em); top: 2%; left: 4%; }
+  .square b + span { transform: translate(10%, 16%); }
+  .clue-strip { gap: 7px; padding: 10px 8px; min-height: 88px; }
+  #definition { font-size: 15px; }
+  .clue-heading { padding: 14px 18px 8px; }
+  #clues { height: auto; max-height: 310px; flex: auto; }
+  .solved { flex-direction: column; align-items: start; gap: 8px; margin-top: 12px; padding: 14px 16px; }
+}
+@media (max-width: 410px) {
+  #restart span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

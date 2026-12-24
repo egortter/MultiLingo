@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from eng_games import functionworldblast, start
+from eng_games import crossword, functionworldblast, start
 from parts import checking
+from parts.travel_words import WORDS as TRAVEL_WORDS
 
 DEMO = {
     1: (("apple", "яблоко"), ("house", "дом"), ("water", "вода"),
@@ -146,6 +147,37 @@ def snake_round(cards, *, continuing=False, hidden=frozenset()):
         "source": source,
         "available": len(words),
         "words": [{key: entry[key] for key in ("word", "definition", "bank")} for entry in selected],
+    }
+
+
+def crossword_round(cards, *, hidden=frozenset()):
+    """Связываем личные слова, не смешивая их с пробными карточками."""
+    pool = {}
+    for card in cards:
+        word = (card.get("word") or "").strip().lower()
+        definition = (card.get("meaning") or "").strip()
+        translation = (card.get("translation") or "").strip()
+        if (word not in hidden and re.fullmatch(r"[a-z]{2,15}", word)
+                and definition not in ("", "-") and translation not in ("", "-")):
+            pool.setdefault(word, (definition, translation))
+
+    available = len(pool)
+    layout = crossword.make_layout(list(pool))
+    source = "personal" if layout else "demo"
+    if not layout:
+        pool = {word: (meaning, translation)
+                for word, (translation, meaning, _) in TRAVEL_WORDS.items() if word not in hidden}
+        layout = crossword.make_layout(list(pool))
+        if not layout:
+            raise InsufficientWords
+
+    return {
+        "source": source, "available": available,
+        "words": [
+            {**entry, "number": index, "definition": pool[entry["word"]][0],
+             "translation": pool[entry["word"]][1]}
+            for index, entry in enumerate(layout, 1)
+        ],
     }
 
 

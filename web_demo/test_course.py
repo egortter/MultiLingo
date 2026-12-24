@@ -19,7 +19,7 @@ class CourseTests(unittest.TestCase):
 
     def submit(self, number, answer, status=200):
         response = self.student.post("/api/attempts", json={"exercise_id": number, "answer": answer,
-                                                            "ai_check": number == 111})
+                                                            "ai_check": number in (110, 111)})
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
@@ -61,6 +61,7 @@ class CourseTests(unittest.TestCase):
 
     def test_mistakes_and_old_example_do_not_complete_the_course(self):
         self.submit(1, "b")
+        self.gateway.return_value = '{"verdict":"meaning_error","hint":"Say whose destination this is."}'
         for number, answer in [
             (101, "a"), (103, ["e", "d", "a", "c", "b"]), (104, "bussiness"),
             (105, "We was waiting"), (109, ["a", "d"]), (109, ["a", "b", "d", "e"]),
@@ -85,9 +86,32 @@ class CourseTests(unittest.TestCase):
     def test_feedback_preserves_text_rules_and_multiple_accepted_answers(self):
         for answer in ("Our destination is London.", "Our destination’s London!"):
             self.assertTrue(self.submit(110, answer)["correct"])
+        self.gateway.assert_not_called()
+        self.gateway.return_value = '{"verdict":"language_error","hint":"Use a verb."}'
         self.assertFalse(self.submit(110, "Our destination s London")["correct"])
         self.assertEqual(self.student.get("/api/me/progress").json(),
                          {"attempts": 3, "correct": 2, "solved": 1})
+
+    def test_free_translation_without_prescribed_words(self):
+        task, = [item for item in self.course() if item.get("translation")]
+        self.assertEqual(task["exercise_id"], 110)
+        self.assertEqual(task["passage"], "Наш пункт назначения — Лондон.")
+        self.assertNotIn("destination", task["question"].lower())
+        self.assertNotIn("solution", task)
+        answer = "The destination for our trip is London."
+        self.gateway.return_value = '{"verdict":"accept","hint":""}'
+        result = self.submit(110, answer)
+        self.assertTrue(result["correct"])
+        self.assertEqual(result["progress"], {"attempts": 1, "correct": 1, "solved": 1})
+        self.gateway.assert_called_once()
+        for text in (task["passage"], "Our destination is London.", answer):
+            self.assertIn(text, self.gateway.call_args.args[0])
+
+    def test_common_paraphrases_stay_available_without_a_connection(self):
+        for answer in ("We're heading to London.", "We are going to London!",
+                       "London is our destination.", "London is where we’re going."):
+            self.assertTrue(self.submit(110, answer)["correct"])
+        self.gateway.assert_not_called()
 
     def test_writing_counts_english_words_only(self):
         for count, expected in [(19, False), (20, True), (40, True), (41, False)]:

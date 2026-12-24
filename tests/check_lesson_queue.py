@@ -117,18 +117,39 @@ def check(client, path, generate, jobs):
     assert state("ready", "ready", ensure=True)["lessons"] == [visible]
     assert call("GET", current)["exercises"][0]["solved"] is True
     call("POST", current + "/start")
-    for task in exercises[1:-1]:
+    for task in exercises[1:-2]:
         answer(current, task)
-    assert state("ready", "ready")["lessons"][0]["solved"] == len(exercises) - 1
-    call("GET", following, 404)
-    # Восьмое задание пройдено. Одного объёма для зачёта девятого недостаточно.
-    final = exercises[-1]
-    assert final["kind"] == "writing"
-    payload = {"exercise_id": final["exercise_id"], "answer": final["solution"]}
+
     def attempts():
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
             return db.execute("SELECT COUNT(*) FROM lesson_attempts").fetchone()[0]
 
+    translation = call("GET", current)["exercises"][-2]
+    assert translation["translation"] is True and "solution" not in translation
+    payload = {"exercise_id": translation["exercise_id"], "answer": "In the evenings, I play video games."}
+    before = attempts()
+    with patch("parts.lesson_generation.gateway") as grade:
+        call("POST", current + "/attempts", 409, payload)
+        grade.assert_not_called()
+        payload["ai_check"] = True
+        grade.return_value = '{"verdict":"unsure","hint":""}'
+        call("POST", current + "/attempts", 503, payload)
+        assert attempts() == before
+        grade.return_value = '{"verdict":"meaning_error","hint":"Check the time of day."}'
+        wrong = call("POST", current + "/attempts", body=dict(payload, answer="I play video games in the morning."))
+        assert not wrong["correct"] and "time of day" in wrong["feedback"]
+        assert attempts() == before + 1 and not call("GET", current)["exercises"][-2]["solved"]
+        grade.return_value = '{"verdict":"accept","hint":""}'
+        passed = call("POST", current + "/attempts", body=payload)
+        assert passed["correct"] and attempts() == before + 2 and grade.call_count == 3
+    assert state("ready", "ready")["lessons"][0]["solved"] == len(exercises) - 1
+    call("GET", following, 404)
+    print("OK: translation accepts paraphrase, saves one attempt per verdict, none on uncertainty")
+
+    # Восьмое задание пройдено. Одного объёма для зачёта девятого недостаточно.
+    final = exercises[-1]
+    assert final["kind"] == "writing"
+    payload = {"exercise_id": final["exercise_id"], "answer": final["solution"]}
     before = attempts()
     with patch("parts.lesson_generation.gateway") as grade:
         for extra in ({}, {"ai_check": False}):

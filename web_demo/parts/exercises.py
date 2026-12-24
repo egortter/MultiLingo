@@ -152,9 +152,15 @@ EXERCISES = {
         "section": "Письмо",
         "title": "Перевод предложения",
         "kind": "text",
-        "question": "Переведи «Наш пункт назначения — Лондон». Начни с Our и используй слово destination.",
-        "solution": ["Our destination is London.", "Our destination's London."],
-        "explanation": "Our destination is London. Между подлежащим our destination и названием города ставим is.",
+        "question": "Переведи предложение на английский.",
+        "passage": "Наш пункт назначения — Лондон.",
+        "translation": True,
+        # Знакомые варианты проходят без сети. Остальные проверяем по смыслу.
+        "solution": [
+            "Our destination is London.", "Our destination's London.", "London is our destination.",
+            "We're heading to London.", "We're going to London.", "London is where we're going.",
+        ],
+        "explanation": "Можно передать тот же смысл своими словами.",
     },
     # writing.write_short_text
     111: {

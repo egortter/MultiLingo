@@ -19,6 +19,8 @@ const course = [
     question: "Fix the mistake.", passage: "We was waiting for the bus." },
   { exercise_id: 109, section: "Чтение", title: "Текст", kind: "multiple", question: "Кто у меня живёт?",
     passage: "I have a dog and a cat.", choices },
+  { exercise_id: 110, section: "Письмо", title: "Translate a sentence", kind: "text", translation: true,
+    question: "Translate this sentence into English.", passage: "Наш пункт назначения — Лондон." },
   { exercise_id: 111, section: "Письмо", title: "Рассказ", kind: "writing", question: "Расскажи о хобби.",
     min_words: 20, max_words: 40 },
 ];
@@ -71,8 +73,7 @@ async function page(t, id) {
     button.click();
     assert.equal(attempts.length, count + 1);
     const request = attempts[count];
-    const writing = course.find(task => task.exercise_id === id).kind === "writing";
-    assert.deepEqual(request.body, { exercise_id: id, answer, ...(writing && { ai_check: true }),
+    assert.deepEqual(request.body, { exercise_id: id, answer, ...([110, 111].includes(id) && { ai_check: true }),
       ...(seconds && { duration_seconds: seconds }) });
     now += 9000; // имитация ожидания API
     if (correct === null) request.reject(new TypeError("offline"));
@@ -129,10 +130,31 @@ test("Переводы отправляются по порядку исходн
 test("После сбоя сети введённый текст остаётся в форме для повтора", async t => {
   const { get, fill, submit } = await page(t, 104);
   const input = get("input[name=answer]");
+  assert.equal(get("#counter").hidden, true);
   fill(input, "cat");
   await submit("cat", null);
   assert.equal(input.value, "cat");
   await submit("cat");
+});
+
+test("Перевод допускает свои формулировки и короткие ответы без счётчика слов", async t => {
+  const { get, fill, submit, attempts, w } = await page(t, 110);
+  const input = get("input[name=answer]");
+  const hint = get("#" + input.getAttribute("aria-describedby"));
+  assert.equal(hint.hidden, false);
+  assert.match(hint.textContent, /own words.*meaning/);
+  assert.doesNotMatch(get("#exercise").textContent, /20–40|Target|GigaChat/);
+  const timers = [];
+  const schedule = w.setTimeout;
+  w.setTimeout = (fn, delay) => { timers.push(delay); return schedule(fn, delay); };
+  const answer = "We're heading to London.";
+  fill(input, answer);
+  await submit(answer, null);
+  assert.ok(timers.includes(90000));
+  assert.equal(input.value, answer);
+  await submit(answer);
+  assert.deepEqual(attempts[1].body, attempts[0].body);
+  assert.equal(get("#next").search, "?id=111");
 });
 
 const explanation = { mistake: "were wait", correction: "were waiting", reason: "Use the -ing form after were." };

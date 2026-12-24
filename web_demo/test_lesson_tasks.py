@@ -90,20 +90,47 @@ class LessonTasksTests(unittest.TestCase):
             task.pop("explanation", None)
         for i, answer, clue in [(0, "a", "уровень"), (1, "c", "морковь"), (4, "b", "Past simple"),
                                 (5, "a", "main idea"), (6, ["a", "b"], "keyboard"),
-                                (6, ["d", "b"], "another statement"), (7, "I play", "I play video"),
-                                (7, "I play video games in evening", "games in the"),
-                                (7, "I play video games in the evening here", "extra words"),
-                                (7, "They play", "“I”")]:
+                                (6, ["d", "b"], "another statement"), (3, "She did not", "didn't go"),
+                                (3, "She didn't go to school yesterday here", "extra words"),
+                                (3, "They play", "“She”")]:
             with self.subTest(answer=answer):
                 result = check(self.tasks[i], answer)
                 self.assertFalse(result["correct"])
                 self.assertIn(clue, result["feedback"])
-        task = dict(self.tasks[7], solution="We didn't visit London last year.")
+        task = dict(self.tasks[3], solution="We didn't visit London last year.")
         self.assertIn("visit London", check(task, "We did not visit Paris last year.")["feedback"])
+
+    def test_translation_in_saved_lesson_with_different_number(self):
+        task = dict(self.tasks[7], exercise_id=4)
+        self.assertTrue(public(task)["translation"])
+        self.assertNotIn("solution", public(task))
+        self.assertNotIn("translation", public(self.tasks[3]))
+        with self.assertRaises(ValueError):
+            check(self.tasks[3], "Some other answer", ai_check=True)
+        for flag in (True, False):
+            self.assertTrue(check(task, "I play video games in the evenings!", ai_check=flag)["correct"])
+        alternative = "In the evenings, I play video games."
+        with self.assertRaises(HTTPException) as stale:
+            check(task, alternative)
+        self.assertEqual(stale.exception.status_code, 409)
+        self.gateway.assert_not_called()
+        self.gateway.return_value = '{"verdict":"accept","hint":""}'
+        result = check(task, alternative, ai_check=True)
+        self.assertTrue(result["correct"])
+        self.assertTrue(result["observations"][0]["is_correct"])
+        self.gateway.assert_called_once()
+        prompt = self.gateway.call_args.args[0]
+        self.assertEqual(json.loads(prompt.splitlines()[-1]),
+                         {"source": task["passage"], "example": task["solution"], "answer": alternative})
+        self.gateway.return_value = '{"verdict":"meaning_error","hint":"Check the negative."}'
+        result = check(task, "I don't play video games.", ai_check=True)
+        self.assertFalse(result["correct"])
+        self.assertFalse(result["observations"][0]["is_correct"])
+        self.assertIn("Check the negative.", result["feedback"])
 
     def test_wrong_and_malformed_answers(self):
         for i, wrong in enumerate(["c", "d", list("abcde"), "She didn’t went to school yesterday.",
-                                   "b", "a", ["b", "d"], "I don't play video games."]):
+                                   "b", "a", ["b", "d"]]):
             self.assertFalse(check(self.tasks[i], wrong)["correct"])
         for i, value in [(0, ""), (0, ["a"]), (0, "x"), (2, []), (2, list("abcdd")), (2, "abcde"),
                          (2, list("abcd")), (3, "  "), (6, ["b", "b"]), (6, [1, 2]), (7, []), (8, None)]:
