@@ -37,3 +37,8 @@ def get_progress(user_id):
         "correct": sum(correct for _, _, correct in rows),
         "solved": len(solved),
     }
+
+
+def save_activity(user_id, activity_type, duration_seconds, score=None, max_score=None, *, observations=()):
+    # В гостевом режиме игры не меняют счётчик уроков.
+    return None
