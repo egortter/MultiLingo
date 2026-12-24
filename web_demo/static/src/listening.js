@@ -324,7 +324,7 @@
     render();
     try {
       const result = await api(taskUrl(item) + "/check", {
-        method: "POST", body: {answers: current.values, duration_seconds: duration},
+        method: "POST", body: {answers: current.values, duration_seconds: duration, draft_key: draftKey},
       });
       timers.get(item).reset();
       current.result = result;

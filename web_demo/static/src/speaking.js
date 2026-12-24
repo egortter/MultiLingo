@@ -3,7 +3,7 @@ const listen = byId("listen");
 const examSeconds = 40;
 const record = byId("record");
 const preview = byId("preview");
-let picker;
+let picker, draftKey;
 const answered = new Map();
 const player = new Audio();
 let clipUrl;
@@ -185,7 +185,7 @@ function refreshAnswer(number, answer) {
 function transcriptionError(status, detail) {
   switch (status) {
     case 401: return "Your session expired. Sign in again to record an answer.";
-    case 409: return "Interview checks have changed. Reload the page before recording again.";
+    case 409: return "Your session or interview has changed. Reload the page before recording again.";
     case 413: return "The recording is too large. Try a shorter answer.";
     case 415: return "This recording format isn’t supported. Try a different browser.";
     case 422:
@@ -216,6 +216,7 @@ async function transcribe(blob, seconds) {
     });
     const response = await fetch("/api/speaking/transcribe?" + query, {
       method: "POST", body: blob, signal: request.signal,
+      headers: draftKey ? { "X-Practice-Draft": draftKey } : {},
     });
     const data = await response.json().catch(() => null);
     if (answers[number] !== answer) return;
@@ -477,7 +478,10 @@ const interviewTopics = new Map([
 
 async function loadSpeaking() {
   try {
-    const [items, history] = await Promise.all([api("/api/speaking/interviews"), practiceHistory()]);
+    // A first-time guest needs the session cookie before the second request.
+    const history = await practiceHistory();
+    draftKey = history?.draft_key;
+    const items = await api("/api/speaking/interviews");
     if (leftPage) return;
     catalog = items;
     for (const item of catalog) answered.set(item.id, new Set(history?.speaking[item.id]));

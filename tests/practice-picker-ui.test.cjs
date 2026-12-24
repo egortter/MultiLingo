@@ -56,7 +56,10 @@ async function page(t, name, { hash = "", previous = history, random = 0, submit
   };
   w.fetch = async (url, options = {}) => {
     const method = options.method ?? "GET";
-    calls.push([method, url]);
+    const call = [method, url];
+    if (method === "POST") call.push(url.includes("/transcribe?")
+      ? options.headers?.["X-Practice-Draft"] : JSON.parse(options.body).draft_key);
+    calls.push(call);
     if (url === "/api/practice/history") return previous
       ? Response.json(previous) : Response.json({}, { status: 503 });
     if (url === "/api/listening") return Response.json(listening);
@@ -361,4 +364,23 @@ test("Speaking не засчитывает нераспознанную запи
   await answer(ui, 2);
   assert.equal(ui.get("heard").textContent, "My answer");
   ui.progress(3);
+});
+
+test("Обе страницы передают маркер открытого сеанса только при отправке ответа", async t => {
+  const previous = { ...history, draft_key: "c".repeat(64) };
+  const submit = () => Response.json({}, { status: 409 });
+  const a = await page(t, "listening", { previous, submit, hash: "#1-202" });
+  for (let i = 0; i < 6; i++) a.get("rows").querySelectorAll(".match")[i].click();
+  a.get("check").click();
+  await tick();
+  const b = await page(t, "speaking", { previous, submit });
+  await answer(b, 2);
+  assert.match(a.get("error").textContent, /Reload/);
+  assert.match(b.get("caption").textContent, /recording/i);
+  assert.match(b.get("notice").textContent, /Reload/);
+  for (const { calls } of [a, b]) {
+    const post = calls.find(([method]) => method === "POST");
+    assert.equal(post[2], previous.draft_key);
+    assert.ok(calls.every(([, url]) => !url.includes(previous.draft_key)));
+  }
 });

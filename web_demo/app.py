@@ -236,7 +236,14 @@ def practice_draft_key(request: Request, user_id: int):
     token = getattr(request.state, "demo_token", None) or request.cookies.get(COOKIE)
     if not token:
         return ""
-    return sha256(f"multilingo:listening-draft:{user_id}:{token}".encode()).hexdigest()
+    return sha256(f"multilingo:practice-draft:{user_id}:{token}".encode()).hexdigest()
+
+
+def check_practice_session(request: Request, user_id: int, draft_key: str | None):
+    # Вкладка могла пропустить уведомление о смене пользователя. Старые клиенты
+    # не передают маркер, авторизацию по-прежнему проверяет current_user.
+    if draft_key is not None and draft_key != practice_draft_key(request, user_id):
+        raise HTTPException(409, "Your session changed. Reload this page before submitting an answer.")
 
 
 @app.get("/api/practice/history")
@@ -246,8 +253,9 @@ def practice_history(request: Request, response: Response, user_id: int = Depend
 
 
 @app.post("/api/listening/{key}/check")
-def check_listening(key: str, attempt: listening.Submission, response: Response,
+def check_listening(key: str, attempt: listening.Submission, request: Request, response: Response,
                     user_id: int = Depends(current_user)):
+    check_practice_session(request, user_id, attempt.draft_key)
     result = listening.check(key, attempt)
     data.save_activity(user_id, "listening", attempt.duration_seconds, result["score"], result["total"])
     data.record_listening(user_id, key, result["score"], result["total"])
@@ -296,6 +304,7 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         # Старая страница разрешала запись без передачи расшифровки в GigaChat.
         if not ai_check:
             raise HTTPException(409, "Interview checks have changed. Reload the page before recording again.")
+        check_practice_session(request, user_id, request.headers.get("X-Practice-Draft"))
         question = question_text(variant_id, number)
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()

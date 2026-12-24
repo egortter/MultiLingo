@@ -46,6 +46,24 @@ class PracticeHistory(unittest.TestCase):
         self.client.cookies.clear()
         self.assertNotEqual(self.client.get(HISTORY).json()["draft_key"], key)
 
+    def test_old_tab_cannot_submit_under_the_next_session(self):
+        old = self.client.get(HISTORY).json()["draft_key"]
+        self.client.cookies.clear()
+        key = self.client.get(HISTORY).json()["draft_key"]
+        self.assertNotEqual(old, key)
+        item = SimpleNamespace(block="1", answers=(1, 2, 3, 4, 5, 6))
+        self.enterContext(patch("parts.listening._exercise", return_value=item))
+        url = "/api/listening/1-101/check"
+        self.assertEqual(self.client.post(url, json={"draft_key": old, "answers": item.answers}).status_code, 409)
+        with patch("app.voice.transcribe") as recognize:
+            response = self.client.post("/api/speaking/transcribe", content=b"test",
+                                        headers={"Content-Type": "audio/webm", "X-Practice-Draft": old},
+                                        params=dict(variant_id=101, number=1, duration_seconds=10, ai_check=True))
+            self.assertEqual(response.status_code, 409)
+            recognize.assert_not_called()
+        self.assertEqual(self.client.get(HISTORY).json(), {**EMPTY, "draft_key": key})
+        self.assertEqual(self.client.post(url, json={"draft_key": key, "answers": item.answers}).status_code, 200)
+
     def test_recognition_counts_immediately_even_without_grade(self):
         self.enterContext(patch("app.speaking.interviews", return_value={101: {"questions": ["Where?", "When?"]}}))
         self.enterContext(patch("app.voice.transcribe", return_value="On Monday"))
