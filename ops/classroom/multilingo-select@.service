@@ -1,0 +1,34 @@
+[Unit]
+Description=Fixed read-only projection of MultiLingo learning data
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+User=multilingo-web
+StateDirectory=multilingo-web
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I -B /opt/multilingo-classroom/export_tables.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/etc/multilingo-web -/etc/multilingo-classroom -/var/lib/multilingo-db-backups -/etc/multilingo-gateway
+RuntimeMaxSec=6
+MemoryMax=64M
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+LimitCORE=0
+TasksMax=12
