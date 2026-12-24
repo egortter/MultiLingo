@@ -7,7 +7,7 @@ async function practiceHistory() {
   }
 }
 
-function createPracticePicker({ items, describe, select, hasHistory, onBrowse, onClose }) {
+function createPracticePicker({ items, describe, select, hasHistory, onBrowse, onClose, randomItem }) {
   if (!items.length) throw new Error("No exercises available.");
   const $ = id => document.getElementById(id);
   const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -79,6 +79,7 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
   let current, filter = "all", locked = false;
 
   function random() {
+    if (randomItem) return randomItem(current);
     const others = items.filter(item => item !== current);
     const todo = others.filter(item => !describe(item).done);
     const pool = todo.length ? todo : others;
@@ -93,7 +94,7 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
     const query = search.value.trim().toLowerCase();
     const matches = items.map(item => ({ item, ...describe(item) })).filter(row =>
       (!group.value || group.value === row.group) &&
-      (row.title + " " + row.info + " " + row.item.id).toLowerCase().includes(query));
+      [row.section, row.title, row.info, row.item.id].join(" ").toLowerCase().includes(query));
     const done = matches.filter(row => row.done).length;
     const counts = { all: matches.length, todo: matches.length - done, done };
     for (const button of filters) {
@@ -101,8 +102,19 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
       button.firstElementChild.textContent = counts[button.dataset.filter];
     }
     const rows = document.createDocumentFragment();
+    let section;
     for (const row of matches) {
       if (filter !== "all" && row.done !== (filter === "done")) continue;
+      if (row.section && row.section !== section) {
+        section = row.section;
+        const heading = document.createElement("h3");
+        heading.className = "practice-section";
+        heading.textContent = section;
+        const summary = document.createElement("span");
+        summary.textContent = row.sectionProgress;
+        heading.append(summary);
+        rows.append(heading);
+      }
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.id = row.item.id;
@@ -159,9 +171,9 @@ function createPracticePicker({ items, describe, select, hasHistory, onBrowse, o
 
   function update(item = current) {
     current = item;
-    const { title, info, status, done } = describe(item);
+    const { title, info, status, done, currentInfo = info } = describe(item);
     if ($("practice-title").textContent !== title) $("practice-title").textContent = title;
-    if ($("practice-info").textContent !== info) $("practice-info").textContent = info;
+    if ($("practice-info").textContent !== currentInfo) $("practice-info").textContent = currentInfo;
     if ($("practice-status").textContent !== (status || "")) $("practice-status").textContent = status || "";
     $("practice-status").classList.toggle("done", done);
     const completed = items.filter(item => describe(item).done).length;

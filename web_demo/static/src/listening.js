@@ -21,6 +21,53 @@
     "3-9-4939": "Viral marketing", "3-9-4956": "Vintage Inns", "3-9-4962": "Understanding dreams",
     "3-9-6133": "Cruelty-free fashion", "3-9-32700": "Skateboarding", "3-9-90046": "Photography",
   };
+  // Keep the original Set 1–9 numbers stable even if the bank grows or changes order.
+  // Columns: Task 1, Task 2, Tasks 3–9. The original task IDs still own all answers.
+  const setNumbers = [
+    [4912, 4920, 4910],
+    [4915, 4930, 4916],
+    [4922, 4946, 4921],
+    [4957, 4958, 4939],
+    [4960, 4961, 4956],
+    [4963, 8884, 4962],
+    [4983, 15936, 6133],
+    [28064, 28065, 32700],
+    [40806, 89973, 90046],
+  ];
+  const sets = [];
+  const setOf = new Map();
+  const taskName = item => item.block === "3-9" ? "Tasks 3–9" : "Task " + item.block;
+
+  function groupTasks(items) {
+    const byKey = new Map(items.map(item => [item.id, item]));
+    setNumbers.forEach(([first, second, questions], i) => {
+      const parts = ["1-" + first, "2-" + second, "3-9-" + questions].map(id => byKey.get(id)).filter(Boolean);
+      if (parts.length) sets.push({ name: "Set " + (i + 1), parts });
+    });
+    for (const set of sets) for (const part of set.parts) setOf.set(part, set);
+    // Keep new tasks accessible until they have an assigned set.
+    for (const item of items) {
+      if (setOf.has(item)) continue;
+      const single = { parts: [item] };
+      sets.push(single);
+      setOf.set(item, single);
+    }
+    return sets.flatMap(set => set.parts);
+  }
+
+  function randomSet(current) {
+    const others = sets.filter(set => set !== setOf.get(current));
+    const unfinished = others.filter(set => set.parts.some(part => !results[part.id]));
+    const pool = unfinished.length ? unfinished : others;
+    const set = pool[Math.floor(Math.random() * pool.length)] || setOf.get(current);
+    return set.parts.find(part => !results[part.id]) || set.parts[0];
+  }
+
+  function nextPart() {
+    const { parts } = setOf.get(task);
+    return parts[parts.indexOf(task) + 1] || parts.find(part => !results[part.id]);
+  }
+
   const storeKey = "multilingo.listening.v2";
   let saved = {}, results = {}, draftKey, picker;
   let catalog, task, attempt, active, spoken;
@@ -31,6 +78,7 @@
 
   // В каждом наборе свой таймер. Прослушивание без нажатий тоже считается занятием.
   const timers = new Map();
+  const positions = new Map();
   track.addEventListener("timeupdate", () => timers.get(task)?.tick());
 
   function element(tag, name, text) {
@@ -122,6 +170,10 @@
     });
   }
 
+  track.addEventListener("loadedmetadata", () => {
+    const position = positions.get(task);
+    if (position && position < track.duration) track.currentTime = position;
+  });
   for (const event of ["loadedmetadata", "durationchange", "timeupdate"]) track.addEventListener(event, timeline);
   for (const event of ["play", "pause", "ended"]) track.addEventListener(event, showPlaying);
   byId("play").onclick = () => track.paused ? play() : track.pause();
@@ -142,14 +194,40 @@
   }
 
   function describe(item) {
+    const set = setOf.get(item);
+    const completed = set.parts.filter(part => results[part.id]).length;
+    const sectionProgress = completed + " of " + set.parts.length + " completed";
     const group = item.block.replace("-", "–") + " · " + blocks[item.block][0];
     const best = results[item.id];
     const draft = saved[item.id]?.values.some(Boolean);
     return {
       title: topics[item.id] || blocks[item.block][1],
-      info: blocks[item.block][0] + " · No. " + item.number,
+      info: taskName(item) + " · " + blocks[item.block][0] + " · No. " + item.number,
+      section: set.name,
+      sectionProgress,
+      currentInfo: set.name ? set.name + " · " + sectionProgress + " · No. " + item.number : undefined,
       group, done: !!best, status: best ? "Best " + best.score + "/" + best.total : draft ? "In progress" : "",
     };
+  }
+
+  function showParts() {
+    const { name, parts } = setOf.get(task);
+    const bar = byId("blocks");
+    bar.hidden = parts.length < 2;
+    bar.setAttribute("aria-label", (name || "Listening") + " tasks");
+    const focus = bar.contains(document.activeElement) && document.activeElement.dataset.id;
+    bar.replaceChildren();
+    for (const part of parts) {
+      const tab = button("set-part", "", () => navigate(part));
+      tab.dataset.id = part.id;
+      if (part === task) tab.setAttribute("aria-current", "true");
+      const best = results[part.id];
+      tab.classList.toggle("checked", !!best);
+      tab.append(element("strong", "", taskName(part)), element("span", "", blocks[part.block][0]));
+      if (best) tab.append(element("small", "", "✓ " + best.score + "/" + best.total));
+      bar.append(tab);
+      if (part.id === focus) tab.focus({ preventScroll: true });
+    }
   }
 
   function resumeTimer() {
@@ -160,6 +238,7 @@
     const current = catalog.find(x => x.id === location.hash.slice(1)) || picker.random();
     if (location.hash !== "#" + current.id) history.replaceState(null, "", "#" + current.id);
     if (current === task) return;
+    if (task && track.readyState) positions.set(task, track.ended ? 0 : track.currentTime);
     track.pause();
     stopLine();
     timers.get(task)?.pause();
@@ -171,7 +250,8 @@
     save();
     picker.update(task);
     const [, title, guide] = blocks[task.block];
-    byId("track-tag").textContent = (task.block === "3-9" ? "Tasks 3–9" : "Task " + task.block) + "  ·  EGE";
+    showParts();
+    byId("track-tag").textContent = taskName(task) + "  ·  EGE";
     byId("track-title").textContent = title;
     byId("guide").textContent = guide;
     const instructions = {
@@ -304,8 +384,10 @@
     const total = attempt.values.length;
     byId("filled").textContent = result ? "Correct answers · " + result.score + " of " + total :
       task.block === "1" ? "Speaker " + letter(active) : "Answered " + count() + " of " + total;
-    byId("check").disabled = checking() || count() !== total || (!!result && catalog.length < 2);
-    byId("check").textContent = checking() ? "Checking…" : result ? "Next set →" :
+    const next = result && nextPart();
+    byId("check").disabled = checking() || count() !== total || (!!result && !next && sets.length < 2);
+    const nextLabel = next ? taskName(next) + " →" : "Next set →";
+    byId("check").textContent = checking() ? "Checking…" : result ? nextLabel :
       count() === total ? "Check answers" : "Check · " + count() + " of " + total;
     byId("retry").hidden = !result;
     byId("score").textContent = result ? (result.score === total ? "All correct!" :
@@ -315,7 +397,10 @@
 
   byId("check").onclick = async () => {
     if (checking()) return;
-    if (attempt.result) return picker.shuffle();
+    if (attempt.result) {
+      const next = nextPart();
+      return next ? navigate(next) : picker.shuffle();
+    }
     const item = task;
     const current = attempt;
     pending.add(item.id);
@@ -333,6 +418,7 @@
       }
       save();
       picker.update();
+      showParts();
     } catch (error) {
       if (task === item) byId("error").textContent = error.message;
     } finally {
@@ -355,6 +441,7 @@
     timers.get(task).start();
     active = 0;
     track.pause();
+    positions.delete(task);
     track.currentTime = 0;
     save();
     render();
@@ -365,7 +452,7 @@
   async function start() {
     try {
       const [items, history] = await Promise.all([api("/api/listening"), practiceHistory()]);
-      catalog = items;
+      catalog = groupTasks(items);
       results = history?.listening || {};
       draftKey = history?.draft_key;
       try {
@@ -373,10 +460,11 @@
         if (draftKey && draft?.draftKey === draftKey) saved = draft.saved;
       } catch { /* Drafts are optional. */ }
       picker = createPracticePicker({
-        items, describe, select: navigate, hasHistory: !!history,
+        items: catalog, describe, select: navigate, randomItem: randomSet, hasHistory: !!history,
         onBrowse() { track.pause(); stopLine(); timers.get(task).pause(); },
         onClose: resumeTimer,
       });
+      byId("shuffle").disabled = sets.length < 2;
       byId("loading").hidden = true;
       byId("workbook").hidden = false;
       window.addEventListener("hashchange", openTask);

@@ -14,6 +14,28 @@ const listening = ["1-101", "1-202", "2-303"].map(id => {
   return { id, number, block, instruction: "Listen.", questions: [],
     statements: Array.from({ length: 7 }, (_, i) => "Statement " + number + "/" + i) };
 });
+const listeningSets = [
+  ["1-4912", "2-4920", "3-9-4910"],
+  ["1-4915", "2-4930", "3-9-4916"],
+  ["1-4922", "2-4946", "3-9-4921"],
+  ["1-4957", "2-4958", "3-9-4939"],
+  ["1-4960", "2-4961", "3-9-4956"],
+  ["1-4963", "2-8884", "3-9-4962"],
+  ["1-4983", "2-15936", "3-9-6133"],
+  ["1-28064", "2-28065", "3-9-32700"],
+  ["1-40806", "2-89973", "3-9-90046"],
+];
+// Сервер может отдавать задания в произвольном порядке.
+const bank = listeningSets.flat().reverse().map(id => {
+  const block = id.slice(0, id.lastIndexOf("-")), number = id.slice(id.lastIndexOf("-") + 1);
+  return {
+    id, block, number, instruction: "Listen to " + id,
+    statements: block === "3-9" ? [] : Array.from({ length: 7 }, (_, i) => "Statement " + (i + 1)),
+    questions: block !== "3-9" ? [] : Array.from({ length: 7 }, (_, i) => ({
+      text: "Question " + (i + 3), options: ["First", "Second", "Third"],
+    })),
+  };
+});
 const speaking = [
   { id: 101, title: "Музыка" }, { id: 202, title: "School trips" }, { id: 303, title: "Films" },
 ].map(item => ({ ...item, questions: Array.from({ length: 5 }, (_, i) => item.id + " question " + (i + 1)) }));
@@ -21,7 +43,7 @@ const complete = [1, 2, 3, 4, 5];
 const history = { listening: { "1-101": { score: 5, total: 6 } },
   speaking: { 101: complete, 202: [1, 2] } };
 
-async function page(t, name, { hash = "", previous = history, random = 0, submit, storage = {} } = {}) {
+async function page(t, name, { hash = "", previous = history, random = 0, submit, storage = {}, sets = listening } = {}) {
   const errors = [], calls = [];
   const virtualConsole = new VirtualConsole().on("jsdomError", error => errors.push(error.message));
   const dom = new JSDOM(source(name + ".html"), {
@@ -62,7 +84,7 @@ async function page(t, name, { hash = "", previous = history, random = 0, submit
     calls.push(call);
     if (url === "/api/practice/history") return previous
       ? Response.json(previous) : Response.json({}, { status: 503 });
-    if (url === "/api/listening") return Response.json(listening);
+    if (url === "/api/listening") return Response.json(sets);
     if (url === "/api/speaking/interviews") return Response.json(speaking);
     if (url.includes("/audio/")) return new Response(null, { status: 503 });
     if (method === "POST") {
@@ -100,7 +122,8 @@ async function page(t, name, { hash = "", previous = history, random = 0, submit
     get("practice-search").dispatchEvent(new w.Event("input", { bubbles: true }));
   };
   function progress(n) {
-    assert.deepEqual(get("progress").textContent.match(/\d+/g)?.map(Number), [n, 3]);
+    const total = name === "listening" ? sets.length : speaking.length;
+    assert.deepEqual(get("progress").textContent.match(/\d+/g)?.map(Number), [n, total]);
   }
   async function switchTo(button) {
     button.click();
@@ -200,6 +223,127 @@ for (const name of ["listening", "speaking"]) {
     assert.deepEqual(ui.ids(), []);
   });
 }
+
+const parts = ui => [...ui.get("blocks").querySelectorAll("button[data-id]")];
+function assertPart(ui, setNumber, index) {
+  const ids = listeningSets[setNumber - 1], id = ids[index];
+  assert.equal(ui.get("blocks").hidden, false);
+  assert.deepEqual(parts(ui).map(b => b.dataset.id), ids);
+  assert.deepEqual(parts(ui).filter(b => b.getAttribute("aria-current") === "true").map(b => b.dataset.id), [id]);
+  assert.match(ui.get("practice-info").textContent, new RegExp("^Set " + setNumber + "\\b"));
+  assert.equal(ui.w.location.hash, "#" + id);
+  assert.equal(ui.get("track").src, "https://multilingo.test/api/listening/" + id + "/recording");
+  assert.equal(ui.get("instruction").textContent, "Listen to " + id);
+}
+
+test("Listening сохраняет все девять троек независимо от порядка ответа сервера", async t => {
+  const previous = { listening: { "3-9-4910": { score: 4, total: 7 } } };
+  const ui = await page(t, "listening", { sets: bank, hash: "#3-9-4910", previous, random: 0.999 });
+  assertPart(ui, 1, 2);
+  ui.progress(1);
+  ui.open();
+  assert.deepEqual(ui.current(), ["3-9-4910"]);
+  const entries = ui.get("practice-list").querySelectorAll(".practice-section, button[data-id]");
+  assert.deepEqual([...entries].map(node => node.dataset.id || node.firstChild.textContent.trim()),
+    listeningSets.flatMap((ids, i) => ["Set " + (i + 1), ...ids]));
+  ui.filter("done");
+  assert.deepEqual(ui.ids(), ["3-9-4910"]);
+  assert.match(ui.rows()[0].textContent, /4\/7/);
+  ui.filter("todo");
+  assert.equal(ui.rows().length, 26);
+  ui.search("Set 1");
+  assert.deepEqual(ui.ids(), ["1-4912", "2-4920"]);
+  ui.dialog.close();
+  for (const [i, ids] of listeningSets.entries()) {
+    ui.open();
+    await ui.switchTo(ui.rows().find(b => b.dataset.id === ids[1]));
+    assert.equal(ui.dialog.open, false);
+    assertPart(ui, i + 1, 1);
+  }
+  ui.progress(1);
+});
+
+test("Listening начинает новый вариант с Task 1 и меняет весь вариант при случайном выборе", async t => {
+  const ui = await page(t, "listening", { sets: bank, previous: { listening: {} }, random: 0.999 });
+  assertPart(ui, 9, 0);
+  await ui.switchTo(parts(ui)[2]);
+  assertPart(ui, 9, 2);
+  await ui.switchTo(ui.get("shuffle"));
+  assertPart(ui, 8, 0);
+  ui.progress(0);
+});
+
+test("Listening при старте и случайной смене находит первую непройденную часть варианта", async t => {
+  const done = Object.fromEntries(bank.map(item => [item.id, { score: 0, total: item.block === "1" ? 6 : 7 }]));
+  delete done["3-9-4939"];
+  delete done["2-15936"];
+  delete done["3-9-6133"];
+  const ui = await page(t, "listening", { sets: bank, previous: { listening: done } });
+  ui.progress(24);
+  assertPart(ui, 4, 2);
+  await ui.switchTo(ui.get("shuffle"));
+  assertPart(ui, 7, 1);
+  ui.open();
+  ui.filter("todo");
+  assert.deepEqual(ui.ids(), ["2-15936", "3-9-4939", "3-9-6133"]);
+});
+
+test("Listening хранит отдельные черновики для частей варианта при переключении и перезагрузке", async t => {
+  const previous = { listening: {}, draft_key: "a".repeat(64) };
+  const ui = await page(t, "listening", { sets: bank, previous });
+  const selected = page => [...page.get("rows").querySelectorAll(".match, .choice")]
+    .map((b, i) => b.getAttribute("aria-pressed") === "true" ? i : -1).filter(i => i !== -1);
+  ui.get("rows").querySelectorAll(".match")[3].click();
+  await ui.switchTo(parts(ui)[1]);
+  ui.get("rows").querySelectorAll(".choice")[2].click();
+  await ui.switchTo(parts(ui)[2]);
+  assert.deepEqual(selected(ui), []);
+  ui.get("rows").querySelector(".choice").click();
+  await ui.switchTo(parts(ui)[0]);
+  assertPart(ui, 1, 0);
+  assert.deepEqual(selected(ui), [3]);
+  const reload = await page(t, "listening", { sets: bank, previous, hash: "#2-4920", storage: { ...ui.w.sessionStorage } });
+  assertPart(reload, 1, 1);
+  assert.deepEqual(selected(reload), [2]);
+  await reload.switchTo(parts(reload)[2]);
+  assert.deepEqual(selected(reload), [0]);
+  reload.progress(0);
+  assert.ok([...ui.calls, ...reload.calls].every(([method]) => method === "GET"));
+});
+
+test("Listening проверяет три части по отдельности и после последней открывает следующий вариант", async t => {
+  const checks = [];
+  const ui = await page(t, "listening", { sets: bank, previous: { listening: {} }, submit(url, options) {
+    const { answers } = JSON.parse(options.body);
+    checks.push([url, answers]);
+    return Response.json({ score: answers.length, total: answers.length, correct: answers });
+  } });
+  for (const [index, id] of listeningSets[0].entries()) {
+    assertPart(ui, 1, index);
+    const answers = index === 0 ? [1, 2, 3, 4, 5, 6] : Array(7).fill(index);
+    for (const [i, value] of answers.entries()) {
+      const row = ui.get("rows").querySelectorAll(".row")[i];
+      (index === 0 ? row.querySelector(".match") : row.querySelectorAll(".choice")[value - 1]).click();
+    }
+    ui.get("check").click();
+    await tick();
+    assert.equal(checks.length, index + 1);
+    assert.deepEqual(checks[index], ["/api/listening/" + id + "/check", answers]);
+    ui.progress(index + 1);
+    assert.equal(ui.get("retry").hidden, false);
+    assert.match(parts(ui)[index].textContent, index === 0 ? /6\/6/ : /7\/7/);
+    await ui.switchTo(ui.get("check"));
+  }
+  assertPart(ui, 2, 0);
+  assert.equal(checks.length, 3);
+  ui.get("progress").click();
+  assert.deepEqual(ui.ids(), listeningSets[0]);
+  await ui.switchTo(ui.rows()[0]);
+  assertPart(ui, 1, 0);
+  assert.equal(ui.get("retry").hidden, false);
+  assert.equal(ui.get("rows").querySelectorAll(".match.good").length, 6);
+  ui.progress(3);
+});
 
 test("Listening открывает пройденное задание по прямой ссылке, сохраняя результаты в списке", async t => {
   const ui = await page(t, "listening", { hash: "#1-101", random: 0.999 });
@@ -383,4 +527,18 @@ test("Обе страницы передают маркер открытого �
     assert.equal(post[2], previous.draft_key);
     assert.ok(calls.every(([, url]) => !url.includes(previous.draft_key)));
   }
+});
+
+test("Listening возвращает каждую запись к своей позиции при смене задания", async t => {
+  const ui = await page(t, "listening", { sets: bank, hash: "#1-4912" });
+  const player = ui.get("track");
+  Object.defineProperties(player, { readyState: { value: 1 }, duration: { value: 180 } });
+  player.load = () => { player.currentTime = 0; };
+  for (const [part, time, expected] of [[1, 21, 0], [2, 46, 0], [0, 9, 21], [1, 25, 46], [2, 52, 9]]) {
+    player.currentTime = time;
+    await ui.switchTo(parts(ui)[part]);
+    player.dispatchEvent(new ui.w.Event("loadedmetadata"));
+    assert.equal(player.currentTime, expected);
+  }
+  ui.progress(0);
 });
