@@ -38,7 +38,11 @@
               <img src="assets/icons/arrow-left.svg" alt="" class="icon">
             </button>
             <div id="selected-clue">
-              <strong id="position"></strong>
+              <div class="clue-info">
+                <strong id="position"></strong>
+                <button type="button" class="clue-help" id="active-help" aria-label="Hint for current clue"
+                        aria-haspopup="dialog" aria-controls="word-help" title="Get a hint">?</button>
+              </div>
               <p id="definition"></p>
             </div>
             <button type="button" id="next" aria-label="Next clue">
@@ -59,9 +63,28 @@
         <p id="empty">Translations appear here as you solve the clues.</p>
         <ul id="answers" aria-live="polite" aria-relevant="additions"></ul>
       </section>
-      <p id="hint">Select a clue or a square and type in English. Tap a crossing again to switch direction.</p>
+      <p id="hint">Select a clue or a square and type in English. Tap a crossing again to switch direction. Use ? for a hint.</p>
       <p id="demo-note" hidden>Sample puzzle. <a href="vocabulary.html">Save words with definitions and translations</a> to connect at least eight of your own.</p>
     </div>
+    <dialog id="word-help" aria-labelledby="help-title" aria-describedby="help-definition">
+      <div class="help-panel">
+        <div class="help-heading">
+          <h2 id="help-title"></h2>
+          <button type="button" id="help-close" aria-label="Close hint" autofocus>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                 stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
+        <p id="help-definition"></p>
+        <div id="help-pattern" role="img" aria-live="polite" aria-atomic="true"></div>
+        <p id="help-note" hidden>Type the word in the grid to solve it.</p>
+        <div class="help-actions">
+          <button type="button" id="help-letter">Another letter</button>
+          <button type="button" id="help-answer">Show answer</button>
+        </div>
+        <button type="button" id="help-back">Back to puzzle</button>
+      </div>
+    </dialog>
   </main>
   <script src="src/api.js"></script>
   <script src="src/crossword.js"></script>

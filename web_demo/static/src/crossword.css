@@ -106,6 +106,25 @@
   border: 1px solid var(--line);
 }
 .clue-strip button:hover { background: var(--lilac); }
+.clue-info, #clues li { display: flex; align-items: center; gap: 6px; }
+.clue-info { justify-content: center; }
+.clue-help, .clue-strip .clue-help {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 720;
+  background: #f0ecff;
+  color: var(--violet);
+}
+.clue-help:hover, .clue-strip .clue-help:hover { background: var(--violet); color: white; }
+.clue-help:focus-visible { outline-offset: 1px; }
+.clue[aria-pressed=true] + .clue-help { background: var(--lilac); }
+.clue[aria-pressed=true] + .clue-help:hover { background: var(--violet); }
 #selected-clue { flex: 1; text-align: center; overflow-wrap: anywhere; line-height: 1.35; }
 #position { color: var(--violet); font-size: 14px; }
 #position.miss { color: #aa391d; }
@@ -124,6 +143,8 @@
 }
 #clues li + li { margin-top: 4px; }
 .clue {
+  flex: 1;
+  min-width: 0;
   background: transparent;
   display: flex;
   align-items: center;
@@ -173,6 +194,61 @@
 #empty, #hint, #demo-note { color: var(--muted); font-size: 14px; }
 #hint, #demo-note { margin-top: 12px; text-align: center; }
 #demo-note a { text-decoration: underline; text-underline-offset: 3px; }
+/* The hint stays separate from the editable crossword, even at a crossing. */
+#word-help {
+  width: min(460px, 94vw);
+  max-width: 100%;
+  max-height: 90dvh;
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 20px 70px #21153830;
+}
+#word-help::backdrop { background: #211d365e; }
+.help-panel { padding: clamp(16px, 4vw, 26px); container-type: inline-size; }
+.help-heading, .help-actions, #help-pattern { display: flex; gap: 10px; align-items: center; }
+.help-heading { justify-content: space-between; }
+#help-title { color: var(--violet); }
+#help-close {
+  display: grid; place-items: center; width: 38px; height: 38px;
+  border-radius: 50%; background: var(--canvas);
+}
+#help-close:hover { background: var(--lilac); }
+#help-definition { margin-top: 12px; font-size: 17px; overflow-wrap: anywhere; }
+#help-pattern {
+  --tile: min(44px, (100cqw + 3px) / var(--letters) - 3px);
+  justify-content: center;
+  gap: 3px;
+  margin: 22px 0;
+  text-transform: uppercase;
+  font-size: calc(var(--tile) * .59);
+  font-weight: 720;
+}
+#help-pattern span {
+  width: var(--tile);
+  height: calc(var(--tile) * 1.16);
+  display: grid;
+  place-items: center;
+  border-radius: 22%;
+  background: #f2effc;
+  color: var(--violet);
+}
+#help-pattern .given { background: var(--yellow); color: var(--ink); }
+#help-note { margin: -5px 0 16px; font-size: 15px; text-align: center; color: var(--muted); }
+.help-actions { flex-wrap: wrap; }
+.help-actions button, #help-back {
+  font-size: 15px; font-weight: 620; padding: 11px 12px;
+  min-height: 46px; border-radius: 16px;
+}
+.help-actions button { flex: 1 1 145px; }
+#help-letter { background: var(--lilac); color: #443495; }
+#help-letter:hover { background: #d7ceff; }
+#help-answer { background: var(--ink); color: white; }
+#help-answer:hover { background: #42423f; }
+#help-back { margin-top: 8px; width: 100%; background: transparent; color: var(--muted); }
+#help-back:hover { background: var(--canvas); color: var(--ink); }
+.help-actions:has(#help-answer[hidden]) + #help-back { margin-top: 0; background: var(--yellow); color: var(--ink); }
 #puzzle.complete :is(#count, #position) { color: var(--green); }
 #puzzle.complete #count { background: var(--mint); }
 #puzzle.complete .grid-stage { background-color: #e1f7eb; }
@@ -193,6 +269,8 @@
   .square b + span { transform: translate(10%, 16%); }
   .clue-strip { gap: 7px; padding: 10px 8px; min-height: 88px; }
   #definition { font-size: 15px; }
+  .clue { gap: 8px; padding-inline: 8px; }
+  .clue-help, .clue-strip .clue-help { flex-basis: 40px; height: 40px; }
   .clue-heading { padding: 14px 18px 8px; }
   #clues { height: auto; max-height: 310px; flex: auto; }
   .solved { flex-direction: column; align-items: start; gap: 8px; margin-top: 12px; padding: 14px 16px; }
