@@ -171,11 +171,15 @@
     for (const letter of letters) {
       // В B[O]OK после B принимаем и OK, и OOK. При совпадении
       // первой заполняем свободную клетку, оставляя повтор необязательным.
-      if (skipped.startsWith(letter) && letter !== active.word[index]) {
+      if (skipped.startsWith(letter)) {
         skipped = skipped.slice(1);
-        continue;
+        if (letter !== active.word[index]) continue;
+        // При переходе между словами сначала могут идти известные буквы
+        // конца прошлого ответа и начала следующего, затем сама буква.
+        skipped += letter;
+      } else {
+        skipped = "";
       }
-      if (!skipped.startsWith(letter)) skipped = "";
       while (cells[index]?.locked) index++;
       if (index >= cells.length) break;
       cursor = cells[index++];

@@ -200,3 +200,18 @@ test("После сбоя словаря работает повторная з�
   assert.equal($("definition").textContent, data.words[0].definition);
   assert.equal(clue(1).querySelector("img"), null);
 });
+
+test("Быстрый ввод HARBOUR и TRAIN подряд с уже открытыми R и T", async t => {
+  const layout = [
+    ["destination", 0, 6, "down"], ["underground", 0, 11, "down"],
+    ["luggage", 1, 0, "across"], ["passport", 1, 9, "down"],
+    ["station", 5, 3, "down"], ["harbour", 6, 5, "across"],
+    ["train", 8, 3, "across"], ["journey", 10, 2, "across"],
+  ].map(([word, row, col, direction], i) => ({ ...words[i], word, row, col, direction }));
+  const { clue, key, all } = await page(t, { ...round, words: layout });
+  for (const { word, number } of layout) {
+    for (const letter of word) key(letter);
+    assert.ok(clue(number).disabled, word);
+  }
+  assert.equal(all("#answers li").length, 8);
+});
