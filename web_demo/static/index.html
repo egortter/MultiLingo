@@ -7,27 +7,22 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/course.css">
+  <link rel="stylesheet" href="src/avatars.css">
   <link rel="stylesheet" href="src/personal.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="index">
   <header id="site-header"></header>
   <main class="wrap home">
-    <div class="welcome">
-      <h1><span id="greeting">Hello!</span> <img src="assets/wave.svg" alt="" width="42" height="42"></h1>
-      <a class="language" href="start.html#english-level" aria-label="English level and placement test">
-        <img src="assets/flag.svg" alt="" width="24" height="16">
-        English <span id="profile-level" hidden></span>
-      </a>
-    </div>
     <section id="personal" aria-labelledby="personal-topic" hidden>
-      <div class="personal-cover">
+      <div class="personal-cover profile-banner">
         <div class="personal-copy">
-          <div class="personal-label">
+          <a class="personal-label" href="start.html#english-level" title="English level and placement test">
             <img class="icon" src="assets/icons/graduation-cap.svg" alt="">
             <span id="personal-label">Personal lesson</span>
-          </div>
-          <h2 id="personal-topic" aria-live="polite">Learn what you love</h2>
+            <img class="level-arrow" src="assets/icons/chevron-right.svg" alt="" width="16" height="16">
+          </a>
+          <h1 id="personal-topic" aria-live="polite">Learn what you love</h1>
           <p id="personal-caption"></p>
           <div class="personal-completion" hidden>
             <progress id="personal-progress" aria-label="Completed lesson activities"></progress>
@@ -44,11 +39,17 @@
           </div>
           <p id="personal-error" role="alert" hidden></p>
         </div>
-        <img class="personal-art" src="assets/lesson-flight.svg" width="460" height="320" alt="">
+        <a class="portrait" href="start.html#avatars" aria-label="Change avatar" title="Change avatar">
+          <img class="personal-art" src="assets/avatars/mochi.webp" width="180" height="180" alt="">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19zM14 6l4 4"/>
+          </svg>
+        </a>
       </div>
       <div id="personal-library" hidden>
         <details id="personal-details">
-          <summary>Words &amp; activities</summary>
+          <summary><img class="icon" src="assets/icons/book-open.svg" alt="">Words &amp; activities</summary>
           <dl id="personal-words"></dl>
           <p id="personal-loading" role="status"></p>
           <ol id="personal-tasks"></ol>
@@ -56,58 +57,17 @@
       </div>
     </section>
 
-    <section class="hero" aria-labelledby="lesson-title">
-      <div class="hero-copy">
-        <p class="badge"><img class="icon" src="assets/icons/book-open.svg" alt="">
-          <b id="topic">My course</b></p>
-        <h2 id="lesson-title">From words to stories</h2>
-        <p class="description"></p>
-        <a class="primary" href="lesson.html" hidden><span id="start">Start course</span>
-          <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
-      </div>
-      <img class="traveller" src="assets/london.svg" alt="A cat wearing headphones studies a map of London">
-    </section>
-
-    <section class="syllabus" aria-labelledby="outline-title">
+    <details class="syllabus" id="extra-practice">
+      <summary id="outline-title"><img class="icon" src="assets/icons/cards.svg" alt="">Extra practice</summary>
       <div class="outline-heading">
-        <h2 id="outline-title">Course activities</h2>
         <div class="completion">
           <span id="progress" role="status">Loading activities…</span>
-          <progress id="meter" aria-label="Completed activities" hidden></progress>
+          <progress id="meter" aria-label="Completed practice activities" hidden></progress>
         </div>
+        <a id="start" hidden></a>
       </div>
       <div id="outline"></div>
-    </section>
-
-    <section class="practice" aria-labelledby="practice-title">
-      <h2 id="practice-title">Practice</h2>
-      <div class="shortcuts">
-        <a class="shortcut sky" href="listening.html">
-          <img class="sticker" src="assets/headphones.svg" alt="">
-          <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
-          <h3>Listening</h3>
-          <p>EGE · Tasks 1–9</p>
-        </a>
-        <a class="shortcut lilac" href="speaking.html">
-          <img class="sticker" src="assets/mic.svg" alt="">
-          <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
-          <h3 lang="en">Speaking</h3>
-          <p>EGE · Five interview questions</p>
-        </a>
-        <a class="shortcut mint" href="vocabulary.html">
-          <img class="sticker" src="assets/cards.svg" alt="">
-          <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
-          <h3>Dictionary</h3>
-          <p>Words from your lessons</p>
-        </a>
-        <a class="shortcut peach" href="games.html">
-          <img class="sticker" src="assets/gamepad.svg" alt="">
-          <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
-          <h3>Games</h3>
-          <p>Spell words in Snake</p>
-        </a>
-      </div>
-    </section>
+    </details>
   </main>
   <script src="src/api.js"></script>
   <script src="src/home.js"></script>

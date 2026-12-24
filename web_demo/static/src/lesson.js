@@ -1,3 +1,4 @@
+const back = document.querySelector(".back");
 const form = document.querySelector("#exercise");
 const fields = form.querySelector("fieldset");
 const answers = form.querySelector("#answers");
@@ -112,7 +113,6 @@ async function loadLesson() {
   const legend = form.querySelector("legend");
   try {
     if (personalMode) {
-      const back = document.querySelector(".back");
       back.href = "index.html#personal";
       back.querySelector("span").textContent = "My course";
       document.querySelector(".trace").hidden = true;
@@ -145,7 +145,7 @@ async function loadLesson() {
     else if (lesson.choices) showChoices();
     else showText();
     skipLink.href = tasks[index + 1]
-      ? lessonLink(tasks[index + 1]) : (personalMode ? "index.html#personal" : "index.html#outline-title");
+      ? lessonLink(tasks[index + 1]) : back.getAttribute("href");
     if (personalMode && !tasks[index + 1]) skipLink.textContent = "My course";
     skipLink.hidden = false;
     showProgress();
@@ -175,7 +175,7 @@ function finishExercise() {
   button.hidden = true;
   skipLink.hidden = true;
   if (personalMode) showPersonalSteps();
-  nextLink.href = next ? lessonLink(next) : (personalMode ? "index.html#personal" : "index.html");
+  nextLink.href = next ? lessonLink(next) : back.getAttribute("href");
   nextLink.querySelector("span").textContent = next ? "Next" : (personalMode ? "My course" : "Back to course");
   nextLink.hidden = false;
   form.querySelector("#speaking").hidden = !!next;

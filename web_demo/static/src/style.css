@@ -54,7 +54,7 @@ main { padding-block: 36px 56px; }
 
 /* Общая навигация */
 #site-header { background: white; border-bottom: 1px solid var(--line); }
-.header-inner, .header-inner a, nav, .welcome, .welcome h1, .language, .back {
+.header-inner, .header-inner a, nav, .back {
   display: flex;
   align-items: center;
 }
@@ -79,32 +79,6 @@ nav a[aria-current], .profile[aria-current] { color: var(--ink); background: var
 .back:hover { color: var(--ink); }
 .back .icon { width: 19px; }
 
-/* главная и вход в урок */
-.welcome { justify-content: space-between; margin-bottom: 24px; }
-.welcome h1 { gap: 13px; }
-.language {
-  gap: 10px;
-  padding: 7px 10px 7px 14px;
-  background: white;
-  border-radius: 28px;
-  border: 1px solid var(--line);
-  font-size: 15px;
-  font-weight: 550;
-}
-.language img { border-radius: 3px; }
-.language span { font-size: 13px; background: #f0f0ec; border-radius: 10px; font-weight: 700; padding: 3px 8px; }
-.hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--yellow);
-  border-radius: var(--radius);
-  min-height: 318px;
-  padding: 38px 4.1%;
-  display: flex;
-  align-items: center;
-}
-.hero-copy { max-width: 52%; }
 .badge {
   display: inline-flex;
   align-items: center;
@@ -117,8 +91,6 @@ nav a[aria-current], .profile[aria-current] { color: var(--ink); background: var
 }
 .badge span { opacity: .63; }
 .badge .icon { width: 17px; height: 17px; }
-.hero h2 { font-size: clamp(36px, 4.7vw, 56px); font-weight: 790; letter-spacing: -.05em; margin: 19px 0 6px; }
-.description { text-wrap: balance; font-size: 18px; letter-spacing: -.014em; }
 .primary {
   display: inline-flex;
   align-items: center;
@@ -137,44 +109,6 @@ nav a[aria-current], .profile[aria-current] { color: var(--ink); background: var
 .primary .icon { filter: invert(1); width: 22px; height: 22px; }
 .primary:not(:disabled):hover { background: #373737; transform: translateY(-2px); }
 .primary:disabled { background: #65616c; cursor: not-allowed; }
-.hero .primary { margin-top: 31px; }
-.traveller {
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 47%;
-  height: 97%;
-  object-fit: contain;
-  object-position: right bottom;
-  z-index: -1;
-}
-.practice { margin-top: 34px; }
-.shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-top: 18px; }
-.shortcut {
-  position: relative;
-  padding: 19px 27px 24px;
-  border-radius: var(--radius);
-  transition: transform .2s;
-}
-.sticker { width: 109px; height: 96px; margin: 0 0 12px -5px; transition: transform .2s; }
-.circle {
-  position: absolute;
-  top: 21px;
-  right: 22px;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #ffffffbd;
-  transition: background .2s;
-}
-.shortcut p { margin-top: 5px; font-size: 16px; color: #474443; }
-@media (hover: hover) {
-  .shortcut:hover { transform: translateY(-4px); }
-  .shortcut:hover .circle { background: white; }
-  .shortcut:hover .sticker { transform: rotate(-6deg); }
-}
 
 /* Внутренние страницы */
 .paper { background: white; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -375,13 +309,9 @@ dd { color: #525251; }
 @media (max-width: 1030px) {
   .wrap { width: 93%; }
   nav a { padding-inline: 7px; }
-  .shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   nav { gap: 2px; }
   .header-inner { gap: 6px; }
   .brand { font-size: 24px; }
-  .description { max-width: 300px; }
-  .hero { min-height: 290px; padding-block: 30px; }
-  .shortcut { padding: 18px 22px 22px; }
   .board { padding: 22px; }
   .game-title { padding: 22px; min-height: 128px; }
 }
@@ -389,12 +319,6 @@ dd { color: #525251; }
   .header-inner { flex-wrap: wrap; padding-block: 13px 10px; gap: 10px; }
   nav { order: 3; width: 100%; justify-content: space-between; gap: 4px; }
   nav a { flex: 1; justify-content: center; padding: 10px 0; white-space: nowrap; }
-  .traveller { width: 49%; }
-  .welcome h1 { font-size: 31px; }
-  .welcome h1 img { width: 36px; height: auto; }
-  .hero .primary { margin-top: 21px; }
-  .shortcuts { gap: 14px; }
-  .shortcut p { font-size: 14px; }
   .pair { grid-template-columns: minmax(0, 1fr); }
   .games { max-width: 620px; }
   .game-title { min-height: auto; }
@@ -405,31 +329,9 @@ dd { color: #525251; }
   main { padding-block: 25px 38px; }
   nav a { font-size: 14px; gap: 6px; }
   nav .icon { width: 18px; height: 18px; }
-  h1, .welcome h1 { font-size: 28px; }
-  .welcome { margin-bottom: 18px; }
-  .welcome h1 { gap: 8px; }
-  .language { font-size: 13px; gap: 7px; padding: 6px 8px; }
-  .language span { padding: 2px 6px; }
-  .hero { padding: 25px; min-height: 0; }
-  .hero h2 { font-size: clamp(29px, 5.2vw, 36px); margin-top: 14px; }
-  .description { font-size: 16px; }
+  h1 { font-size: 28px; }
   .primary { padding-inline: 21px; min-height: 49px; font-size: 16px; gap: 13px; }
   .badge { font-size: 13px; }
-  .practice { margin-top: 25px; }
-  .practice h2 { font-size: 23px; }
-  .shortcuts { margin-top: 14px; grid-template-columns: 1fr; gap: 12px; }
-  .shortcut {
-    display: grid;
-    grid-template-columns: 76px 1fr auto;
-    grid-template-rows: 1fr 1fr;
-    column-gap: 13px;
-    align-items: center;
-    padding: 14px 18px;
-  }
-  .sticker { grid-row: 1 / 3; width: 76px; height: auto; margin: 0; }
-  .circle { position: static; grid-row: 1 / 3; grid-column: 3; width: 34px; height: 34px; }
-  .shortcut h3 { align-self: end; font-size: 21px; }
-  .shortcut p { align-self: start; margin-top: 3px; }
   .sheet, .lesson-band { padding-inline: 22px; }
   .sheet { padding-block: 24px; }
   .lesson-band { min-height: 115px; }
@@ -442,22 +344,6 @@ dd { color: #525251; }
   .profile { font-size: 14px; padding: 4px; gap: 7px; }
   nav a { flex-direction: column; font-size: 12px; gap: 4px; border-radius: 15px; padding-block: 8px; }
   nav .icon { width: 20px; height: 20px; }
-  .welcome h1 { font-size: 25px; }
-  .welcome h1 img { width: 30px; }
-  .language { font-size: 0; gap: 4px; }
-  .language img { margin-right: -4px; width: 21px; height: 14px; }
-  .hero { flex-direction: column; align-items: stretch; padding: 23px 22px 0; }
-  .hero-copy { max-width: none; }
-  .hero h2 { font-size: clamp(30px, 8.6vw, 40px); margin: 14px 0 6px; }
-  .description { max-width: 272px; }
-  .hero .primary { margin-top: 18px; }
-  .traveller {
-    position: static;
-    width: min(94%, 310px);
-    height: auto;
-    aspect-ratio: 460 / 320;
-    margin: 6px -23px -1px auto;
-  }
   .sheet, .lesson-band, .game-title, .board { padding-inline: 18px; }
   .lesson .lesson-band { padding-right: 0; }
   .lesson-band h1 { font-size: 24px; }
@@ -479,13 +365,6 @@ dd { color: #525251; }
 }
 @media (max-width: 380px) {
   .wrap { width: calc(100% - 24px); }
-  .welcome h1 { font-size: 22px; }
-  .hero { padding: 19px 16px 0; }
-  .traveller { width: 89%; margin: 6px -17px -1px auto; }
-  .shortcut { grid-template-columns: 56px 1fr auto; padding: 15px 12px; gap: 2px 9px; }
-  .sticker { width: 56px; }
-  .shortcut h3 { font-size: 19px; }
-  .shortcut p { font-size: 13px; }
   .tiles { gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -556,9 +435,6 @@ dd { color: #525251; }
   color: #962910;
   font-size: 14px;
 }
-.welcome h1 { min-width: 0; }
-#greeting { overflow-wrap: anywhere; }
-.language { flex: none; }
 @media (min-width: 901px) and (max-width: 1190px) {
   .profile-actions .profile span { display: none; }
   .profile-actions .profile { padding-right: 5px; }

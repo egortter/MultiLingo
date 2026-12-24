@@ -43,14 +43,9 @@ async function loadCourse() {
     const next = tasks.find(task => !task.solved);
     const done = tasks.filter(task => task.solved).length;
     const start = document.querySelector("#start");
-    start.textContent = !next ? "Start again" : done ? "Continue course" : "Start course";
-    start.parentElement.href = "lesson.html?id=" + (next || tasks[0]).exercise_id;
-    start.parentElement.hidden = false;
-    document.querySelector("#topic").textContent = next
-      ? `${next.section_label} · Task ${next.position} of ${tasks.length}` : "Course complete";
-    document.querySelector(".description").textContent = next
-      ? (done ? next.title : "Practise vocabulary and grammar, read two short texts and write about your hobby.")
-      : "You’ve finished all the activities. Choose any one to practise again.";
+    start.textContent = !next ? "Practise again" : done ? "Continue practice" : "Start practice";
+    start.href = "lesson.html?id=" + (next || tasks[0]).exercise_id;
+    start.hidden = false;
     statusLine.textContent = `Completed ${done} of ${tasks.length}`;
     const meter = document.querySelector("#meter");
     meter.max = tasks.length;
@@ -62,18 +57,11 @@ async function loadCourse() {
   }
 }
 
-loadCourse();
-
-async function showProfileLevel() {
-  const chip = document.querySelector("#profile-level");
-  try {
-    const { english_level = "A1" } = await api("/api/me");
-    if (english_level) {
-      chip.textContent = english_level;
-      chip.hidden = false;
-      chip.parentElement.setAttribute("aria-label", "English " + english_level + " · Profile and level test");
-    }
-  } catch { /* The course still works if the profile is unavailable. */ }
+// Возврат из общего упражнения или прямая ссылка на оглавление.
+function openPracticeLink() {
+  if (location.hash === "#outline-title") document.querySelector("#extra-practice").open = true;
 }
 
-showProfileLevel();
+window.addEventListener("hashchange", openPracticeLink);
+openPracticeLink();
+loadCourse();

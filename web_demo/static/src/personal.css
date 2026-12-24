@@ -1,30 +1,30 @@
 /* Личный урок */
-#personal { margin-bottom: 20px; scroll-margin-top: 16px; overflow-wrap: anywhere; }
+#personal { margin-bottom: 16px; scroll-margin-top: 16px; overflow-wrap: anywhere; }
 .personal-cover {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   align-items: center;
   background: var(--yellow);
   border-radius: var(--radius);
-  overflow: hidden;
+  padding: clamp(22px, 2.4vw, 30px) var(--home-inset);
 }
-.personal-copy { padding: clamp(24px, 3.2vw, 40px) 0 clamp(24px, 3.2vw, 40px) clamp(24px, 4vw, 46px); }
 .personal-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 13px;
+  gap: 6px;
+  padding: 6px 10px 6px 13px;
   border-radius: 22px;
   background: #ffffffb8;
   font-size: 15px;
   font-weight: 630;
 }
+.personal-label:hover { background: white; }
 #personal-topic {
-  font-size: clamp(36px, 4.65vw, 55px);
+  font-size: clamp(34px, 4.2vw, 48px);
   letter-spacing: -.05em;
   font-weight: 790;
   line-height: 1.05;
-  margin: 18px 0 11px;
+  margin: 12px 0 6px;
 }
 #personal-caption { font-size: 18px; max-width: 46ch; text-wrap: pretty; }
 #personal-state:empty { display: none; }
@@ -46,10 +46,10 @@
   #personal.preparing #personal-state::before { animation: none; }
 }
 .personal-completion, .personal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
-.personal-actions { margin-top: 24px; }
+.personal-actions { margin-top: 18px; }
 .personal-actions:not(:has(> :not([hidden]))) { display: none; }
 .personal-copy:has(#personal-open:not([hidden])) #personal-state { font-size: 14px; color: #594918; margin-top: 7px; }
-.personal-completion { font-size: 15px; font-weight: 620; margin-top: 15px; gap: 10px; }
+.personal-completion { font-size: 15px; font-weight: 620; margin-top: 12px; gap: 10px; }
 #personal-progress {
   appearance: none;
   border: 0;
@@ -77,17 +77,34 @@
 }
 .personal-actions :is(a, button):not(.primary):hover { text-decoration-thickness: 2px; }
 .personal-actions button:disabled { cursor: progress; }
-.personal-art { width: 100%; height: auto; align-self: center; }
+.personal-cover .portrait {
+  justify-self: center;
+  width: clamp(148px, 18vw, 204px);
+  padding: clamp(12px, 1.6vw, 18px);
+  margin: 0;
+}
+.personal-cover .portrait svg {
+  position: absolute;
+  bottom: 3%;
+  right: 3%;
+  width: 23%;
+  height: auto;
+  padding: 5%;
+  color: white;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.personal-cover .portrait:hover svg { background: #5546b6; }
 #personal:has(#personal-library:not([hidden])) .personal-cover { border-radius: var(--radius) var(--radius) 0 0; }
 #personal-library {
   position: relative;
   background: white;
-  padding: 10px clamp(24px, 4vw, 46px);
+  padding-inline: var(--home-inset);
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 var(--radius) var(--radius);
 }
-#personal-details summary { width: fit-content; padding: 10px 0; cursor: pointer; font-weight: 650; }
+#personal-details[open] { padding-bottom: 12px; }
 #personal-words {
   clear: both;
   display: flex;
@@ -119,48 +136,28 @@
 #personal-steps a:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 .lesson:has(#personal-steps:not([hidden])) { overflow-wrap: anywhere; }
 
-/* При наличии персональных уроков общий курс остаётся рядом в компактном виде. */
-#personal:not([hidden]) + .hero {
-  background: white;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 18px 4%;
-  min-height: 0;
-}
-#personal:not([hidden]) + .hero .hero-copy {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 5px 18px;
-  max-width: none;
-  width: 100%;
-}
-#personal:not([hidden]) + .hero .traveller { display: none; }
-#personal:not([hidden]) + .hero .badge { padding: 0; background: none; color: var(--muted); font-size: 14px; }
-#personal:not([hidden]) + .hero .badge img { filter: none; }
-#personal:not([hidden]) + .hero h2 { font: 690 25px/1.2 Onest, sans-serif; margin: 0; letter-spacing: -.03em; }
-#personal:not([hidden]) + .hero .description { font-size: 15px; color: var(--muted); max-width: none; }
-#personal:not([hidden]) + .hero .primary { margin: 0; grid-column: 2; grid-row: 1 / 4; }
 @media (max-width: 800px) {
-  .personal-cover { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
   #personal-caption { font-size: 16px; }
   .personal-actions { gap: 6px 15px; }
 }
 @media (max-width: 670px) {
-  #personal-topic { font-size: clamp(30px, 7vw, 40px); margin-top: 12px; }
-  .personal-copy { padding: 22px 18px; }
-  .personal-cover { display: block; position: relative; }
-  .personal-art { position: absolute; top: 3px; right: 6px; width: min(22%, 88px); }
-  .personal-label { font-size: 13px; margin-bottom: 7px; }
-  .personal-actions { margin-top: 18px; }
-  #personal-library { padding-inline: 18px; }
+  .personal-cover {
+    grid-template-columns: minmax(0, 1fr) clamp(64px, 20vw, 108px);
+    column-gap: 12px;
+  }
+  .personal-copy { display: contents; }
+  .personal-copy > * { grid-column: 1 / -1; }
+  .personal-label, #personal-topic { grid-column: 1; }
+  .personal-label { justify-self: start; font-size: 13px; gap: 4px; padding: 6px 8px; }
+  #personal-topic { font-size: clamp(28px, 7vw, 38px); }
+  .personal-cover .portrait { grid-area: 1 / 2 / 3 / 3; width: 100%; padding: 8%; }
+  .personal-cover .portrait::before, .personal-cover .portrait::after { display: none; }
+  .personal-cover .portrait svg { width: 32%; right: -3%; bottom: -3%; padding: 7%; }
+  #personal-caption { margin-top: 6px; }
   #personal-tasks { grid-template-columns: 1fr; }
-  #personal:not([hidden]) + .hero { padding: 17px 18px; }
-  #personal:not([hidden]) + .hero .hero-copy { display: block; }
-  #personal:not([hidden]) + .hero h2 { font-size: 22px; margin-block: 5px; }
-  #personal:not([hidden]) + .hero .primary { margin-top: 15px; }
 }
 @media (max-width: 450px) {
+  .personal-label .icon { display: none; }
   .personal-actions :is(button, a) { width: 100%; justify-content: center; }
   #personal-steps { gap: 4px; padding-inline: 6px; }
   #personal-steps a { width: clamp(24px, 8.3vw, 36px); }

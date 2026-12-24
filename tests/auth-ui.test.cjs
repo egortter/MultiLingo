@@ -144,11 +144,14 @@ test("Один аватар не заменяет анкету при входе
   assert.deepEqual(routes, ["start.html"]);
 });
 
-test("После входа видны приветствие без имени, выбранный аватар и кнопка выхода", async t => {
+test("После входа один аватар в шапке и уроке, без отдельного приветствия", async t => {
   const { w, $, routes, posts } = await page(t, {
     url: "index.html", initial: 200, sessionBody: { authenticated: true, avatar: "misty" },
   });
-  assert.equal($("greeting").textContent, "Hello!");
+  assert.equal($("greeting"), null);
+  const portrait = w.document.querySelector("#personal .personal-art");
+  assert.match(portrait.src, /\/misty\.webp$/);
+  assert.equal(portrait.closest("a").getAttribute("href"), "start.html#avatars");
   assert.match(w.document.querySelector(".profile img").src, /\/misty\.webp$/);
   assert.equal(w.document.querySelector(".profile span").textContent, "Profile");
   assert.equal($("signin").hidden, true);
@@ -157,6 +160,13 @@ test("После входа видны приветствие без имени,
   await tick();
   assert.deepEqual(posts().map(c => c.request), ["POST /api/auth/logout"]);
   assert.match(routes[0], /^auth\.html(?:#login)?$/);
+});
+
+test("У гостя и в карточке, и в меню отображается аватар из профиля", async t => {
+  const { w } = await page(t, { url: "index.html", initial: 404, profileStatus: 200, profile: { avatar: "glow" } });
+  for (const selector of [".profile img", "#personal .personal-art"]) {
+    assert.match(w.document.querySelector(selector).src, /\/glow\.webp$/);
+  }
 });
 
 test("Одного логина или строкового флага недостаточно для подтверждения входа", async t => {
