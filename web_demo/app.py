@@ -90,6 +90,7 @@ class Profile(BaseModel):
     display_name: str = Field(default="Learner", min_length=1, max_length=80)
     native_language: str = Field(default="", max_length=60)
     english_level: str = Field(default="A1", min_length=1, max_length=10)
+    avatar: Optional[str] = Field(default=None, min_length=1, max_length=32)
     study_frequency: str = Field(default="", max_length=120)
     interests: list[Literal["music", "film", "science", "games", "sport", "arts"]] = Field(
         default_factory=list, max_length=6

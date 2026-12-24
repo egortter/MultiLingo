@@ -137,9 +137,9 @@
     }
   }
 
-  function showResult({ level, by_level, mistakes }) {
+  function showResult({ level, by_level, mistakes, avatar }) {
     const names = { A1: "Beginner", A2: "Elementary", B1: "Intermediate", B2: "Upper intermediate", C1: "Advanced" };
-    $("questions").elements.namedItem("english_level").value = level;
+    applyTestLevel(level, avatar);
     $("test-level").textContent = level;
     $("test-description").textContent = names[level];
     let right = 0, count = 0;

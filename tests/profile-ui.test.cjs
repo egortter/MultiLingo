@@ -9,7 +9,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
 const dir = process.env.MULTILINGO_STATIC || path.join(__dirname, "../web_demo/static");
 const source = name => readFileSync(path.join(dir, name), "utf8");
 
-function page(t) {
+function page(t, { header = false } = {}) {
   const virtualConsole = new VirtualConsole();
   const errors = [];
   virtualConsole.on("jsdomError", error => errors.push(error.message));
@@ -44,6 +44,7 @@ function page(t) {
   }
   assert.equal(save.disabled, true);
   assert.deepEqual(calls.map(c => [c.method, c.url]), [["GET", "/api/me"]]);
+  if (header) runInContext(source("src/header.js"), dom.getInternalVMContext(), { filename: "src/header.js" });
   return { w, form, save, status, field, selected, calls, routes };
 }
 
@@ -102,6 +103,65 @@ test("Анкета загружает все ответы и сохраняет 
   assert.equal(w.location.hash, "#start");
   await calls[1].reply(200, { saved: true });
   assert.equal(w.location.href, "https://multilingo.test/index.html");
+});
+
+test("На B1 открывается Misty, прежний выбор остаётся до нажатия на нового героя", async t => {
+  const { w, form, field, calls } = page(t);
+  await calls[0].reply(200, { english_level: "A2", avatar: "glow" });
+  const misty = form.querySelector('[value="misty"]');
+  assert.ok(misty.disabled);
+  misty.click();
+  assert.equal(field("avatar").value, "glow");
+  form.querySelector('[value="B1"]').click();
+  assert.ok(!misty.disabled);
+  assert.ok(form.querySelector('[value="ember"]').disabled);
+  assert.equal(field("avatar").value, "glow");
+  misty.click();
+  assert.match(w.document.querySelector("#avatar-preview").src, /\/misty\.webp$/);
+  form.querySelector("#save-avatar").click();
+  assert.equal(calls[1].body.english_level, "B1");
+  assert.equal(calls[1].body.avatar, "misty");
+  await calls[1].reply(200, { saved: true });
+  assert.equal(w.location.hash, "");
+});
+
+test("После понижения уровня можно явно выбрать Mochi вместо закрытой Misty", async t => {
+  const { form, field, save, calls } = page(t);
+  await calls[0].reply(200, { english_level: "B1", avatar: "misty" });
+  form.querySelector('[value="A2"]').click();
+  assert.ok(form.querySelector('[value="misty"]').disabled);
+  assert.equal(field("avatar").value, "");
+  save.click();
+  assert.ok(!("avatar" in calls[1].body));
+  await calls[1].reply(422, {});
+  form.querySelector('[value="mochi"]').click();
+  save.click();
+  assert.equal(calls[2].body.avatar, "mochi");
+  await calls[2].reply(200, { saved: true });
+});
+
+test("Смена аватара не отправляет черновик анкеты и переживает запоздалый ответ о сеансе", async t => {
+  const { w, form, field, calls } = page(t, { header: true });
+  await calls[0].reply(200, { english_level: "B1", avatar: "glow" });
+  assert.equal(calls[1].url, "/api/auth/session");
+  const image = w.document.querySelector(".profile img");
+  const button = form.querySelector("#save-avatar");
+  field("display_name").value = "Robin";
+  form.querySelector('[value="misty"]').click();
+  button.click();
+  assert.ok(button.disabled);
+  assert.deepEqual([calls[2].method, calls[2].url, calls[2].body], ["PUT", "/api/me", { avatar: "misty" }]);
+  await calls[2].reply(503, {});
+  assert.match(image.src, /\/glow\.webp$/);
+  assert.match(form.querySelector("#avatar-note").textContent, /try again/i);
+  button.click();
+  assert.deepEqual(calls[3].body, { avatar: "misty" });
+  await calls[3].reply(200, { saved: true });
+  assert.match(image.src, /\/misty\.webp$/);
+  await calls[1].reply(200, { authenticated: true, avatar: "glow" });
+  assert.match(image.src, /\/misty\.webp$/);
+  assert.equal(field("display_name").value, "Robin");
+  assert.equal(w.location.hash, "#start");
 });
 
 test("При ошибке загрузки нельзя затереть анкету пустыми ответами", async t => {

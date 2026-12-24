@@ -88,6 +88,8 @@ def check(client, path, generate, jobs):
     student = register()
     state("empty")
     state("empty", ensure=True)
+    call("PUT", "/api/me", body={"avatar": "sprout"})
+    assert state("empty", ensure=True)["needs_profile"]
     assert rows() == [] and generate.call_count == 0
     call("PUT", "/api/me", body={"goal": "travel", "english_level": "B1", "interests": ["games"]})
     assert first.started.wait(5), "Saving the profile did not start a lesson"

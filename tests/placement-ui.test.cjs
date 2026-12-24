@@ -73,6 +73,8 @@ async function openTest(t, saved = null) {
 
 test("Тест сохраняет черновик, принимает исправления и подставляет результат сервера в анкету", async t => {
   const { $, dialog, calls, answer } = await openTest(t);
+  const misty = $('[name="avatar"][value="misty"]');
+  assert.ok(misty.disabled);
   await calls[1].reply(200, quiz);
   assert.ok($("#test-next").disabled);
   answer("C");
@@ -96,13 +98,18 @@ test("Тест сохраняет черновик, принимает испр�
   });
   await calls[2].reply(200, score);
   assert.equal($("#test-level").textContent.trim(), "B1");
+  assert.ok(!$("#test-unlock").hidden);
+  assert.match($("#test-unlock").textContent, /Misty/);
   assert.equal($("#test-breakdown").querySelectorAll("li").length, 5);
   $("#test-done").click();
   await settle();
   assert.ok(!dialog.open);
   assert.equal($('[name="english_level"]:checked').value, "B1");
+  assert.ok(!misty.disabled);
+  misty.click();
   $('#questions button[type="submit"]').click();
   assert.equal(calls[3].method, "PUT");
+  assert.equal(calls[3].body.avatar, "misty");
   assert.equal(calls[3].body.english_level, "B1");
   assert.equal(calls[3].body.display_name, "Robin");
   assert.deepEqual(calls[3].body.interests, ["music"]);

@@ -34,6 +34,10 @@ def check_placement(call, profile):
                    {"answers": [{**answers[0], "answer": "D"}, *answers[1:]]}):
         call("POST", PLACEMENT, 422, {**payload, **change})
     assert call("GET", "/api/me", 200).json() == profile
+    call("PUT", "/api/me", 200, {"avatar": "misty"})
+    call("PUT", "/api/me", 422, {"avatar": "ember", "goal": "work", "interests": []})
+    call("PUT", "/api/me", 422, {"avatar": "misty", "english_level": "A2"})
+    assert call("GET", "/api/me", 200).json() == {**profile, "avatar": "misty"}
 
     # Ровно порог для каждого блока. Один пропущенный ответ останавливает
     # повышение, даже если на все более сложные вопросы ответили хорошо.
@@ -48,7 +52,12 @@ def check_placement(call, profile):
         assert result["level"] == level and result["by_level"] == by_level
         assert [m["id"] for m in result["mistakes"]] == [e["id"] for e in answers if e["answer"] is None]
         assert all(m["selected"] is None and m["explanation"] for m in result["mistakes"])
-        assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level}
+        visible = {} if level in ("A1", "A2") else {"avatar": "misty"}
+        assert result.get("avatar") == visible.get("avatar")
+        assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level, **visible}
+        assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True, **visible}
+        if level == "A2":
+            call("PUT", "/api/me", 422, {"avatar": "misty"})
     return payload
 
 
@@ -208,14 +217,14 @@ def check(client, path):
     call("POST", "/api/auth/register", 409, {**student, "login": " " + student["login"].upper() + " "})
     assert {"secure", "httponly", "samesite=strict"} <= {
         item.strip().lower() for item in first.headers["set-cookie"].split(";")}
-    call("GET", "/api/auth/session", 200)
+    assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True}
     assert call("GET", "/api/me", 200).json() == {}
     profile = {"goal": "travel", "display_name": "Rook", "native_language": "Русский",
                    "english_level": "B1", "study_frequency": "3 раза в неделю", "interests": ["music", "sport"]}
     call("PUT", "/api/me", 422, {"occupation": "school", "hobbies": "example"})
     call("PUT", "/api/me", 200, profile)
     placement = check_placement(call, profile)
-    profile = {**profile, "english_level": "C1"}
+    profile = {**profile, "english_level": "C1", "avatar": "misty"}
     for letter in ("a", "b", "b"):
         call("POST", "/api/attempts", 200, {"exercise_id": 1, "answer": letter})
     expected = {"attempts": 3, "correct": 2, "solved": 1}
@@ -265,6 +274,12 @@ def check(client, path):
     call("GET", lesson_url, 404)
     call("POST", lesson_url + "/attempts", 404, personal)
     assert call("GET", "/api/me", 200).json() == {}
+    assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True}
+    call("PUT", "/api/me", 422, {"avatar": "misty"})
+    call("PUT", "/api/me", 422, {"user_id": 1, "avatar": "maple"})
+    call("PUT", "/api/me", 200, {"avatar": "maple"})
+    assert call("GET", "/api/me", 200).json() == {"avatar": "maple"}
+    assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True, "avatar": "maple"}
     assert call("GET", "/api/me/progress", 200).json()["attempts"] == 0
     assert completed() == []
     assert call("GET", "/api/v1/stats?user_id=1", 200).json()["activities"] == {}
@@ -273,7 +288,9 @@ def check(client, path):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         assert db.execute("SELECT english_level FROM users ORDER BY id").fetchall() == [("C1",), ("A1",)]
     print("OK: placement thresholds, retakes, profile fields and session isolation")
-    call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
+    login = call("POST", "/api/auth/login", 200, {**student, "login": student["login"].upper()})
+    assert login.json() == {"authenticated": True}
+    assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True, "avatar": "misty"}
     assert call("GET", "/api/me", 200).json() == profile
     assert call("GET", "/api/me/progress", 200).json() == expected
     assert completed() == [109]

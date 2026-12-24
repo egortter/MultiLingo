@@ -138,9 +138,18 @@ test("Без подтверждения сеанса не переходим к 
   assert.deepEqual(routes, []);
 });
 
-test("После входа видны приветствие без имени, анкета и кнопка выхода", async t => {
-  const { w, $, routes, posts } = await page(t, { url: "index.html", initial: 200 });
+test("Один аватар не заменяет анкету при входе", async t => {
+  const { submit, routes } = await page(t, { profile: { avatar: "maple" } });
+  await submit();
+  assert.deepEqual(routes, ["start.html"]);
+});
+
+test("После входа видны приветствие без имени, выбранный аватар и кнопка выхода", async t => {
+  const { w, $, routes, posts } = await page(t, {
+    url: "index.html", initial: 200, sessionBody: { authenticated: true, avatar: "misty" },
+  });
   assert.equal($("greeting").textContent, "Hello!");
+  assert.match(w.document.querySelector(".profile img").src, /\/misty\.webp$/);
   assert.equal(w.document.querySelector(".profile span").textContent, "Profile");
   assert.equal($("signin").hidden, true);
   assert.equal($("logout").hidden, false);

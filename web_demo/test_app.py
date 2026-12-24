@@ -44,14 +44,50 @@ class DemoTests(unittest.TestCase):
         with TestClient(app) as other:
             self.assertEqual(other.get("/api/me").json(), {})
 
+    def test_avatar_thresholds_and_partial_updates(self):
+        def save(status=200, **changes):
+            self.assertEqual(self.student.put("/api/me", json=changes).status_code, status)
+
+        for starter in ("mochi", "sprout", "maple"):
+            save(avatar=starter)
+            self.assertEqual(self.student.get("/api/me").json(), {"avatar": starter})
+        save(goal="study", interests=["film"])
+        for level, choice in (("A2", "glow"), ("B1", "misty"), ("B2", "ember"),
+                              ("C1", "nova"), ("C2", "halo")):
+            before = self.student.get("/api/me").json()
+            save(422, avatar=choice, goal="work")
+            self.assertEqual(self.student.get("/api/me").json(), before)
+            save(english_level=level)
+            self.assertEqual(self.student.get("/api/me").json(), {**before, "english_level": level})
+            save(avatar=choice)
+            self.assertEqual(self.student.get("/api/me").json(), {
+                "goal": "study", "interests": ["film"], "english_level": level, "avatar": choice,
+            })
+        for invalid in ("not-a-character", None, 123, ""):
+            save(422, avatar=invalid)
+        save(422, english_level="A2", avatar="misty")
+        save(422, english_level="Z9", avatar="halo")
+        self.assertEqual(self.student.get("/api/me").json()["avatar"], "halo")
+        save(english_level="A2", avatar="glow")
+        save(english_level="B1")
+        self.assertEqual(self.student.get("/api/me").json()["avatar"], "glow")
+        with TestClient(app) as other:
+            self.assertEqual(other.get("/api/me").json(), {})
+
     def test_guest_placement_preserves_profile(self):
         route = "/api/me/placement"
         profile = {"goal": "travel", "interests": ["music"], "english_level": "B2"}
-        self.student.put("/api/me", json=profile)
+        self.student.put("/api/me", json={**profile, "avatar": "misty"})
         quiz = self.student.get(route).json()
         body = {"version": quiz["version"], "answers": [{"id": q["id"], "answer": None} for q in quiz["questions"]]}
         self.assertEqual(self.student.post(route, json=body).json()["level"], "A1")
         self.assertEqual(self.student.get("/api/me").json(), {**profile, "english_level": "A1"})
+        self.student.put("/api/me", json={"english_level": "B1"})
+        self.assertEqual(self.student.get("/api/me").json(), {**profile, "english_level": "B1", "avatar": "misty"})
+        self.student.post(route, json=body)
+        self.student.put("/api/me", json={"avatar": "sprout"})
+        self.student.put("/api/me", json={"english_level": "B2"})
+        self.assertEqual(self.student.get("/api/me").json(), {**profile, "avatar": "sprout"})
         self.assertEqual(self.student.get("/parts/placement_source.py").status_code, 404)
 
     def test_practice_sections(self):
@@ -63,6 +99,11 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(len(game["letters"]), 5)
 
     def test_static_files(self):
+        from parts.avatars import MIN_LEVEL
+        for avatar in MIN_LEVEL:
+            response = self.student.get(f"/assets/avatars/{avatar}.webp")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content[8:12], b"WEBP")
         for page in ("index", "lesson", "start", "vocabulary", "speaking", "games"):
             response = self.student.get("/" + page + ".html")
             self.assertEqual(response.status_code, 200)

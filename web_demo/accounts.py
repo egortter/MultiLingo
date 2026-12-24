@@ -80,6 +80,11 @@ def initialize(backend):
             raise RuntimeError("Ожидается схема users Тимофея с login_hash без login и email")
         word_store.initialize(db)
         initialize_practice(db)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS user_avatars (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                avatar TEXT NOT NULL
+            )""")
     if "login" not in backend.UserRegister.model_fields or "login" not in backend.LoginRequest.model_fields:
         raise RuntimeError("API должен принимать login при регистрации и входе")
     seed_statistics(backend)
@@ -199,7 +204,7 @@ def configured_accounts(app, guest_user, guest_data):
 
     @app.get("/api/auth/session")
     def session(user: dict = Depends(current)):
-        return {"authenticated": True}
+        return {"authenticated": True, **data.get_avatar(user["id"], user["english_level"])}
 
     @app.post("/api/auth/logout", status_code=204)
     def logout(request: Request):
