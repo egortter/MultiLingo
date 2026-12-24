@@ -1,0 +1,279 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const grid = $("grid"), clues = $("clues"), input = $("entry");
+  const squares = new Map();
+  let words = [], active, cursor, solved, skipped = "";
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function cellAt(row, col) {
+    const key = row + "," + col;
+    if (!squares.has(key)) {
+      const button = element("button");
+      button.type = "button";
+      button.className = "square";
+      button.tabIndex = -1;
+      button.dataset.row = row;
+      button.dataset.col = col;
+      button.style.gridArea = (row + 1) + " / " + (col + 1);
+      const letter = element("span");
+      button.append(letter);
+      const cell = { button, letter, words: [], row, col, locked: false };
+      button.onclick = () => pick(cell);
+      grid.append(button);
+      squares.set(key, cell);
+    }
+    return squares.get(key);
+  }
+
+  function addWord(word) {
+    const across = word.direction === "across";
+    word.cells = Array.from(word.word, (_, i) => {
+      const cell = cellAt(word.row + (across ? 0 : i), word.col + (across ? i : 0));
+      cell.words.push(word);
+      if (i === 0) cell.button.prepend(element("b", word.number));
+      return cell;
+    });
+    const item = element("li");
+    const button = word.clue = element("button");
+    button.type = "button";
+    button.className = "clue";
+    button.append(element("b", word.number + (across ? " →" : " ↓")),
+                  element("span", word.definition), element("small", word.word.length));
+    button.onclick = () => {
+      select(word);
+      // После выбора из списка под полем вернём саму сетку в видимую область.
+      if (window.matchMedia?.("(max-width: 780px)").matches) {
+        grid.closest(".play-board").scrollIntoView({ block: "nearest" });
+      }
+    };
+    item.append(button);
+    clues.append(item);
+  }
+
+  function showCursor() {
+    for (const cell of squares.values()) {
+      const { button, letter, row, col } = cell;
+      button.classList.toggle("selected", cell.words.includes(active));
+      button.classList.toggle("locked", cell.locked);
+      button.disabled = cell.words.every(w => w.solved);
+      if (cell === cursor) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+      button.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) +
+        ", " + (letter.textContent || "blank"));
+    }
+    if (!active) return;
+    const label = active.number + " " + active.direction;
+    input.setAttribute("aria-label", label + ". " + active.definition + " Letter " +
+      (active.cells.indexOf(cursor) + 1) + " of " + active.cells.length + ". " +
+      (cursor.letter.textContent || "Blank"));
+    const miss = active.cells.every(cell => cell.letter.textContent);
+    $("position").classList.toggle("miss", miss);
+    $("position").textContent = label + " · " + active.cells.length + " letters" +
+      (miss ? " · Try again" : "");
+  }
+
+  function select(word, cell, focus = true) {
+    active = word;
+    const first = word.cells.find(c => !c.locked);
+    cursor = cell && !cell.locked ? cell : first;
+    // Можно набирать всё слово или пропускать уже разгаданные пересечения.
+    skipped = cursor === first ? word.word.slice(0, word.cells.indexOf(first)) : "";
+    for (const other of words) other.clue.setAttribute("aria-pressed", other === word);
+    $("definition").textContent = word.definition;
+    const box = clues.getBoundingClientRect(), line = word.clue.getBoundingClientRect();
+    if (line.bottom > box.bottom) clues.scrollTop += line.bottom - box.bottom + 5;
+    if (line.top < box.top) clues.scrollTop += line.top - box.top - 5;
+    showCursor();
+    if (focus) input.focus({ preventScroll: true });
+  }
+
+  function pick(cell) {
+    const choices = cell.words.filter(word => !word.solved);
+    if (!choices.length) return;
+    let word = choices.includes(active) ? active : choices[0];
+    if (cell === cursor && choices.length === 2) word = choices.find(w => w !== active);
+    select(word, cell);
+  }
+
+  function move(step) {
+    if (!active) return;
+    let index = words.indexOf(active);
+    do { index = (index + step + words.length) % words.length; } while (words[index].solved);
+    select(words[index]);
+  }
+
+  function solve(word) {
+    word.solved = true;
+    word.clue.disabled = true;
+    word.clue.setAttribute("aria-pressed", "false");
+    word.clue.lastElementChild.textContent = "✓";
+    for (const cell of word.cells) cell.locked = true;
+    const chip = element("li");
+    const translation = element("span", word.translation);
+    translation.lang = "ru";
+    chip.append(element("b", word.number + ". " + word.word), " — ", translation);
+    $("answers").append(chip);
+    $("empty").hidden = true;
+    $("count").textContent = ++solved + " / " + words.length;
+  }
+
+  function check() {
+    // Одна буква может одновременно завершить оба слова на пересечении.
+    for (const word of words) {
+      if (!word.solved && word.cells.every((cell, i) => cell.letter.textContent === word.word[i])) {
+        solve(word);
+      }
+    }
+    if (solved === words.length) {
+      active = cursor = null;
+      input.disabled = true;
+      $("previous").hidden = $("next").hidden = true;
+      $("puzzle").classList.add("complete");
+      $("position").classList.remove("miss");
+      $("position").textContent = "Puzzle complete!";
+      $("definition").textContent = "You solved all " + solved + " words.";
+      $("restart").focus({ preventScroll: true });
+      showCursor();
+    } else if (active.solved) {
+      const suffix = skipped;
+      move(1);
+      skipped = suffix + skipped;
+    } else if (cursor.locked) {
+      select(active);
+    } else {
+      showCursor();
+    }
+  }
+
+  function type(text) {
+    if (!active) return;
+    const letters = text.toLowerCase().replace(/[^a-z]/g, "");
+    if (!letters) {
+      $("position").textContent = "Use English letters A–Z";
+      return;
+    }
+    const cells = active.cells;
+    let index = cells.indexOf(cursor);
+    if (letters.length === cells.length) {
+      // Вставка целого слова с начала не меняет разгаданные пересечения.
+      cells.forEach((cell, i) => {
+        if (!cell.locked) cell.letter.textContent = letters[i];
+      });
+      skipped = "";
+      check();
+      return;
+    }
+    for (const letter of letters) {
+      // В B[O]OK после B принимаем и OK, и OOK. При совпадении
+      // первой заполняем свободную клетку, оставляя повтор необязательным.
+      if (skipped.startsWith(letter) && letter !== active.word[index]) {
+        skipped = skipped.slice(1);
+        continue;
+      }
+      if (!skipped.startsWith(letter)) skipped = "";
+      while (cells[index]?.locked) index++;
+      if (index >= cells.length) break;
+      cursor = cells[index++];
+      cursor.letter.textContent = letter;
+      while (cells[index]?.locked) skipped += cells[index++].letter.textContent;
+      if (cells[index]) cursor = cells[index];
+    }
+    check();
+  }
+
+  function erase(backward) {
+    skipped = "";
+    if (backward && !cursor.letter.textContent) {
+      const previous = active.cells.slice(0, active.cells.indexOf(cursor)).reverse().find(c => !c.locked);
+      if (previous) cursor = previous;
+    }
+    cursor.letter.textContent = "";
+    showCursor();
+  }
+
+  function arrow(key) {
+    const horizontal = key === "ArrowRight" || key === "ArrowLeft";
+    const step = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
+    const direction = horizontal ? "across" : "down";
+    const word = cursor.words.find(w => !w.solved && w.direction === direction);
+    if (!word) return;
+    let i = word.cells.indexOf(cursor) + step;
+    while (word.cells[i]?.locked) i += step;
+    select(word, word.cells[i] || cursor);
+  }
+
+  document.addEventListener("keydown", event => {
+    if (!active || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.target !== document && event.target !== document.body && event.target !== input) return;
+    const key = event.key;
+    if (/^[a-z]$/i.test(key)) type(key);
+    else if (/^[а-яё]$/i.test(key)) type(key);
+    else if (key === "Backspace" || key === "Delete") erase(key === "Backspace");
+    else if (key.startsWith("Arrow")) arrow(key);
+    else if (key === "Enter") move(event.shiftKey ? -1 : 1);
+    else if (key === " ") pick(cursor);
+    else return;
+    event.preventDefault();
+  });
+
+  // Невидимый пробел оставляет экранной клавиатуре символ для Backspace.
+  input.value = "\u200b";
+  input.addEventListener("input", event => {
+    if (event.isComposing || !active) return;
+    const text = input.value.replace(/\u200b/g, "");
+    input.value = "\u200b";
+    if (event.inputType === "deleteContentBackward") erase(true);
+    else if (text) type(text);
+  });
+  input.addEventListener("paste", event => {
+    event.preventDefault();
+    type(event.clipboardData.getData("text"));
+  });
+  $("previous").onclick = () => move(-1);
+  $("next").onclick = () => move(1);
+
+  function render(round) {
+    words = round.words.map(word => ({ ...word, solved: false }));
+    solved = 0;
+    squares.clear();
+    grid.replaceChildren();
+    clues.replaceChildren();
+    $("answers").replaceChildren();
+    words.forEach(addWord);
+    grid.style.setProperty("--cols", 1 + Math.max(...Array.from(squares.values(), c => c.col)));
+    grid.style.setProperty("--rows", 1 + Math.max(...Array.from(squares.values(), c => c.row)));
+    $("count").textContent = "0 / " + words.length;
+    $("source").textContent = round.source === "personal" ? "My words" : "Sample";
+    $("demo-note").hidden = round.source === "personal";
+    $("puzzle").classList.remove("complete");
+    $("previous").hidden = $("next").hidden = $("empty").hidden = input.disabled = false;
+    $("source").hidden = $("puzzle").hidden = false;
+    $("status").hidden = true;
+    clues.scrollTop = 0;
+    select(words[0], null, false);
+  }
+
+  async function load() {
+    $("restart").disabled = true;
+    $("status").textContent = "Building your crossword…";
+    $("status").hidden = false;
+    try {
+      const round = await api("/api/games/crossword");
+      render(round);
+      $("restart").querySelector("span").textContent = "New puzzle";
+    } catch (error) {
+      $("status").textContent = error.status === 409 ? error.message : "Couldn’t load the puzzle. Please try again.";
+      $("restart").querySelector("span").textContent = "Try again";
+    } finally {
+      $("restart").disabled = false;
+    }
+  }
+
+  $("restart").onclick = load;
+  load();
+})();

@@ -1,0 +1,22 @@
+--- a/fetch_site.py
++++ b/fetch_site.py
+@@ -28,2 +28,3 @@
+ BLAST = "eng_games/functionworldblast.py"
++CROSSWORD = "eng_games/crossword.py"
+ INTERVIEWS = "Audio/Speaking/task_41/"
+@@ -65,3 +66,3 @@
+         return False
+-    return name in {GAME, BLAST} or name in AUDIO or (
++    return name in {GAME, BLAST, CROSSWORD} or name in AUDIO or (
+         parts[0] == "web_demo" and Path(name).suffix[1:].lower() in TYPES
+@@ -107,3 +108,3 @@
+     git(*fetch, "--depth=1", "origin", sha)
+-    blobs = tree_files(repo, sha, "web_demo/", GAME, BLAST, INTERVIEWS, *sorted(AUDIO))
++    blobs = tree_files(repo, sha, "web_demo/", GAME, BLAST, CROSSWORD, INTERVIEWS, *sorted(AUDIO))
+     with_listening = "web_demo/parts/listening_bank.py" in blobs or LIVE_SECTIONS.is_file()
+@@ -174,3 +175,4 @@
+     # stops this release before the running site or its sessions are touched.
+-    git("-C", str(site), "apply", "--include=web_demo/*", f"--include={GAME}", str(LIVE_SECTIONS))
++    git("-C", str(site), "apply", "--include=web_demo/*", f"--include={GAME}",
++        f"--include={CROSSWORD}", str(LIVE_SECTIONS))
+     for name in ("parts/listening_bank.py", "dictionary_service.py", "static/src/selection.js"):

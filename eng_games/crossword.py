@@ -37,28 +37,29 @@ def _placements(word, grid, starts, anchors, bounds, rng):
             if (row, col) in starts or pos in tested:
                 continue
             tested.add(pos)
-            if (row < bottom - SIDE or col < right - SIDE
-                    or row + len(word) * dr > top + SIDE or col + len(word) * dc > left + SIDE):
+            new_bounds = (min(top, row), min(left, col),
+                          max(bottom, row + len(word) * dr), max(right, col + len(word) * dc))
+            height, width = new_bounds[2] - new_bounds[0], new_bounds[3] - new_bounds[1]
+            if height > SIDE or width > SIDE:
                 continue
             crossings = _fits(grid, word, *pos)
             if crossings:
-                new_bounds = (min(top, row), min(left, col),
-                              max(bottom, row + len(word) * dr), max(right, col + len(word) * dc))
-                height, width = new_bounds[2] - new_bounds[0], new_bounds[3] - new_bounds[1]
+                # Предпочитаем компактное поле с несколькими пересечениями.
                 score = max(height, width) + height + width - 3 * crossings + rng.random()
                 options.append((score, pos, new_bounds))
     return sorted(options)
 
 
 def _attempt(pool, target, rng):
-    limit = 64 if len(pool) == MIN_WORDS else 20
-    seen = set()
-    best, result = (0,), []
     # При тупике перебираем другие пересечения. Лимит не даёт уйти в полный
     # перебор для слов, которые нельзя связать на поле такого размера.
+    limit = 64 if len(pool) == MIN_WORDS else 20
+    remaining = 12000  # Пары одинаковых букв, в том числе в словах с повторами.
+    seen = set()
+    best, result = (0,), []
 
     def visit(entries, grid, bounds):
-        nonlocal best, result
+        nonlocal best, result, remaining
         key = frozenset(entries.items())
         if key in seen:
             return
@@ -73,6 +74,7 @@ def _attempt(pool, target, rng):
         if len(entries) == target or len(seen) >= limit:
             return
 
+        # На каждую букву можно поставить поперечное слово, поменяв dr и dc.
         starts = set()
         anchors = defaultdict(list)
         for word, (row, col, dr, dc) in entries.items():
@@ -82,11 +84,14 @@ def _attempt(pool, target, rng):
         for word in pool:
             if word in entries:
                 continue
+            remaining -= sum(len(anchors[ch]) for ch in word)
+            if remaining < 0:
+                return
             for _, pos, new_bounds in _placements(word, grid, starts, anchors, bounds, rng):
                 row, col, dr, dc = pos
                 cells = {(row + i * dr, col + i * dc): ch for i, ch in enumerate(word)}
                 visit({**entries, word: pos}, {**grid, **cells}, new_bounds)
-                if len(seen) >= limit or best[0] == target:
+                if remaining < 0 or len(seen) >= limit or best[0] == target:
                     return
 
     first = pool[0]
@@ -98,7 +103,11 @@ def _attempt(pool, target, rng):
 
 
 def make_layout(words, *, rng=None):
-    """Все входные слова уникальны, состоят из 2–15 букв a–z. Координаты от нуля."""
+    """Разместить 8–15 разных слов из списка (2–15 букв a–z) либо вернуть [].
+
+    Начальные клетки уникальны и отсортированы сверху вниз, слева направо.
+    Нумерация координат от нуля.
+    """
     if len(words) < MIN_WORDS:
         return []
     rng = rng or random
