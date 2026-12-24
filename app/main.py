@@ -17,7 +17,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .db import get_connection, init_db
 from .schemas import (
-    ALLOWED_ACTIVITY_TYPES,
+    AWARD_ACTIVITY_TYPES,
     AttemptCreate,
     GoalPatch,
     InterestsReplace,
@@ -413,7 +413,7 @@ def _achievements(ctx: dict) -> list[dict]:
             "title": title,
             "description": description,
             "unlocked": bool(unlocked),
-            "progress": {"current": min(current, target), "target": target},
+            "progress": {"current": target if unlocked else min(current, target), "target": target},
         })
 
     total_seconds = ctx["total_seconds"]
@@ -498,13 +498,13 @@ def _achievements(ctx: dict) -> list[dict]:
         weekend_count >= 1, weekend_count, 1)
 
     # разнообразие
-    all_types_count = len(activities)
+    all_types_count = len(AWARD_ACTIVITY_TYPES.intersection(activities))
     add("all_rounder", "Мастер на все руки", "Попробуй 5 разных типов активности",
         all_types_count >= 5, all_types_count, 5)
     add("all_types_day", "How did we get here?",
         "Попробуй все типы активности за один день",
-        ctx["max_types_in_day"] >= len(ALLOWED_ACTIVITY_TYPES),
-        ctx["max_types_in_day"], len(ALLOWED_ACTIVITY_TYPES))
+        ctx["max_types_in_day"] >= len(AWARD_ACTIVITY_TYPES),
+        ctx["max_types_in_day"], len(AWARD_ACTIVITY_TYPES))
 
     # профиль
     add("profile_complete", "Полный профиль",
@@ -793,6 +793,7 @@ def stats(user: dict = Depends(get_current_user)):
             """
             SELECT COUNT(*) AS c FROM attempts a
             WHERE a.user_id = ?
+              AND a.activity_type NOT GLOB 'minigame_*'
               AND (
                 (a.score IS NOT NULL AND a.score = 0)
                 OR (
@@ -824,12 +825,14 @@ def stats(user: dict = Depends(get_current_user)):
             (user["id"],),
         ).fetchone()
 
+        # Карточки и устаревшие ключи не могут заменить пропущенное занятие.
+        placeholders = ",".join("?" for _ in AWARD_ACTIVITY_TYPES)
         day_types_row = connection.execute(
             "SELECT COALESCE(MAX(types), 0) AS max_types FROM ("
             "  SELECT day, COUNT(DISTINCT activity_type) AS types "
-            "  FROM daily_stats WHERE user_id = ? GROUP BY day"
+            f"  FROM daily_stats WHERE user_id = ? AND activity_type IN ({placeholders}) GROUP BY day"
             ")",
-            (user["id"],),
+            (user["id"], *AWARD_ACTIVITY_TYPES),
         ).fetchone()
 
         profile = connection.execute(

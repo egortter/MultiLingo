@@ -5,10 +5,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-ALLOWED_ACTIVITY_TYPES = frozenset({
+AWARD_ACTIVITY_TYPES = frozenset({
     "speaking", "listening", "reading", "writing",
-    "vocabulary", "grammar", "minigame_snake", "minigame_wordblast", "minigame_fillword", "minigame_crossword"
+    "vocabulary", "grammar", "minigame_snake", "minigame_wordblast",
+    "minigame_fillword", "minigame_crossword",
 })
+# Оценки карточек записываются в Progress отдельно от десяти видов занятий для наград.
+ALLOWED_ACTIVITY_TYPES = AWARD_ACTIVITY_TYPES | {"flashcards"}
 
 
 class UserRegister(BaseModel):
