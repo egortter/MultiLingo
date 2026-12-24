@@ -1,6 +1,6 @@
 """Профиль, интересы и результаты в схеме API Тимофея."""
 
-from parts import course
+from parts import avatars, course
 
 # До появления типов заданий номер хранился прямо в attempts.activity_type.
 # Теперь он остаётся в наблюдении, чтобы различать задания внутри одного типа.
@@ -41,27 +41,41 @@ class AccountData:
         self.backend = backend
         self.on_profile_saved = None
 
+    def get_avatar(self, user_id, level):
+        with self.backend.get_connection() as db:
+            row = db.execute("SELECT avatar FROM user_avatars WHERE user_id = ?", (user_id,)).fetchone()
+        return avatars.visible(row["avatar"], level) if row else {}
+
     def get_profile(self, user_id):
         # get_profile работает с уже загруженным пользователем. В ответ формы
         # попадают только разрешённые поля, независимо от расширения схемы.
         with self.backend.get_connection() as db:
             row = db.execute("""
-                SELECT display_name, native_language, english_level, learning_goal, study_frequency
-                FROM users WHERE id = ?
+                SELECT display_name, native_language, english_level, learning_goal, study_frequency, avatar
+                FROM users LEFT JOIN user_avatars ON user_avatars.user_id = users.id
+                WHERE users.id = ?
             """, (user_id,)).fetchone()
+        avatar = avatars.visible(row["avatar"], row["english_level"])
         profile = self.backend.get_profile(user=dict(row))
         interests = self.backend.get_interests(user={"id": user_id})
         if (not interests and not profile["learning_goal"] and not profile["study_frequency"]
                 and not profile["native_language"] and profile["english_level"] == "A1"
                 and profile["display_name"] in ("Learner", "")):
-            return {}
+            return avatar
         result = {field: profile[field] for field in PROFILE_FIELDS}
+        result.update(avatar)
         result["goal"] = result.pop("learning_goal") or None
         result["interests"] = sorted(i["name"].lower() for i in interests
                                      if i["name"].lower() in FORM_INTERESTS)
         return result
 
     def save_profile(self, user_id, profile):
+        if "avatar" in profile:
+            level = profile.get("english_level")
+            if level is None:
+                with self.backend.get_connection() as db:
+                    level = db.execute("SELECT english_level FROM users WHERE id = ?", (user_id,)).fetchone()[0]
+            avatars.check_choice(profile["avatar"], level)
         owner = {"id": user_id}
         fields = {k: profile[k] for k in PROFILE_FIELDS if k in profile}
         if "goal" in profile:
@@ -86,6 +100,12 @@ class AccountData:
             self.backend.update_profile(patch, user=owner)
         if replacement is not None:
             self.backend.replace_interests(replacement, user=owner)
+        if "avatar" in profile:
+            with self.backend.get_connection() as db:
+                db.execute("""
+                    INSERT INTO user_avatars (user_id, avatar) VALUES (?, ?)
+                    ON CONFLICT (user_id) DO UPDATE SET avatar = excluded.avatar
+                """, (user_id, profile["avatar"]))
         if self.on_profile_saved and (fields or replacement is not None):
             self.on_profile_saved(user_id, profile_saved=True)
 

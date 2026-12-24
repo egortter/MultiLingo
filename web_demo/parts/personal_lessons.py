@@ -255,7 +255,7 @@ def install(app, current_user, backend, get_profile):
                 return state
             elif not profile_saved and not db.execute(
                     "SELECT 1 FROM personal_lessons WHERE user_id=? AND source='generated' LIMIT 1",
-                    (uid,)).fetchone() and not get_profile(uid):
+                    (uid,)).fetchone() and not (get_profile(uid).keys() - {"avatar"}):
                 return dict(state, needs_profile=True)
             db.execute("""INSERT INTO personal_lessons(user_id,source,status,level,previous_lesson_id)
                           VALUES (?,'generated','queued',?,?)""", (uid, level, previous))

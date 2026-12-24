@@ -2,6 +2,8 @@
 from itertools import count
 from threading import Lock
 
+from parts import avatars
+
 profiles = {}
 attempts = {}
 listening_bests = {}
@@ -11,11 +13,18 @@ lock = Lock()
 
 
 def get_profile(user_id):
-    return profiles.get(user_id, {})
+    with lock:
+        profile = profiles.get(user_id, {}).copy()
+    choice = profile.pop("avatar", None)
+    return {**profile, **avatars.visible(choice, profile.get("english_level"))}
 
 
 def save_profile(user_id, profile):
-    profiles[user_id] = profile
+    with lock:
+        updated = {**profiles.get(user_id, {}), **profile}
+        if "avatar" in profile:
+            avatars.check_choice(profile["avatar"], updated.get("english_level"))
+        profiles[user_id] = updated
 
 
 def save_attempt(user_id, exercise_id, is_correct, duration_seconds=0):

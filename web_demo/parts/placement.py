@@ -80,5 +80,5 @@ def install(app, current_user, data, cookie):
                 db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, english_level, updated_at)")
                 db.execute("INSERT INTO users (id) VALUES (?)", (user_id,))
                 level, by_level = bind(lambda: db)(user_id, answers)
-            data.save_profile(user_id, {**data.get_profile(user_id), "english_level": level})
+            data.save_profile(user_id, {"english_level": level})
         return {"level": level, "by_level": by_level, "mistakes": mistakes}
