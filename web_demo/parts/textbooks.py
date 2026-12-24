@@ -12,11 +12,11 @@ from fastapi import Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from parts import textbook_progress
-from parts.textbook_sources import source_link
+from parts.textbook_sources import source_link, workbook_link
 
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-PUBLIC = ("id", "title", "intro", "topic", "activity", "question", "choices", "rule", "example", "source")
+PUBLIC = ("id", "title", "topic", "activity", "question", "choices", "rule", "example", "source")
 HERE = Path(__file__).parent
 
 
@@ -50,7 +50,9 @@ def load_bank():
             raise ValueError(f"Invalid textbook task {row['id']}")
         ids.add(row["id"])
         questions.add(question)
-        bank[row["level"]][row["id"]] = row
+        tasks = bank[row["level"]]
+        row["workbook"] = workbook_link(row["level"], len(tasks) + 1)
+        tasks[row["id"]] = row
     return bank
 
 
@@ -220,6 +222,7 @@ class Practice:
             if task is None:
                 return response
             response["task"] = {key: task[key] for key in PUBLIC}
+            response["task"]["workbook"] = task["workbook"]
             response["task"]["link"] = source_link(task)
             if event is not None:
                 response["task"]["attempt"] = event["attempt"]

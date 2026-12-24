@@ -1,4 +1,4 @@
-"""Resolve the bank's references locally. Only known publisher URLs can be returned."""
+"""The MultiLingo workbook contains the question. Other PDFs cover related topics."""
 import re
 
 
@@ -21,19 +21,30 @@ _HANDBOOKS = {
 _AGI_SAMPLE = "https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf"
 
 
+PER_PAGE = 4
+
+
+def workbook_link(level, number):
+    page = (number - 1) // PER_PAGE + 1
+    return dict(number=number, page=page, url=f"/workbook-{level}.pdf#page={page}")
+
+
 def source_link(task):
-    """Return a page, book listing, or publisher link without exposing local PDFs."""
+    """Return only PDF reading material. The matching Spotlight scan stays local."""
     series, _, reference = task.get("reference", "").partition("-")
     if not reference:
         return None
     if series == "spot9":
-        # Exercises use the 2010 edition. The publisher previews the 2023 edition.
-        return dict(kind="publisher", url="https://media.prosv.ru/content/item/13447/")
+        page = task.get("pdf_page")
+        printed = task.get("book_page")
+        if type(page) is int and 1 <= page <= 213 and type(printed) is int:
+            return dict(kind="local", page=page, printed=printed)
+        return None
     if series == "agi":
         # The 4th edition sample alternates explanations and exercises for units 25–29.
         match = re.fullmatch(r"(2[5-9])\.([1-4])", reference)
         if not match or (match[2] == "4" and match[1] not in ("26", "27")):
-            return dict(kind="book", url="https://shop.cambridge.org/english/product/2700216595")
+            return None
         url = _AGI_SAMPLE
         page = 2 * (int(match[1]) - 24)
     elif series == "exam":
@@ -53,4 +64,5 @@ def source_link(task):
             return None
     else:
         return None
-    return dict(kind="page", url=f"{url}#page={page}")
+    label = task["source"].split(" · ")[0]
+    return dict(kind="page", url=f"{url}#page={page}", label=label, format=series == "exam")

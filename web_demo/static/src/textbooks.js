@@ -87,11 +87,17 @@
   }
 
   find("#tb-illustration").innerHTML = book;
-  const before = find("#tb-before");
-  const begin = find("#tb-begin");
-  const guide = find(".tb-guide");
-  const intro = find("#tb-intro");
   const source = find("#tb-source");
+  const reading = find("#tb-reading");
+  const levelToggle = find("#tb-level-toggle");
+  const setExpanded = value => levelToggle.setAttribute("aria-expanded", String(value));
+  levelToggle.onclick = () => setExpanded(levelToggle.getAttribute("aria-expanded") !== "true");
+  find(".tb-level-row").onkeydown = event => {
+    if (event.key === "Escape" && levelToggle.getAttribute("aria-expanded") === "true") {
+      setExpanded(false);
+      levelToggle.focus();
+    }
+  };
   const review = find("#tb-review");
   const finish = find("#tb-finish");
   const choices = find(".tb-options");
@@ -107,39 +113,81 @@
     button.type = "button";
     button.textContent = value;
     button.onclick = () => {
+      setExpanded(false);
       if (value !== state.level) load("preview", { level: value });
     };
     find("#tb-level").append(button);
     return button;
   });
 
-  function showSource(task) {
-    source.replaceChildren();
-    source.hidden = !task;
-    if (!task) return;
-    const { link, source: citation } = task;
-    // A publisher's listing may be a newer edition with different page numbers.
-    if (!link || !link.url.startsWith("https://")) {
-      source.textContent = citation;
+  // The scanned edition stays on the learner’s device for this tab only.
+  let spotlightURL;
+  function showReading(link) {
+    reading.replaceChildren();
+    reading.hidden = !link;
+    if (!link) return;
+    if (link.kind === "local") {
+      const note = document.createElement("small");
+      reading.append("Related topic · Spotlight 9 (2010), p. " + link.printed + " · ");
+      if (!spotlightURL) {
+        const label = document.createElement("label");
+        const file = document.createElement("input");
+        file.type = "file";
+        file.accept = "application/pdf,.pdf";
+        label.append("Choose your PDF", file);
+        note.textContent = "The file stays on this device. The exercise above is by MultiLingo.";
+        file.onchange = async () => {
+          const selected = file.files[0];
+          if (!selected) return;
+          file.disabled = true;
+          try {
+            if (selected.size !== 34791517) throw new Error();
+            const sum = await crypto.subtle.digest("SHA-256", await selected.arrayBuffer());
+            const hex = Array.from(new Uint8Array(sum), n => n.toString(16).padStart(2, "0")).join("");
+            if (hex !== "2ae30923261e36791667242de2c603bcb82ff4c9ec788f15ac19838ad92d9529") throw new Error();
+            spotlightURL = URL.createObjectURL(selected);
+            showReading(state.task?.link);
+          } catch {
+            note.textContent = "This copy may use different page numbers. Find printed page " + link.printed + " in your PDF.";
+            file.disabled = false;
+            file.value = "";
+          }
+        };
+        reading.append(label, note);
+        return;
+      }
+    } else if (link.kind !== "page" || !link.url.startsWith("https://")) {
+      reading.hidden = true;
       return;
     }
     const a = document.createElement("a");
-    a.href = link.url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    if (link.kind === "publisher") {
-      source.append(citation.replace("Spotlight 9", "Spotlight 9 (2010)") + " · ");
-      a.textContent = "Publisher (2023) ↗";
+    if (link.kind === "local") {
+      a.href = spotlightURL + "#page=" + link.page;
+      a.textContent = "Open PDF ";
     } else {
-      a.textContent = citation + " ↗";
+      reading.append(link.format ? "Exam format · " : "Related topic · ");
+      a.href = link.url;
+      a.textContent = link.label + " (PDF) ";
     }
-    a.title = link.kind === "page" ? "Open source page in a new tab" : "Open book information in a new tab";
-    source.append(a);
+    reading.append(a);
+  }
+
+  function showSource(task) {
+    source.hidden = !task;
+    if (!task) return;
+    source.href = task.workbook.url;
+    source.textContent = "MultiLingo PDF · " + task.workbook.number;
+    source.title = "Open this exercise on page " + task.workbook.page + " of the " + state.level + " workbook";
+    showReading(task.link);
   }
 
   function showPicker() {
     const { exercises, task, level } = state;
     const host = find("#practice-picker");
+    const completion = find("#tb-completion");
+    completion.replaceChildren();
     host.hidden = !exercises.length;
     if (host.hidden) return;
     const items = exercises.map((item, index) => ({ ...item, number: index + 1 }));
@@ -149,8 +197,8 @@
       describe(item) {
         const group = item.activity === "grammar" ? "Grammar" : "Vocabulary";
         return {
-          title: item.title, keywords: item.topic,
-          group, info: item.number + " · " + item.source,
+          title: item.title, keywords: item.topic + " " + item.source,
+          group, info: "Exercise " + item.number + " · " + group,
           done: item.done, status: item.done ? "Completed" : "To do"
         };
       },
@@ -162,29 +210,28 @@
       }
     });
     picker.update(current);
+    completion.append(host.querySelector("#lesson-completion"));
+    find("#shuffle").setAttribute("aria-label", "Random exercise");
+    find("#shuffle").title = "Random exercise";
   }
 
   function showLesson(action) {
     const { task, completed, total, mistakes, profile_level, level, result } = state;
-    const preview = task && action === "preview" && !result;
     const past = result && action === "preview";
     find(".tb-level-row").hidden = false;
-    find("#tb-my-level").textContent = "My level · " + profile_level;
-    levelButtons.forEach((button, i) => button.setAttribute("aria-pressed", levels[i] === level));
+    levelToggle.textContent = level;
+    levelToggle.setAttribute("aria-label", "Practice level " + level);
+    levelButtons.forEach((button, i) => {
+      button.setAttribute("aria-pressed", levels[i] === level);
+      button.title = levels[i] === profile_level ? "My level" : levels[i];
+    });
     const label = task?.activity === "vocabulary" ? "Vocabulary" : "Grammar";
     find(".eyebrow").textContent = ["Textbook practice", level, task && label, state.review && "Review"]
       .filter(Boolean).join(" · ");
     find("#tb-topic").textContent = task ? task.title : total ? "Level complete!" : "No exercises yet";
-    if (action === "preview" && !past) {
-      choices.replaceChildren();
-      feedback.hidden = true;
-    }
-    intro.hidden = !task;
-    intro.textContent = task?.intro || "";
     showSource(task);
     showPicker();
-    before.hidden = !preview;
-    form.hidden = !task || !!preview;
+    form.hidden = !task;
     finish.hidden = !!task;
     if (!task) {
       review.hidden = !mistakes || completed < total;
@@ -197,12 +244,6 @@
     }
     find("#tb-rule").textContent = task.rule;
     find("#tb-example").textContent = task.example;
-    if (preview) {
-      before.insertBefore(guide, begin);
-      begin.querySelector("span").textContent = state.assigned ? "Continue exercise" : "Start exercise";
-      return;
-    }
-    find("details").append(guide);
     if (!result || past) showQuestion(past);
     if (result) showResult(past);
   }
@@ -247,7 +288,7 @@
     feedback.hidden = next.hidden = false;
     if (past) {
       next.textContent = completed === total ? "Back to summary" : "Continue lesson";
-    } else if (state.review) {
+    } else if (state.review && completed === total) {
       next.textContent = !mistakes ? "Finish review" :
         !result.correct && mistakes === 1 ? "Try again" : "Next mistake";
     } else {
@@ -260,7 +301,7 @@
     busy = value;
     root.setAttribute("aria-busy", String(value));
     picker?.lock(value);
-    for (const el of [...levelButtons, review, begin, next]) el.disabled = value;
+    for (const el of [...levelButtons, levelToggle, review, next]) el.disabled = value;
     find("fieldset").disabled = value || !!state?.result || !errorBox.hidden;
     check.disabled = value || !find("input:checked") || !errorBox.hidden;
   }
@@ -273,11 +314,18 @@
     try {
       if (action === "preview") {
         const query = new URLSearchParams(value).toString();
-        state = await api(path + (query ? "?" + query : ""));
+        let data = await api(path + (query ? "?" + query : ""));
+        if (data.task && !data.assigned && !data.result) {
+          const body = { level: data.level, id: data.task.id };
+          if (data.replace_attempt) body.replace_attempt = data.replace_attempt;
+          data = await api(path + "/next", { method: "POST", body });
+        }
+        state = data;
       } else {
         state = await api(path + "/" + action, { method: "POST", body: value });
       }
       const url = new URL(location.href);
+      url.searchParams.delete("exercise");
       if (state.level === state.profile_level) url.searchParams.delete("level");
       else url.searchParams.set("level", state.level);
       if (url.href !== location.href) history.replaceState(null, "", url);
@@ -300,13 +348,6 @@
     }
   }
 
-  begin.onclick = () => {
-    const { level, task, replace_attempt } = state;
-    if (state.review) return load("next", { level, review: true });
-    const body = { level, id: task.id };
-    if (replace_attempt) body.replace_attempt = replace_attempt;
-    load("next", body);
-  };
   review.onclick = () => load("next", { level: state.level, review: true });
   choices.onchange = () => { check.disabled = false; };
   form.onsubmit = event => {
@@ -320,9 +361,14 @@
   };
   next.onclick = () => {
     const { level, review, mistakes } = state;
-    if (review && mistakes) load("next", { level, review: true });
+    if (review && mistakes && state.completed === state.total) load("next", { level, review: true });
     else load("preview", { level });
   };
-  const initialLevel = new URLSearchParams(location.search).get("level");
-  load("preview", levels.includes(initialLevel) ? { level: initialLevel } : {});
+  const params = new URLSearchParams(location.search);
+  const initial = {};
+  if (levels.includes(params.get("level"))) {
+    initial.level = params.get("level");
+    if (params.get("exercise")) initial.exercise = params.get("exercise");
+  }
+  load("preview", initial);
 })();

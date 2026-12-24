@@ -1,30 +1,47 @@
-"""Offline checks for source links in the published exercise bank."""
-import json
+"""Offline checks for the exact student PDFs and separate related reading."""
 from pathlib import Path
 import unittest
 from urllib.parse import urlsplit
 
-from parts.textbook_sources import source_link
+from parts.textbooks import load_bank
+from parts.textbook_sources import source_link, PER_PAGE
 
 
 class SourceLinks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        path = Path(__file__).parent / "parts" / "textbook_tasks.json"
-        cls.tasks = {t["id"]: t for t in json.loads(path.read_text(encoding="utf-8"))}
+        cls.bank = load_bank()
+        cls.tasks = {k: t for tasks in cls.bank.values() for k, t in tasks.items()}
 
-    def test_all_exercises_have_links(self):
+    def test_each_exercise_has_a_workbook_page(self):
+        for level, tasks in self.bank.items():
+            pdf = Path(__file__).parent / "static" / f"workbook-{level}.pdf"
+            data = pdf.read_bytes()
+            self.assertTrue(data.startswith(b"%PDF-"))
+            for number, task in enumerate(tasks.values(), 1):
+                with self.subTest(key=task["id"]):
+                    page = 1 + (number - 1) // PER_PAGE
+                    self.assertEqual(task["workbook"], {
+                        "url": f"/{pdf.name}#page={page}", "number": number, "page": page})
+                    self.assertNotIn("intro", task)
+                    # Every printed exercise links back to its corresponding question.
+                    self.assertTrue(f"exercise={task['id']})".encode() in data, task["id"])
+
+    def test_related_reading_is_a_pdf_or_a_local_copy(self):
         for key, task in self.tasks.items():
             with self.subTest(key=key):
                 link = source_link(task)
-                self.assertIsNotNone(link)
-                target = urlsplit(link["url"])
-                self.assertEqual(target.scheme, "https")
-                self.assertIn(link["kind"], {"page", "book", "publisher"})
-                if link["kind"] == "page":
-                    self.assertRegex(target.fragment, r"^page=[1-9][0-9]*$")
+                if task["source"] == "MultiLingo":
+                    self.assertIsNone(link)
+                elif task["reference"].startswith("spot9-"):
+                    self.assertEqual(link["kind"], "local")
+                    self.assertNotIn("url", link)
                 else:
-                    self.assertFalse(target.fragment)
+                    self.assertEqual(link["kind"], "page")
+                    target = urlsplit(link["url"])
+                    self.assertEqual(target.scheme, "https")
+                    self.assertTrue(target.path.endswith(".pdf"))
+                    self.assertRegex(target.fragment, r"^page=[1-9][0-9]*$")
 
     def test_pdf_pages_and_sample_cover(self):
         for key, page in {"a1-01": 35, "b1-16": 123, "b2-03": 33, "c1-05": 14, "c1-01": 2,
@@ -32,14 +49,14 @@ class SourceLinks(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertTrue(source_link(self.tasks[key])["url"].endswith(f"#page={page}"))
 
-    def test_catalogue_links_do_not_claim_to_open_an_exercise(self):
-        self.assertEqual(source_link(self.tasks["ml-12"]), {
-            "kind": "publisher", "url": "https://media.prosv.ru/content/item/13447/",
-        })
-        self.assertEqual(source_link({"reference": "agi-30.1"})["kind"], "book")
+    def test_repair_shop_is_not_the_exercise_in_spotlight(self):
+        task = self.tasks["b1-13"]
+        self.assertIn("suitcase", task["question"])
+        self.assertEqual(task["workbook"], {
+            "url": "/workbook-B1.pdf#page=4", "number": 13, "page": 4})
+        self.assertEqual(source_link(task), {"kind": "local", "page": 94, "printed": 95})
 
     def test_unknown_and_invalid_references_have_no_link(self):
-        self.assertIsNone(source_link({}))
-        self.assertIsNone(source_link({"reference": "exam-c1-5"}))
+        for ref in ("", "agi-30.1", "spot9-x", "exam-c1-5", "screen-test", "esol-01-1"):
+            self.assertIsNone(source_link({"reference": ref, "source": "https://invalid.test"}))
         self.assertIsNone(source_link({"reference": "screen-test", "source": "p. 23"}))
-        self.assertIsNone(source_link({"reference": "esol-01-1", "source": "https://invalid.test"}))

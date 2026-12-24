@@ -10,8 +10,9 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const task = {
   id: "b1-01", topic: "Present perfect", question: "I haven’t arrived ___.",
   choices: ["yet", "already", "yesterday"], rule: "Правило", example: "Example — перевод",
-  title: "Waiting for a friend", intro: "Расскажи, чего ещё ждёшь.", activity: "grammar",
-  source: "Workbook <i>§1</i>", link: { kind: "page", url: "https://example.org/text.pdf#page=5" }
+  title: "Waiting for a friend", activity: "grammar",
+  source: "Workbook <i>§1</i>", workbook: { number: 1, page: 1, url: "/workbook-B1.pdf#page=1" },
+  link: { kind: "page", label: "Workshop", url: "https://example.org/text.pdf#page=5" }
 };
 const preview = {
   level: "B1", profile_level: "B1", total: 3, completed: 0, mistakes: 0,
@@ -90,14 +91,18 @@ test("The lesson grades a single timed submission, reveals the rule and resets t
   assert.equal(q("#tb-level [aria-pressed=true]").textContent, "B1");
   assert.equal(q("#tb-level").children.length, 6);
   assert.equal(q("#tb-level select"), null);
-  assert.equal(calls.length, 1);
-  assert.equal(q("#tb-before").hidden, false);
-  assert.equal(q("#tb-exercise").hidden, true);
-  assert.equal(q("#tb-intro").textContent, task.intro);
-  assert.equal(q("#tb-before #tb-rule").textContent, task.rule);
-  assert.equal(q("#tb-source a").href, task.link.url);
-  advance(120);
-  await click("#tb-begin");
+  assert.equal(calls.length, 2);
+  assert.equal(q("#tb-before, #tb-intro, #tb-begin"), null);
+  assert.equal(q("#tb-exercise").hidden, false);
+  assert.equal(q("#tb-exercise details").open, false);
+  assert.equal(q("#tb-source").getAttribute("href"), task.workbook.url);
+  assert.equal(q("#tb-reading a").href, task.link.url);
+  assert.ok(q(".tb-level-row #tb-level + #practice-picker #browse"));
+  assert.equal(q(".tb-meta #lesson-completion").textContent, "0 of 3 completed");
+  await click("#tb-level-toggle");
+  assert.equal(q("#tb-level-toggle").getAttribute("aria-expanded"), "true");
+  await click("#tb-level [aria-pressed=true]");
+  assert.equal(q("#tb-level-toggle").getAttribute("aria-expanded"), "false");
   assert.deepEqual(calls[1], { endpoint: "/api/textbooks/next", method: "POST",
     body: { level: "B1", id: task.id } });
   assert.equal(q("#tb-check").disabled, true);
@@ -130,9 +135,8 @@ test("Finishing a level never forces a repeat, even if the learner made mistakes
   const result = { correct: true, answer: 0, why: "Верно" };
   const done = { ...last, completed: 3, task: null, assigned: false };
   const review = { ...last, completed: 3, review: true };
-  const { q, calls, click } = await setup(t, [last, last, { ...last, completed: 3, result },
+  const { q, calls, click } = await setup(t, [last, { ...last, completed: 3, result },
     done, review, { ...review, mistakes: 0, result }, { ...done, mistakes: 0 }]);
-  await click("#tb-begin");
   await click("#tb-exercise input");
   await click("#tb-check");
   await click("#tb-next");
@@ -152,7 +156,6 @@ test("Finishing a level never forces a repeat, even if the learner made mistakes
 
 test("A timeout retries the same answer and study time", async t => {
   const { calls, click, advance } = await setup(t, [preview, opened, new Error("Timeout"), graded]);
-  await click("#tb-begin");
   advance(8);
   await click("#tb-exercise input[value='1']");
   await click("#tb-check");
@@ -166,30 +169,27 @@ test("Progress deep links open the requested level, stale submissions refresh, a
   const advanced = { ...opened, level: "C2", task: { ...task, id: "c2-01", attempt: "advanced" } };
   const stale = Object.assign(new Error("Stale attempt"), { status: 409 });
   const { w, q, calls, click } = await setup(t, [
-    advanced, advanced, stale, advanced, advanced, preview, opened
+    advanced, stale, advanced, preview, opened
   ], "textbook.html?level=C2");
   assert.equal(calls[0].endpoint, "/api/textbooks?level=C2");
-  await click("#tb-begin");
-  assert.equal(calls[1].body.level, "C2");
+  assert.equal(calls.length, 1);
   await click("#tb-exercise input");
   await click("#tb-check");
   assert.equal(q(".tb-error").hidden, false);
   await click(".tb-error button");
   assert.equal(calls.filter(c => c.endpoint.endsWith("/answer")).length, 1);
   assert.equal(q(".tb-error").hidden, true);
-  await click("#tb-begin");
   await click("#tb-exercise input");
   await click("#tb-level button:nth-child(3)");
-  assert.equal(calls.at(-1).endpoint, "/api/textbooks?level=B1");
+  assert.equal(calls.at(-2).endpoint, "/api/textbooks?level=B1");
   assert.equal(q("#tb-level [aria-pressed=true]").textContent, "B1");
   assert.equal(q("#tb-exercise input:checked"), null);
-  await click("#tb-begin");
   assert.equal(q("#tb-check").disabled, true);
 });
 
-test("Browse by topic and source, switch only on Start, and show edition differences", async t => {
+test("Browse by topic, open the question immediately and keep the original scan local", async t => {
   const spotlight = { ...task, id: "b1-02", title: "Lunch", source: "Spotlight 9 · p. 148, ex. 2",
-    link: { kind: "publisher", url: "https://media.prosv.ru/content/item/13447/" } };
+    link: { kind: "local", page: 146, printed: 148 } };
   const second = { ...preview, replace_attempt: "test-attempt", task: spotlight };
   const { w, q, calls, click } = await setup(t, [opened, second, {
     ...second, assigned: true, task: { ...spotlight, attempt: "second" }
@@ -202,16 +202,17 @@ test("Browse by topic and source, switch only on Start, and show edition differe
   assert.equal(q("#practice-list").children.length, 1);
   await click("#practice-list button");
   assert.equal(calls[1].endpoint, "/api/textbooks?level=B1&exercise=b1-02");
-  assert.equal(q("#tb-source a").href, spotlight.link.url);
-  assert.match(q("#tb-source").textContent, /2010.*2023/);
-  assert.equal(calls.filter(c => c.method).length, 0);
-  await click("#tb-begin");
+  assert.equal(q("#tb-reading a"), null);
+  assert.ok(q('#tb-reading input[type="file"]'));
+  assert.match(q("#tb-reading").textContent, /Spotlight 9 .*148/);
+  assert.equal(q("#tb-source").getAttribute("href"), task.workbook.url);
+  assert.equal(calls.filter(c => c.method).length, 1);
   assert.deepEqual(calls[2].body, { id: "b1-02", level: "B1", replace_attempt: "test-attempt" });
 });
 
 test("Random avoids completed items and the history view never submits an answer", async t => {
   const exercises = preview.exercises.map((item, i) => ({ ...item, done: i === 2 }));
-  const partial = { ...preview, exercises, completed: 1 };
+  const partial = { ...opened, exercises, completed: 1 };
   const { q, calls, click } = await setup(t, [partial,
     { ...partial, task: { ...task, id: "b1-02" } },
     { ...partial, task: { ...task, id: "b1-03" }, choice: 1, result: graded.result }
@@ -226,4 +227,12 @@ test("Random avoids completed items and the history view never submits an answer
   assert.equal(q("#tb-check").hidden, true);
   assert.equal(q("#tb-next").textContent, "Continue lesson");
   assert.equal(calls.some(c => c.method === "POST"), false);
+});
+
+test("A PDF title opens the exact exercise and does not keep a stale ID in the address", async t => {
+  const { calls, w, q } = await setup(t, [preview, opened], "textbook.html?level=B1&exercise=b1-01");
+  assert.equal(calls[0].endpoint, "/api/textbooks?level=B1&exercise=b1-01");
+  assert.equal(q("#tb-topic").textContent, task.title);
+  assert.equal(w.location.search, "");
+  assert.equal(q("#tb-exercise legend").textContent, task.question);
 });
