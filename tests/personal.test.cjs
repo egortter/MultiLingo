@@ -67,8 +67,9 @@ function page(t, search = "") {
   });
   async function reply(method, path, result, body, status = 200) {
     const req = requests.shift();
-    assert.ok(req, method + " " + root + path);
-    assert.deepEqual([req.method, req.url, req.body], [method, root + path, body]);
+    const url = path.startsWith("/api/") ? path : root + path;
+    assert.ok(req, method + " " + url);
+    assert.deepEqual([req.method, req.url, req.body], [method, url, body]);
     req.resolve(Response.json(result, { status }));
     await tick();
   }
@@ -184,6 +185,27 @@ test("Продолжение открывает нерешённое задан�
     assert.equal($("#next").hidden, answer === "a");
   }
   assert.equal($("#next").search, "?personal=8&id=3");
+});
+
+test("Личное задание на исправление предложения запрашивает разбор автоматически", async t => {
+  const { $, reply } = page(t, "?personal=8&id=2");
+  const task = { exercise_id: 2, title: "Correct the sentence", section_label: "Grammar", kind: "text",
+    question: "Fix the mistake.", passage: "I have see the river." };
+  await reply("GET", "/8", { ...lesson, exercises: [exercises[0], task, exercises[2]] });
+  await reply("POST", "/8/start", {});
+  const answer = "I have saw the river.";
+  $("#answers input").value = answer;
+  const ticket = "a".repeat(32);
+  $("#exercise button").click();
+  await reply("POST", "/8/attempts", { correct: false, feedback: "Try again.", explanation_ticket: ticket },
+    { exercise_id: 2, answer });
+  assert.equal($("#exercise button").disabled, false);
+  assert.equal($("#exercise input[type=checkbox]"), null);
+  const explanation = { mistake: "have saw", correction: "have seen", reason: "Use the past participle after have." };
+  await reply("POST", "/api/grammar/feedback", { explanation }, { ticket });
+  assert.equal($(".feedback").textContent, "have saw → have seen\n" + explanation.reason);
+  assert.equal($("#answers input").value, answer);
+  assert.equal($("#next").hidden, true);
 });
 
 test("Личное письмо всегда отправляется на проверку, сбой не завершает урок", async t => {

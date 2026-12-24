@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -144,6 +145,15 @@ def check_personal_lesson(call, path):
     call("POST", url + "/attempts", 422, {**wrong, "explanation": "Override"})
     result = call("POST", url + "/attempts", 200, wrong).json()
     assert not result["correct"] and "base form" in result["feedback"]
+    ticket = {"ticket": result["explanation_ticket"]}
+    tip = {"mistake": "went", "correction": "go", "reason": "After didn’t, use the base form of go."}
+    before = call("GET", "/api/me/progress", 200).json()
+    with patch("parts.lesson_generation.gateway", return_value=json.dumps(tip)) as gateway:
+        assert call("POST", "/api/grammar/feedback", 200, ticket).json() == {"explanation": tip}
+        assert grammar["passage"] in gateway.call_args.args[0]
+        call("POST", "/api/grammar/feedback", 404, ticket)
+        gateway.assert_called_once()
+    assert call("GET", "/api/me/progress", 200).json() == before
     assert "base form" not in call("GET", url, 200).text
     assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
     return url, payload
@@ -162,6 +172,7 @@ def check(client, path):
                 "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT, LESSONS):
         call("GET", url, 401)
     call("POST", LESSONS, 401)
+    call("POST", "/api/grammar/feedback", 401, {"ticket": "a" * 32})
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
     call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})

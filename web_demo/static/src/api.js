@@ -23,7 +23,8 @@ async function api(path, { method = "GET", body } = {}) {
   // Служба словаря ждёт до 80 с, сервер закрывает соединение через 85 с.
   const wordRequest = method === "POST" &&
     ["/api/vocabulary", "/api/vocabulary/details", "/api/selection/translate"].includes(path);
-  const timeout = setTimeout(() => controller.abort(), wordRequest || body?.ai_check === true ? 90000 : 15000);
+  const longRequest = wordRequest || body?.ai_check === true || path === "/api/grammar/feedback";
+  const timeout = setTimeout(() => controller.abort(), longRequest ? 90000 : 15000);
   try {
     let response;
     try {

@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import lesson_generation, lesson_tasks, word_store
+from parts import answer_feedback, lesson_generation, lesson_tasks, word_store
 
 logger = logging.getLogger(__name__)
 ROUTE = "/api/my-lessons"
@@ -324,6 +324,7 @@ def install(app, current_user, backend, get_profile):
                           VALUES(?,?,?,?)""", (saved["id"], lesson_id, uid, payload.exercise_id))
         # Страховка для старой вкладки и для потерянного запроса /start.
         on_entry(uid)
-        return {"correct": result["correct"], "feedback": result["feedback"]}
+        return {"correct": result["correct"], "feedback": result["feedback"],
+                **answer_feedback.grammar_review(uid, task, payload.answer, result["correct"])}
 
     return on_entry

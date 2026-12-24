@@ -1,9 +1,10 @@
-"""Проверка рассказа и расшифровки интервью через Tester."""
+"""Проверка рассказа, интервью и разбор ошибок в грамматике через Tester."""
 import asyncio
 import re
 from secrets import token_urlsafe
 from threading import BoundedSemaphore
 
+from anyio import from_thread
 from fastapi import HTTPException
 
 from parts import lesson_generation
@@ -12,6 +13,52 @@ from parts.checking import Tester
 
 # Проверки не должны занять все потоки сервера, пока модель отвечает.
 _slots = BoundedSemaphore(2)
+
+# Разборы не должны занимать два места для обязательных проверок.
+_grammar_slot = BoundedSemaphore(1)
+_grammar = {}
+
+
+def _issue(user_id, context):
+    # Обе операции со словарём выполняются в цикле событий приложения.
+    # Храним текст только до первого запроса разбора или до истечения минуты.
+    if len(_grammar) >= 512:
+        return {}
+    ticket = token_urlsafe(24)
+    key = user_id, ticket
+    _grammar[key] = context
+    asyncio.get_running_loop().call_later(60, _grammar.pop, key, None)
+    return {"explanation_ticket": ticket}
+
+
+def grammar_review(user_id, task, answer, correct):
+    """Вызывается из синхронного обработчика после сохранения попытки."""
+    if correct or not task or task["kind"] != "text":
+        return {}
+    if task.get("activity_type") != "grammar" and task.get("section") != "Грамматика":
+        return {}
+    solution = task["solution"]
+    solutions = [solution] if isinstance(solution, str) else solution
+    context = (task["question"], task.get("passage", ""), answer, solutions)
+    return from_thread.run_sync(_issue, user_id, context)
+
+
+def _explain(context):
+    if not _grammar_slot.acquire(blocking=False):
+        return None
+    try:
+        return Tester(ai_ask=lesson_generation.gateway).explain_grammar(*context)
+    except (lesson_generation.Unavailable, ValueError, RuntimeError):
+        return None
+    finally:
+        _grammar_slot.release()
+
+
+async def grammar_result(user_id, ticket):
+    context = _grammar.pop((user_id, ticket), None)
+    if context is None:
+        raise HTTPException(404, "Feedback is no longer available.")
+    return await asyncio.to_thread(_explain, context)
 
 
 def evaluate(number, activity, prompt, answer):

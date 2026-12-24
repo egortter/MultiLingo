@@ -254,7 +254,7 @@ def _choice_hint(task, answer):
 
 
 def check(task, answer, *, ai_check=False):
-    """Модель нужна только для проверки свободного письма."""
+    """В грамматике решение принимает Tester. Пояснение запрашивается после записи попытки."""
     kind, solution = task["kind"], task["solution"]
     number, activity = task["exercise_id"], task["activity_type"]
     if ai_check and kind != "writing":

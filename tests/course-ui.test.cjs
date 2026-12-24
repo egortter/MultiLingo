@@ -15,6 +15,8 @@ const course = [
   { exercise_id: 103, section: "Слова", title: "Пары", kind: "pairs", question: "Подбери пары.",
     words: ["fox", "cat", "dog"], choices },
   { exercise_id: 104, section: "Слова", title: "Слово", kind: "text", question: "Как перевести «кот»?" },
+  { exercise_id: 105, section: "Грамматика", title: "Correct the sentence", kind: "text",
+    question: "Fix the mistake.", passage: "We was waiting for the bus." },
   { exercise_id: 109, section: "Чтение", title: "Текст", kind: "multiple", question: "Кто у меня живёт?",
     passage: "I have a dog and a cat.", choices },
   { exercise_id: 111, section: "Письмо", title: "Рассказ", kind: "writing", question: "Расскажи о хобби.",
@@ -22,7 +24,7 @@ const course = [
 ];
 
 async function page(t, id) {
-  const errors = [], attempts = [];
+  const errors = [], attempts = [], reviews = [];
   const virtualConsole = new VirtualConsole().on("jsdomError", error => errors.push(error.message));
   const file = id ? "lesson.html" : "index.html";
   const url = "https://multilingo.test/" + file + (id ? "?id=" + id : "");
@@ -45,15 +47,18 @@ async function page(t, id) {
     if (route === "/api/course" && options.method === "GET") {
       return Response.json(course.map(task => ({ ...task, solved: !id && task.exercise_id === 101 })));
     }
-    if (route !== "/api/attempts" || options.method !== "POST") throw Error(route);
+    if (!["/api/attempts", "/api/grammar/feedback"].includes(route) || options.method !== "POST") throw Error(route);
     const request = Promise.withResolvers();
-    attempts.push({ ...request, body: JSON.parse(options.body) });
+    const queue = route === "/api/attempts" ? attempts : reviews;
+    queue.push({ ...request, body: JSON.parse(options.body) });
     return request.promise;
   };
   for (const script of ["src/api.js", id ? "src/lesson.js" : "src/home.js"]) {
     assert.ok(get('script[src="' + script + '"]'));
     runInContext(source(script), dom.getInternalVMContext(), { filename: script });
   }
+  // В приложении это меню подключает шапка страницы.
+  if (id) runInContext(source("src/selection.js"), dom.getInternalVMContext(), { filename: "src/selection.js" });
   await tick();
   function fill(node, value) {
     node.value = value;
@@ -80,7 +85,7 @@ async function page(t, id) {
     if (!correct) assert.equal(button.disabled, false);
     assert.equal(get("#next").hidden, !correct);
   }
-  return { get, fill, submit, advance, attempts, w };
+  return { get, fill, submit, advance, attempts, reviews, w };
 }
 
 test("Таймер исключает скрытую вкладку и сеть, ограничивает простой и сбрасывается после ответа", async t => {
@@ -128,6 +133,86 @@ test("После сбоя сети введённый текст остаётс�
   await submit("cat", null);
   assert.equal(input.value, "cat");
   await submit("cat");
+});
+
+const explanation = { mistake: "were wait", correction: "were waiting", reason: "Use the -ing form after were." };
+async function grammarPage(t) {
+  const { get, fill, w, attempts, reviews, submit } = await page(t, 105);
+  const input = get("input[name=answer]");
+  const answer = "We were wait for the bus.";
+  fill(input, answer);
+  async function check() {
+    const ticket = String(attempts.length + 1).padStart(32, "0");
+    get("#exercise button").click();
+    const attempt = attempts.at(-1);
+    assert.deepEqual(attempt.body, { exercise_id: 105, answer });
+    attempt.resolve(Response.json({ correct: false, feedback: "Try again.", explanation_ticket: ticket }));
+    await tick();
+    assert.equal(reviews.length, attempts.length);
+    assert.deepEqual(reviews.at(-1).body, { ticket });
+    assert.ok(!get("fieldset").disabled && !get("#exercise button").disabled && !get("#skip").hidden);
+    assert.match(get(".feedback").textContent, /Try again\..*explanation/);
+    assert.ok(!get("#response").textContent.includes(ticket));
+    return reviews.at(-1);
+  }
+  return { check, get, fill, input, w, submit };
+}
+
+test("Разбор приходит отдельно, исправление и правило доступны для выделения", async t => {
+  const { check, get, input, w } = await grammarPage(t);
+  const timers = [];
+  const schedule = w.setTimeout;
+  w.setTimeout = (fn, delay) => { timers.push(delay); return schedule(fn, delay); };
+  const review = await check();
+  assert.ok(timers.includes(90000));
+  const reason = "Use the <b>-ing</b> form after were.";
+  review.resolve(Response.json({ explanation: { ...explanation, reason } }));
+  await tick();
+  assert.equal(get(".feedback").textContent, "were wait → were waiting\n" + reason);
+  assert.equal(get(".feedback b"), null);
+  assert.equal(input.value, "We were wait for the bus.");
+  w.Range.prototype.getBoundingClientRect = () => new w.DOMRect(80, 120, 55, 20);
+  for (const [selector, word] of [["strong", "wait"], [".grammar-correction", "waiting"], [".grammar-reason", "form"]]) {
+    const node = get(".feedback " + selector).firstChild;
+    const start = node.data.indexOf(word);
+    w.getSelection().setBaseAndExtent(node, start, node, start + word.length);
+    w.document.dispatchEvent(new w.Event("selectionchange"));
+    assert.equal(get(".selection-menu").hidden, false);
+    assert.equal(get('.selection-menu [data-action="save"]').hidden, false);
+  }
+});
+
+test("При сбое или пустом разборе остаётся обычная подсказка", async t => {
+  const { check, get } = await grammarPage(t);
+  for (const response of [Response.json({}, { status: 503 }), Response.json({ explanation: null })]) {
+    const review = await check();
+    review.resolve(response);
+    await tick();
+    assert.equal(get(".feedback").textContent, "Try again.");
+  }
+});
+
+test("Запоздалый разбор не возвращается после правки и не заменяет результат повтора", async t => {
+  const { check, get, input, fill, submit } = await grammarPage(t);
+  const first = await check();
+  fill(input, "We were waiting");
+  first.resolve(Response.json({ explanation }));
+  await tick();
+  assert.equal(get(".feedback").textContent, "");
+  fill(input, "We were wait for the bus.");
+  const second = await check();
+  const third = await check();
+  third.resolve(Response.json({ explanation }));
+  await tick();
+  second.resolve(Response.json({ explanation: { ...explanation, reason: "Older hint" } }));
+  await tick();
+  assert.equal(get(".grammar-reason").textContent, explanation.reason);
+  const fourth = await check();
+  fill(input, "We were waiting for the bus.");
+  await submit(input.value);
+  fourth.resolve(Response.json({ explanation }));
+  await tick();
+  assert.equal(get(".feedback").textContent, "Принято");
 });
 
 test("Текст для чтения виден, на проверку уходят все отмеченные варианты", async t => {

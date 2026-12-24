@@ -183,6 +183,33 @@ function finishExercise() {
   nextLink.focus({ preventScroll: true });
 }
 
+async function explainGrammar(ticket) {
+  const pending = document.createElement("small");
+  pending.className = "grammar-pending";
+  pending.textContent = "Preparing an explanation…";
+  feedback.append(pending);
+  let explanation;
+  try {
+    ({ explanation } = await api("/api/grammar/feedback", { method: "POST", body: { ticket } }));
+  } catch {
+    // При сбое оставляем обычную подсказку к заданию.
+  }
+  // Редактирование и новая попытка удаляют индикатор именно этого запроса.
+  if (pending.parentNode !== feedback) return;
+  pending.remove();
+  if (!explanation || ![explanation.mistake, explanation.correction, explanation.reason]
+    .every(value => typeof value === "string" && value.trim())) return;
+  const mistake = document.createElement("strong");
+  mistake.textContent = explanation.mistake;
+  const correction = document.createElement("strong");
+  correction.className = "grammar-correction";
+  correction.textContent = explanation.correction;
+  const reason = document.createElement("span");
+  reason.className = "grammar-reason";
+  reason.textContent = explanation.reason;
+  feedback.replaceChildren(mistake, " → ", correction, "\n", reason);
+}
+
 form.addEventListener("input", () => { feedback.textContent = ""; });
 
 form.addEventListener("submit", async event => {
@@ -220,12 +247,13 @@ form.addEventListener("submit", async event => {
   feedback.textContent = "";
   button.textContent = "Checking…";
   try {
-    const result = await api(attemptsPath, { method: "POST", body });
+    const { explanation_ticket: ticket, ...result } = await api(attemptsPath, { method: "POST", body });
     studyTimer.reset();
     if (!personalMode) trace("POST /api/attempts", body, result);
     feedback.textContent = result.feedback;
     feedback.classList.toggle("correct", result.correct);
     if (result.correct) finishExercise();
+    else if (typeof ticket === "string" && ticket.length === 32) void explainGrammar(ticket);
   } catch (error) {
     feedback.textContent = error.message;
     if (!personalMode) trace("POST /api/attempts", body, { error: error.message });

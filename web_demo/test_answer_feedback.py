@@ -1,4 +1,4 @@
-"""Проверка письма и интервью без настоящих записей и сетевых вызовов."""
+"""Проверка грамматики, письма и интервью без настоящих записей и сетевых вызовов."""
 import json
 from pathlib import Path
 import unittest
@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from fastapi import HTTPException
 
 from app import app, current_user, data
-from parts import lesson_tasks
+from parts import answer_feedback, lesson_tasks
+from parts.checking import Tester
 
 SAMPLE = Path(__file__).parent / "parts/sample_lesson.json"
 PASS = '{"grammar_score": 80, "meaning_score": 60, "errors": ["Check the verb."]}'
@@ -21,6 +22,69 @@ class AnswerFeedback(unittest.TestCase):
     def setUp(self):
         self.gateway = self.enterContext(patch("parts.lesson_generation.gateway", return_value=PASS))
         self.client = self.enterContext(TestClient(app))
+
+    def test_explanation_uses_the_submitted_sentence_and_cannot_grade_it(self):
+        instruction = "Fix the mistake. Focus on present perfect."
+        original = "I have saw this movie before."
+        solution = "I have seen this movie before."
+        tip = {"mistake": "saw", "correction": "seen",
+               "reason": "After have, use the past participle of see."}
+        tester = Tester(ai_ask=self.gateway)
+        self.gateway.return_value = json.dumps({**tip, "correct": True, "score": 100})
+        self.assertEqual(tester.explain_grammar(instruction, original, original, [solution]), tip)
+        with self.assertRaises(ValueError):
+            tester.explain_grammar(instruction, original, "I has seen this movie before.", [solution])
+        self.gateway.return_value = json.dumps(dict(tip, mistake="has", correction="have"))
+        result = tester.explain_grammar(instruction, original, "I has seen this movie before.", [solution])
+        self.assertEqual(result["mistake"], "has")
+        self.assertIn("I has seen", self.gateway.call_args.args[0])
+
+    def test_grammar_ticket_is_private_single_use_and_does_not_save_a_second_attempt(self):
+        url = "/api/grammar/feedback"
+        answer = "We were wait for the train when it started to snow."
+        result = self.client.post("/api/attempts", json={"exercise_id": 105, "answer": answer}).json()
+        self.assertFalse(result["correct"])
+        self.assertIn("Try again", result["feedback"])
+        body = {"ticket": result["explanation_ticket"]}
+        self.assertEqual(self.client.post(url, json=dict(body, answer="New text")).status_code, 422)
+        with patch.dict(app.dependency_overrides, {current_user: lambda: -1}):
+            self.assertEqual(self.client.post(url, json=body).status_code, 404)
+        self.gateway.assert_not_called()
+        tip = {"mistake": "wait", "correction": "waiting", "reason": "Use the -ing form after were here."}
+        self.gateway.return_value = json.dumps(tip)
+        response = self.client.post(url, json=body)
+        self.assertEqual(response.json(), {"explanation": tip})
+        self.assertIn("no-store", response.headers["cache-control"])
+        self.assertEqual(self.client.post(url, json=body).status_code, 404)
+        self.gateway.assert_called_once()
+        self.assertIn(answer, self.gateway.call_args.args[0])
+        self.assertEqual(self.client.get("/api/me/progress").json(), result["progress"])
+        self.assertEqual(result["progress"]["attempts"], 1)
+
+    def test_grammar_hint_failure_keeps_original_result(self):
+        body = {"exercise_id": 107, "answer": "If it rain tomorrow, we will stay at home."}
+        for bad in ["offline", "{}", '{"mistake":"rain","correction":"snow","reason":"Wrong word."}']:
+            self.gateway.return_value = bad
+            result = self.client.post("/api/attempts", json=body).json()
+            self.assertFalse(result["correct"])
+            self.assertIn("rains", result["feedback"])
+            review = self.client.post("/api/grammar/feedback", json={"ticket": result["explanation_ticket"]})
+            self.assertEqual(review.json(), {"explanation": None})
+        with answer_feedback._grammar_slot:
+            result = self.client.post("/api/attempts", json=body).json()
+            review = self.client.post("/api/grammar/feedback", json={"ticket": result["explanation_ticket"]})
+            self.assertEqual(review.json(), {"explanation": None})
+        self.assertEqual(self.gateway.call_count, 3)
+        self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 4)
+
+    def test_no_grammar_ticket_for_a_pass_or_other_exercises(self):
+        for exercise, answer in [(105, "We were waiting for the train when it started to snow."),
+                                 (107, "If it rains tomorrow, we'll stay at home."),
+                                 (104, "bussiness"), (106, "c"), (110, "London")]:
+            response = self.client.post("/api/attempts", json={"exercise_id": exercise, "answer": answer})
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("explanation_ticket", response.json())
+        self.gateway.assert_not_called()
 
     def test_personal_writing_uses_only_the_question_and_counts_threshold(self):
         task = lesson_tasks.normalize(json.loads(SAMPLE.read_text(encoding="utf-8")))["exercises"][-1]

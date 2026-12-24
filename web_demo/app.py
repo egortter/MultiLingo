@@ -71,6 +71,8 @@ def submit(attempt: Attempt, user_id: int = Depends(current_user)):
         "correct": result["correct"],
         "feedback": result["feedback"],
         "progress": data.get_progress(user_id),
+        **answer_feedback.grammar_review(user_id, course.EXERCISES.get(attempt.exercise_id),
+                                         attempt.answer, result["correct"]),
     }
 
 
@@ -307,6 +309,12 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
 class FeedbackRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     ticket: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+
+
+@app.post("/api/grammar/feedback")
+async def grammar_feedback(payload: FeedbackRequest, response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"explanation": await answer_feedback.grammar_result(user_id, payload.ticket)}
 
 
 @app.post("/api/speaking/feedback")
