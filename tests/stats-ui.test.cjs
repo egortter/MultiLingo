@@ -111,6 +111,8 @@ test("type picker, table and buttons keep the date, period, metric and global aw
   picker.dispatchEvent(new picker.ownerDocument.defaultView.Event("change"));
   assert.equal($("#all-accuracy").textContent, "—");
   assert.match($("#last-practice").textContent, /28 Dec 2026/);
+  assert.doesNotMatch($("#practice-rule").textContent, /GigaChat/i);
+  assert.match($("#practice-rule").textContent, /grammar and meaning/);
   assert.equal($("#current-streak").textContent, "0 days");
   assert.equal($('[data-metric="attempts"] b').textContent, "1");
   assert.equal($('[data-metric="accuracy"] b').textContent, "—");

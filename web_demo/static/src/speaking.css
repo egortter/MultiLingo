@@ -94,7 +94,6 @@
 .prompt #listen-hint { font-size: 19px; font-weight: 500; color: #5b5577; }
 #sound:empty { margin-right: auto; }
 .listen-options label { min-height: 36px; }
-#transcript-notice { margin: 12px 0; font-size: 15px; line-height: 1.5; color: #514493; }
 #transcript-feedback, #answers span small {
   display: block;
   margin-top: 6px;

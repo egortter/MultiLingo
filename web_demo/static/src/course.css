@@ -120,7 +120,6 @@
   background: var(--canvas);
 }
 #counter { margin-top: 9px; color: var(--muted); font-size: 14px; }
-#writing-hint { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.45; }
 #exercise .feedback:not(:empty) { background: #fff3ec; border-radius: 15px; padding: 14px 18px; overflow-wrap: anywhere; white-space: pre-line; }
 #exercise .feedback.correct { background: #e6f8ef; }
 .lesson-actions a:not(.primary) { padding: 10px 0; color: #5546a2; font-weight: 560; }

@@ -22,7 +22,7 @@
 
   const rules = {
     listening: "Each checked set counts once. Accuracy is the average percentage of correct answers per set.",
-    speaking: "Each transcribed interview answer counts once. Study time measures recording time. GigaChat checks grammar and meaning. If the check is unavailable, the answer has no score.",
+    speaking: "Each transcribed interview answer counts once. Study time measures recording time. Scores reflect grammar and meaning. If the check is unavailable, the answer has no score.",
     flashcards: "Each saved card rating counts once. Free practice and self-ratings don’t affect accuracy.",
     minigame_snake: "A completed set or a lost round counts once. Time is estimated from moves. Game points don’t affect accuracy.",
     minigame_wordblast: "Each completed five-word round counts once. Game points don’t affect accuracy.",

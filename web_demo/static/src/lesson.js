@@ -92,10 +92,9 @@ function showText() {
   answers.append(input);
   if (!writing) return;
   input.rows = 6;
-  form.querySelector("#writing-hint").hidden = false;
   const counter = form.querySelector("#counter");
   counter.hidden = false;
-  input.setAttribute("aria-describedby", "counter writing-hint");
+  input.setAttribute("aria-describedby", "counter");
   function countWords() {
     counter.textContent = `${wordCount(input.value)} words · Target ${lesson.min_words}–${lesson.max_words}`;
   }

@@ -186,14 +186,14 @@ test("Продолжение открывает нерешённое задан�
   assert.equal($("#next").search, "?personal=8&id=3");
 });
 
-test("Личное письмо всегда отправляется на проверку GigaChat, сбой не завершает урок", async t => {
+test("Личное письмо всегда отправляется на проверку, сбой не завершает урок", async t => {
   const { $, w, reply } = page(t, "?personal=8&id=3");
   await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: task.exercise_id < 3 })) });
   await reply("POST", "/8/start", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
   const button = $("#exercise button[type=submit]");
   assert.equal($("#check-writing, #exercise input[type=checkbox]"), null);
   assert.equal(button.textContent.trim(), "Check answer");
-  assert.doesNotMatch($("#exercise").textContent, /Check word count/i);
+  assert.doesNotMatch($("#exercise").textContent, /Check word count|GigaChat/i);
   function write(text) {
     $("textarea").value = text;
     $("textarea").dispatchEvent(new w.Event("input", { bubbles: true }));

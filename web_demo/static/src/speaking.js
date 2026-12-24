@@ -207,7 +207,7 @@ async function transcribe(blob, seconds) {
     if (response.ok && typeof data?.text === "string") {
       answer.text = data.text;
       if (typeof data.ticket !== "string") throw new Error("Missing feedback ticket");
-      answer.pendingText = "Checking your transcript with GigaChat…";
+      answer.pendingText = "Checking your answer…";
       if (number === index && !recorder && !busy && byId("review").hidden) renderAnswer();
       const review = await fetch("/api/speaking/feedback", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -217,7 +217,7 @@ async function transcribe(blob, seconds) {
       answer.feedback = (await review.json()).feedback;
     } else answer.error = transcriptionError(response.status, data?.detail);
   } catch {
-    if (answer.text) answer.feedback = "Couldn’t load AI feedback. You can still review your transcript.";
+    if (answer.text) answer.feedback = "Couldn’t load feedback. You can still review your transcript.";
     else answer.error = "The server didn’t respond. You can still play your recording.";
   } finally {
     clearTimeout(timeout);
@@ -241,7 +241,7 @@ function releaseMic(device) {
 
 async function startRecording() {
   // Старая разметка могла остаться в кэше при обновлении скрипта.
-  if (!byId("transcript-notice")) {
+  if (byId("check-transcript")) {
     message(transcriptionError(409), true);
     return;
   }

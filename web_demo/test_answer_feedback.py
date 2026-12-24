@@ -61,7 +61,10 @@ class AnswerFeedback(unittest.TestCase):
         self.gateway.assert_not_called()
         for reply in ("unavailable", '{"grammar_score":101,"meaning_score":99}', PASS.replace('"Check the verb."', '42')):
             self.gateway.return_value = reply
-            self.assertEqual(submit().status_code, 503)
+            response = submit()
+            self.assertEqual(response.status_code, 503)
+            self.assertNotIn("GigaChat", response.json()["detail"])
+            self.assertIn("Try again", response.json()["detail"])
         self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 0)
         self.gateway.return_value = PASS
         result = submit().json()

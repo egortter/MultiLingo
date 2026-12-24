@@ -28,7 +28,7 @@ def evaluate(number, activity, prompt, answer):
 
     info = result["_meta"]
     tips = [" ".join(t.split())[:220] for t in info["errors"] if t.strip()]
-    feedback = (f'AI score {result["score"]:g}/100 · Grammar {info["grammar_score"]:g} '
+    feedback = (f'Score {result["score"]:g}/100 · Grammar {info["grammar_score"]:g} '
                 f'· Meaning {info["meaning_score"]:g}.')
     feedback += "".join(f"\n• {tip}" for tip in tips[:3])
     return result["score"], result["observations"][0]["is_correct"], feedback
@@ -47,7 +47,7 @@ def writing(number, task, answer, *, ai_check):
     prompt = task["question"] + "\n" + task.get("passage", "")
     result = evaluate(number, "writing", prompt, answer)
     if result is None:
-        raise HTTPException(503, "GigaChat is unavailable. Your answer is still here. Try again shortly.")
+        raise HTTPException(503, "We couldn’t check your answer. Your text is still here. Try again shortly.")
     _, correct, feedback = result
     status = "Passed." if correct else "Revise your answer and try again."
     return correct, f"Word count · {count}. {feedback}\n{status}"
@@ -63,7 +63,7 @@ def start_interview(user_id, number, question, text, seconds, save):
         review = evaluate(number, "speaking", question, text)
         if review is None:
             save(user_id, "speaking", seconds)
-            return "AI feedback is unavailable. This answer has no score."
+            return "Feedback is unavailable. This answer has no score."
         score, _, feedback = review
         save(user_id, "speaking", seconds, score, 100)
         return feedback

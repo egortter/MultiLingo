@@ -138,15 +138,14 @@ test("Текст для чтения виден, на проверку уход�
   await submit(["a", "b"]);
 });
 
-test("Рассказ проверяется одной кнопкой, рядом с полем видна информация о GigaChat", async t => {
+test("Под рассказом остаются счётчик слов и одна кнопка проверки без подписи сервиса", async t => {
   const { get, fill, submit } = await page(t, 111);
   assert.equal(get("#check-writing, #exercise input[type=checkbox]"), null);
   const form = get("#exercise");
   assert.deepEqual(Array.from(form.querySelectorAll("button"), b => b.textContent.trim()), ["Check answer"]);
-  const copy = form.cloneNode(true);
-  copy.querySelectorAll("[hidden]").forEach(node => node.remove());
-  for (const word of [/GigaChat/i, /grammar/i, /meaning/i]) assert.match(copy.textContent, word);
-  assert.doesNotMatch(form.textContent, /Check word count/i);
+  assert.equal(get("#writing-hint"), null);
+  assert.equal(get("textarea").getAttribute("aria-describedby"), "counter");
+  assert.doesNotMatch(form.textContent, /GigaChat|Check word count/i);
   const text = "I love playing the piano. My brother taught me to play my first song when we were both at primary school.";
   fill(get("textarea"), text);
   assert.match(get("#counter").textContent, /\b21\b/);

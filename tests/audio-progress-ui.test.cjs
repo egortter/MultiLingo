@@ -136,7 +136,7 @@ test("Speaking передаёт вопрос и время записи до Sto
   assert.equal(get("transcript-feedback").textContent, "80/100");
 });
 
-test("Speaking предупреждает до записи и проверяет каждую расшифровку, включая повторную", async t => {
+test("Speaking проверяет каждую расшифровку без подписи сервиса, включая повторную запись", async t => {
   const response = Promise.withResolvers();
   const tickets = [];
   const { get, uploads } = await interview(t, (url, options) => {
@@ -148,16 +148,14 @@ test("Speaking предупреждает до записи и проверяе�
     return Response.json({ text: "Here is my answer.", ticket: "ticket" + tickets.length });
   });
   assert.equal(get("check-transcript"), null);
-  const notice = get(get("record").getAttribute("aria-describedby"));
-  assert.equal(notice.closest("[hidden]"), null);
-  assert.match(notice.textContent, /transcript.*GigaChat.*grammar and meaning/i);
+  assert.doesNotMatch(get("speaking").textContent, /GigaChat/i);
   get("record").click();
   await tick();
   get("record").click();
   await tick();
   assert.equal(uploads[0].searchParams.get("ai_check"), "true");
   assert.equal(get("heard").textContent, "Here is my answer.");
-  assert.match(get("notice").textContent, /Checking.*GigaChat/);
+  assert.equal(get("notice").textContent, "Checking your answer…");
   get("summary").click();
   const feedback = "82/100 · <b>Good answer</b>";
   response.resolve({ feedback });
@@ -206,9 +204,12 @@ test("Ожидание первой оценки не блокирует вто�
   assert.equal(get("transcript-feedback").textContent, "First score");
 });
 
-test("До обновления страницы без предупреждения о GigaChat запись заблокирована", async t => {
+test("На старой странице с галочкой запись заблокирована до обновления", async t => {
   const { get, uploads } = await interview(t);
-  get("transcript-notice").remove();
+  const oldOption = get("record").ownerDocument.createElement("input");
+  oldOption.id = "check-transcript";
+  oldOption.type = "checkbox";
+  get("record").before(oldOption);
   get("record").click();
   await tick();
   assert.match(get("notice").textContent, /Reload/);
