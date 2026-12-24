@@ -108,6 +108,49 @@ test("Тест сохраняет черновик, принимает испр�
   assert.deepEqual(calls[3].body.interests, ["music"]);
 });
 
+test("Разбор показывает слова вместо номеров, объясняет пропуски и очищается при повторе", async t => {
+  const { $, dialog, calls, answer } = await openTest(t);
+  const questions = [
+    { id: 9, question: "Yesterday I ___ to the cinema.", options: { A: "go", B: "went", C: "gone" } },
+    { id: 10, question: "Look! The baby ___ .", options: { A: "sleeps", B: "slept", C: "is sleeping" } },
+  ];
+  await calls[1].reply(200, { ...quiz, questions });
+  answer("A");
+  answer("skip");
+  assert.ok($("#test-review").hidden);
+  assert.equal($("#test-mistakes").children.length, 0);
+  const mistakes = [
+    { ...questions[0], level: "A2", selected: "go", correct: "went", explanation: "Use the past form of <go>." },
+    { ...questions[1], level: "A2", selected: null, correct: "is sleeping", explanation: "This is happening now." },
+  ];
+  await calls[2].reply(200, { level: "A1", by_level: { A2: { correct: 0, total: 2 } }, mistakes });
+  assert.equal($("#test-review-count").textContent, "2");
+  assert.equal($("#test-review").hidden, false);
+  $("#test-review summary").click();
+  assert.ok($("#test-review").open);
+  const [first, second] = $("#test-mistakes").children;
+  assert.match(first.textContent, /Question 9 · A2/);
+  assert.equal(first.querySelector("mark").textContent, "went");
+  assert.equal(first.querySelector(".test-choice").textContent, "Your answer · go");
+  assert.match(first.textContent, /past form of <go>/);
+  assert.equal(first.querySelector("go"), null);
+  assert.equal(second.querySelector(".test-answer").textContent, "Look! The baby is sleeping.");
+  assert.match(second.textContent, /I don’t know/);
+  assert.match(second.textContent, /happening now/);
+  assert.equal(calls.length, 3);
+  assert.equal(dialog.ownerDocument.defaultView.sessionStorage.getItem("multilingo.placement"), null);
+  $("#test-done").click();
+  await settle();
+  assert.equal($("#test-mistakes").children.length, 0);
+  $("#take-test").click();
+  await calls[3].reply(200, { ...quiz, questions });
+  answer("B");
+  answer("C");
+  await calls[4].reply(200, { level: "A2", by_level: { A2: { correct: 2, total: 2 } }, mistakes: [] });
+  assert.ok($("#test-review").hidden);
+  assert.equal($("#test-mistakes").children.length, 0);
+});
+
 test("Повтор загрузки и отправки после сбоя, новое прохождение с первого вопроса", async t => {
   const { $, calls, answer } = await openTest(t);
   await calls[1].reply(503, {});

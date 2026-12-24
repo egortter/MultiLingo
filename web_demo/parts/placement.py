@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from parts import checking
+from parts.placement_feedback import EXPLANATIONS
 from parts.placement_source import bind, get_test_api
 
 TEST = get_test_api()
@@ -29,16 +30,25 @@ class Submission(BaseModel):
     answers: list[Choice] = Field(min_length=len(TEST), max_length=len(TEST))
 
 
-def _checked_answers(answers):
+def _check_answers(answers):
     # Функция Аяза принимает ключи вариантов. Передаём ключ только за верный
     # ответ, для ошибки и «не знаю» оставляем вопрос в знаменателе с None.
     selected = {a.id: a.answer for a in answers}
     checked = []
+    mistakes = []
     for q in TEST:
         number, expected = q["id"], q["correct"]
-        correct = checking.exact(number, "grammar", selected[number] or "", expected)
+        choice = selected[number]
+        correct = checking.exact(number, "grammar", choice or "", expected)
         checked.append({"id": number, "answer": expected if correct else None})
-    return checked
+        if not correct:
+            # Варианты на странице перемешаны. Показываем слова, а не ключи A/B/C.
+            mistakes.append({
+                "id": number, "level": q["level"], "question": q["question"],
+                "selected": q["options"].get(choice), "correct": q["options"][expected],
+                "explanation": EXPLANATIONS[q["question"]],
+            })
+    return checked, mistakes
 
 
 def install(app, current_user, data, cookie):
@@ -60,7 +70,7 @@ def install(app, current_user, data, cookie):
             raise HTTPException(409, "Your session or test has changed. Start a new test.")
         if {a.id for a in payload.answers} != IDS:
             raise HTTPException(422, "Each question needs exactly one answer.")
-        answers = _checked_answers(payload.answers)
+        answers, mistakes = _check_answers(payload.answers)
         if hasattr(data, "backend"):
             update_level_after_test = bind(data.backend.get_connection)
             level, by_level = update_level_after_test(user_id, answers)
@@ -71,4 +81,4 @@ def install(app, current_user, data, cookie):
                 db.execute("INSERT INTO users (id) VALUES (?)", (user_id,))
                 level, by_level = bind(lambda: db)(user_id, answers)
             data.save_profile(user_id, {**data.get_profile(user_id), "english_level": level})
-        return {"level": level, "by_level": by_level}
+        return {"level": level, "by_level": by_level, "mistakes": mistakes}

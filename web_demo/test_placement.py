@@ -31,6 +31,12 @@ class PlacementTests(unittest.TestCase):
         check.assert_any_call(second["id"], "grammar", "", second["correct"])
         self.assertEqual(result["by_level"]["C1"], {"total": 5, "correct": 3})
         self.assertEqual(result["level"], "C1")
+        wrong, skipped = result["mistakes"]
+        self.assertEqual(wrong["id"], first["id"])
+        self.assertEqual(wrong["selected"], first["options"][self.answers[first["id"]]])
+        self.assertEqual(wrong["correct"], first["options"][first["correct"]])
+        self.assertEqual(skipped["id"], second["id"])
+        self.assertIsNone(skipped["selected"])
         self.answers[third["id"]] = None
         self.assertEqual(self.submit()["level"], "B2")
         self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 0)
@@ -40,3 +46,26 @@ class PlacementTests(unittest.TestCase):
             result = self.submit()
         self.assertEqual(result["level"], "A1")
         self.assertTrue(all(block["correct"] == 0 for block in result["by_level"].values()))
+        self.assertEqual(len(result["mistakes"]), len(placement.TEST))
+
+    def test_review_only_after_submission_and_only_for_current_mistakes(self):
+        test = placement.TEST
+        self.assertEqual(set(placement.EXPLANATIONS), {q["question"] for q in test})
+        correct = self.answers.copy()
+        self.answers = dict.fromkeys(correct)
+        review = self.submit()["mistakes"]
+        self.assertEqual(len(review), 40)
+        for q, item in zip(test, review):
+            with self.subTest(question=q["id"]):
+                self.assertEqual(item["id"], q["id"])
+                self.assertEqual(item["level"], q["level"])
+                self.assertEqual(item["question"], q["question"])
+                self.assertIsNone(item["selected"])
+                self.assertEqual(item["correct"], q["options"][q["correct"]])
+                self.assertIn(item["correct"].casefold(), item["explanation"].casefold())
+        page = self.client.get(self.url).json()
+        self.assertEqual(set(page), {"questions", "version"})
+        for q in page["questions"]:
+            self.assertEqual(set(q), {"id", "question", "options"})
+        self.answers = correct
+        self.assertEqual(self.submit()["mistakes"], [])

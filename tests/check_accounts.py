@@ -44,7 +44,9 @@ def check_placement(call, profile):
             block["total"] += 1
             entry["answer"] = q["correct"] if block["total"] <= block["correct"] else None
         result = call("POST", PLACEMENT, 200, payload).json()
-        assert result == {"level": level, "by_level": by_level}
+        assert result["level"] == level and result["by_level"] == by_level
+        assert [m["id"] for m in result["mistakes"]] == [e["id"] for e in answers if e["answer"] is None]
+        assert all(m["selected"] is None and m["explanation"] for m in result["mistakes"])
         assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level}
     return payload
 

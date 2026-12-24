@@ -75,7 +75,7 @@ body:has(#placement[open]) { overflow: hidden; }
   letter-spacing: -.03em;
 }
 #test-question:focus, #test-result-title:focus { outline: none; }
-#test-question mark {
+#test-question mark, .test-answer mark {
   display: inline;
   color: var(--ink);
   padding: 0 .25em;
@@ -140,6 +140,22 @@ body:has(#placement[open]) { overflow: hidden; }
 #test-breakdown li { display: grid; grid-template-columns: 2em 1fr 4em; align-items: center; gap: 10px; font-weight: 620; }
 #test-breakdown li span { text-align: right; font-weight: 510; font-variant-numeric: tabular-nums; }
 #placement #test-breakdown li progress { --fill: #7662bf; height: 11px; }
+#test-review { margin-top: 16px; }
+#test-review summary {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f1edff;
+  color: #514493;
+  font-weight: 650;
+}
+#test-review summary:hover { background: var(--lilac); }
+#test-mistakes { list-style: none; padding: 0; }
+#test-mistakes li { padding: 16px 2px; border-bottom: 1px solid var(--line); }
+#test-mistakes small { font-weight: 570; }
+.test-answer { font-size: 18px; font-weight: 630; line-height: 1.45; }
+.test-answer mark { background: var(--mint); }
+.test-choice { color: #92392b; font-size: 15px; }
 #test-result .test-actions p { font-size: 15px; font-weight: 570; color: #236742; }
 @media (max-width: 620px) {
   .test-invite { display: grid; grid-template-columns: 58px 1fr; gap: 10px; padding: 14px; }
