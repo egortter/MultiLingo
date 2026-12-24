@@ -1,5 +1,4 @@
 """Фиксированный курс. Задания и разборы пока не требуют генератора."""
-import re
 from string import ascii_lowercase
 
 from . import checking
@@ -126,17 +125,9 @@ def check_answer(user_id, exercise_id, answer, hidden=(), *, ai_check=False):
         if not isinstance(answer, str) or not normalize(answer):
             raise ValueError("Введи ответ.")
         if task["kind"] == "writing":
-            # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
-            count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
-            enough = task["min_words"] <= count <= task["max_words"]
-            if enough and ai_check:
-                from parts.answer_feedback import writing
-                correct, feedback = writing(exercise_id, task, answer)
-                return {"correct": correct, "feedback": feedback}
-            detail = explanation if enough else (
-                f"Write between {task['min_words']} and {task['max_words']} words."
-            )
-            return {"correct": enough, "feedback": f"Word count · {count}. {detail}"}
+            from parts.answer_feedback import writing
+            correct, feedback = writing(exercise_id, task, answer, ai_check=ai_check)
+            return {"correct": correct, "feedback": feedback}
         correct = any(checking.exact(exercise_id, activity, answer, expected, normalizer=normalize)
                       for expected in task["solution"])
     else:

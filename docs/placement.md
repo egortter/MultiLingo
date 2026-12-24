@@ -13,6 +13,8 @@
 
 `POST /api/me/placement` принимает ту же `version` и массив `answers` с одной парой `id`, `answer` для каждого вопроса. Значение `null` означает **I don’t know** и считается ошибкой. Ученик определяется по сеансу. Ответ содержит `level` и разбивку `by_level`. При смене теста или сеанса сервер возвращает 409. В гостевом режиме результат живёт в памяти процесса.
 
+Каждый ответ, включая **I don’t know**, проверяет `Tester` через `parts.checking.exact`. Для расчёта уровня передаю функции Аяза ключ за верный ответ и `None` за неверный или пропущенный. Все 40 вопросов входят в расчёт. Попытки по упражнениям не создаются.
+
 ## Когда Аяз меняет тест
 
 Сайт использует две функции из `vocabulary/main.py` версии `def7747`. Чтобы не импортировать консольный словарь и его зависимости в процесс сайта, при сборке выносим `get_test_api` и `update_level_after_test` в отдельный модуль. Соединение с SQLite предоставляет API аккаунтов. Для теста GigaChat не нужен.
@@ -24,6 +26,7 @@ git fetch origin main
 python3 ops/export_placement.py --ref origin/main
 python3 ops/export_placement.py --ref origin/main --check
 git diff -- web_demo/parts/placement_source.py
+(cd web_demo && python3 -B -m unittest test_placement)
 node --test tests/placement-ui.test.cjs tests/profile-ui.test.cjs
 python3 -B tests/check_accounts.py /path/to/backend
 ```

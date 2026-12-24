@@ -1,4 +1,4 @@
-"""Тест уровня. Оценивание и UPDATE users выполняет функция из vocabulary/main.py."""
+"""Tester проверяет ответы. Функция из vocabulary/main.py определяет и сохраняет уровень."""
 from contextlib import closing
 from hashlib import sha256
 import json
@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from parts import checking
 from parts.placement_source import bind, get_test_api
 
 TEST = get_test_api()
@@ -26,6 +27,18 @@ class Submission(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: str = Field(max_length=128)
     answers: list[Choice] = Field(min_length=len(TEST), max_length=len(TEST))
+
+
+def _checked_answers(answers):
+    # Функция Аяза принимает ключи вариантов. Передаём ключ только за верный
+    # ответ, для ошибки и «не знаю» оставляем вопрос в знаменателе с None.
+    selected = {a.id: a.answer for a in answers}
+    checked = []
+    for q in TEST:
+        number, expected = q["id"], q["correct"]
+        correct = checking.exact(number, "grammar", selected[number] or "", expected)
+        checked.append({"id": number, "answer": expected if correct else None})
+    return checked
 
 
 def install(app, current_user, data, cookie):
@@ -47,7 +60,7 @@ def install(app, current_user, data, cookie):
             raise HTTPException(409, "Your session or test has changed. Start a new test.")
         if {a.id for a in payload.answers} != IDS:
             raise HTTPException(422, "Each question needs exactly one answer.")
-        answers = [a.model_dump() for a in payload.answers]
+        answers = _checked_answers(payload.answers)
         if hasattr(data, "backend"):
             update_level_after_test = bind(data.backend.get_connection)
             level, by_level = update_level_after_test(user_id, answers)

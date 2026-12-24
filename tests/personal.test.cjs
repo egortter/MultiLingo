@@ -186,16 +186,41 @@ test("Продолжение открывает нерешённое задан�
   assert.equal($("#next").search, "?personal=8&id=3");
 });
 
-test("Письмо проверяет число слов, после последнего ответа доступен возврат к личным урокам", async t => {
+test("Личное письмо всегда отправляется на проверку GigaChat, сбой не завершает урок", async t => {
   const { $, w, reply } = page(t, "?personal=8&id=3");
   await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: task.exercise_id < 3 })) });
   await reply("POST", "/8/start", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
+  const button = $("#exercise button[type=submit]");
+  assert.equal($("#check-writing, #exercise input[type=checkbox]"), null);
+  assert.equal(button.textContent.trim(), "Check answer");
+  assert.doesNotMatch($("#exercise").textContent, /Check word count/i);
+  function write(text) {
+    $("textarea").value = text;
+    $("textarea").dispatchEvent(new w.Event("input", { bubbles: true }));
+    button.click();
+  }
+  for (const n of [19, 41]) {
+    write("word ".repeat(n));
+    assert.match($(".feedback").textContent, /20–40/);
+    assert.equal($("#next").hidden, true);
+  }
   const answer = "I often go to the river with my friends. We like to sit on the grass and watch the birds.";
-  $("textarea").value = answer;
-  $("textarea").dispatchEvent(new w.Event("input"));
+  write(answer);
   assert.match($("#counter").textContent, /20 words/);
-  $("#exercise button").click();
-  await reply("POST", "/8/attempts", { correct: true, feedback: "Checked" }, { exercise_id: 3, answer });
+  const payload = { exercise_id: 3, answer, ai_check: true };
+  await reply("POST", "/8/attempts", { detail: "Try again." }, payload, 503);
+  assert.equal($("textarea").value, answer);
+  assert.equal(button.disabled, false);
+  assert.equal($("#next").hidden, true);
+  assert.doesNotMatch($("#progress").textContent, /Lesson complete!/i);
+  button.click();
+  await reply("POST", "/8/attempts", { correct: false, feedback: "Revise your answer." }, payload);
+  assert.equal($(".feedback").textContent, "Revise your answer.");
+  assert.equal($("#next").hidden, true);
+  const revised = answer + " " + answer;
+  write(revised);
+  assert.match($("#counter").textContent, /40 words/);
+  await reply("POST", "/8/attempts", { correct: true, feedback: "Passed." }, { ...payload, answer: revised });
   assert.equal($("#next").getAttribute("href"), "index.html#personal");
   assert.match($("#progress").textContent, /complete/i);
 });

@@ -1,7 +1,6 @@
 const form = document.querySelector("#exercise");
 const fields = form.querySelector("fieldset");
 const answers = form.querySelector("#answers");
-const checkWriting = form.querySelector("#check-writing");
 const feedback = form.querySelector(".feedback");
 const button = form.querySelector("button");
 const nextLink = form.querySelector("#next");
@@ -93,16 +92,13 @@ function showText() {
   answers.append(input);
   if (!writing) return;
   input.rows = 6;
-  form.querySelector("#writing-check").hidden = false;
-  checkWriting.checked = false;
+  form.querySelector("#writing-hint").hidden = false;
   const counter = form.querySelector("#counter");
   counter.hidden = false;
-  input.setAttribute("aria-describedby", "counter");
+  input.setAttribute("aria-describedby", "counter writing-hint");
   function countWords() {
-    button.textContent = checkWriting.checked ? "Check with GigaChat" : "Check word count";
     counter.textContent = `${wordCount(input.value)} words · Target ${lesson.min_words}–${lesson.max_words}`;
   }
-  checkWriting.addEventListener("change", countWords);
   input.addEventListener("input", countWords);
   countWords();
 }
@@ -204,10 +200,14 @@ form.addEventListener("submit", async event => {
   }
   const many = lesson.kind === "pairs" || lesson.kind === "multiple";
   const body = { exercise_id: lesson.exercise_id, answer: many ? values : values[0] };
-  if (lesson.kind === "writing" && checkWriting.checked) {
+  if (lesson.kind === "writing") {
+    if (form.querySelector("#check-writing")) {
+      feedback.textContent = "Copy your text and reload the page to use the new writing check.";
+      return;
+    }
     const count = wordCount(body.answer);
     if (count < lesson.min_words || count > lesson.max_words) {
-      feedback.textContent = `Write ${lesson.min_words}–${lesson.max_words} words before sending your answer to GigaChat.`;
+      feedback.textContent = `Write ${lesson.min_words}–${lesson.max_words} words in English.`;
       return;
     }
     body.ai_check = true;
@@ -218,6 +218,7 @@ form.addEventListener("submit", async event => {
   button.disabled = true;
   fields.disabled = true;
   skipLink.hidden = true;
+  feedback.textContent = "";
   button.textContent = "Checking…";
   try {
     const result = await api(attemptsPath, { method: "POST", body });

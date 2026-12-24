@@ -57,13 +57,9 @@
             <small id="sound" role="status"></small>
             <label><input id="slow" type="checkbox"> Slow down</label>
           </div>
-          <div class="listen-options" id="transcript-check">
-            <label><input id="check-transcript" type="checkbox" autocomplete="off" aria-describedby="transcript-hint">
-              Send the transcript of my next answer to GigaChat</label>
-            <small id="transcript-hint">Get a score for grammar and meaning. Leave out personal details.</small>
-          </div>
+          <p id="transcript-notice">After each recording, we send the transcript to GigaChat to check grammar and meaning.</p>
           <div class="record">
-            <button type="button" id="record" class="primary">
+            <button type="button" id="record" class="primary" aria-describedby="transcript-notice">
               <img class="icon" src="assets/icons/mic.svg" alt=""><span id="record-label">Record answer</span>
             </button>
             <div id="clock">

@@ -90,7 +90,8 @@ test("Listening считает только время текущего набо
   await tick();
 });
 
-async function interview(t, reply = () => Response.json({ text: "My answer" })) {
+async function interview(t, reply = url => url === "/api/speaking/feedback"
+  ? Response.json({ feedback: "80/100" }) : Response.json({ text: "My answer", ticket: "ticket" })) {
   const { w, get, advance, start } = page(t, "speaking");
   const uploads = [];
   w.fetch = async (url, options) => {
@@ -126,32 +127,37 @@ test("Speaking передаёт вопрос и время записи до Sto
   advance(12);
   get("record").click();
   await tick();
-  assert.equal(uploads.length, 1);
+  assert.equal(uploads.length, 2);
   assert.equal(uploads[0].pathname, "/api/speaking/transcribe");
   assert.deepEqual(Object.fromEntries(uploads[0].searchParams), {
-    variant_id: "101", number: "2", duration_seconds: "12",
+    variant_id: "101", number: "2", duration_seconds: "12", ai_check: "true",
   });
+  assert.equal(uploads[1].pathname, "/api/speaking/feedback");
+  assert.equal(get("transcript-feedback").textContent, "80/100");
 });
 
-test("Speaking проверяет только выбранную запись и показывает отзыв текстом в обоих режимах", async t => {
+test("Speaking предупреждает до записи и проверяет каждую расшифровку, включая повторную", async t => {
   const response = Promise.withResolvers();
+  const tickets = [];
   const { get, uploads } = await interview(t, (url, options) => {
     if (url === "/api/speaking/feedback") {
-      assert.deepEqual(JSON.parse(options.body), { ticket: "ticket" });
-      return response.promise.then(data => Response.json(data));
+      tickets.push(JSON.parse(options.body));
+      return tickets.length === 1 ? response.promise.then(data => Response.json(data))
+        : Response.json({ feedback: "90/100" });
     }
-    return Response.json({ text: "Here is my answer.", ticket: "ticket" });
+    return Response.json({ text: "Here is my answer.", ticket: "ticket" + tickets.length });
   });
-  const check = get("check-transcript");
-  assert.equal(check.checked, false);
-  check.click();
+  assert.equal(get("check-transcript"), null);
+  const notice = get(get("record").getAttribute("aria-describedby"));
+  assert.equal(notice.closest("[hidden]"), null);
+  assert.match(notice.textContent, /transcript.*GigaChat.*grammar and meaning/i);
   get("record").click();
   await tick();
-  assert.equal(check.disabled, true);
   get("record").click();
+  await tick();
   assert.equal(uploads[0].searchParams.get("ai_check"), "true");
-  assert.equal(check.checked, false);
-  assert.equal(check.disabled, false);
+  assert.equal(get("heard").textContent, "Here is my answer.");
+  assert.match(get("notice").textContent, /Checking.*GigaChat/);
   get("summary").click();
   const feedback = "82/100 · <b>Good answer</b>";
   response.resolve({ feedback });
@@ -167,9 +173,45 @@ test("Speaking проверяет только выбранную запись �
   await tick();
   get("record").click();
   await tick();
-  assert.equal(uploads.length, 3);
-  assert.equal(uploads[1].pathname, "/api/speaking/feedback");
-  assert.equal(uploads[2].searchParams.has("ai_check"), false);
+  assert.equal(uploads.length, 4);
+  assert.equal(uploads[2].searchParams.get("ai_check"), "true");
+  assert.deepEqual(tickets, [{ ticket: "ticket0" }, { ticket: "ticket1" }]);
   assert.equal(get("heard").textContent, "Here is my answer.");
+  assert.equal(get("transcript-feedback").textContent, "90/100");
+});
+
+test("Ожидание первой оценки не блокирует вторую запись и не меняет чужой ответ", async t => {
+  const first = Promise.withResolvers();
+  const { get, uploads } = await interview(t, (url, options) => {
+    if (url === "/api/speaking/feedback") {
+      return JSON.parse(options.body).ticket === "1" ? first.promise : Response.json({}, { status: 503 });
+    }
+    const number = new URL(url, "https://multilingo.test").searchParams.get("number");
+    return Response.json({ text: "Answer " + number, ticket: number });
+  });
+  for (const number of [1, 2]) {
+    if (number === 2) get("next").click();
+    get("record").click();
+    await tick();
+    get("record").click();
+    await tick();
+    assert.equal(get("heard").textContent, "Answer " + number);
+  }
+  assert.equal(uploads.length, 4);
+  first.resolve(Response.json({ feedback: "First score" }));
+  await tick();
+  assert.equal(get("heard").textContent, "Answer 2");
+  assert.match(get("transcript-feedback").textContent, /Couldn’t load/);
+  get("steps").firstElementChild.click();
+  assert.equal(get("transcript-feedback").textContent, "First score");
+});
+
+test("До обновления страницы без предупреждения о GigaChat запись заблокирована", async t => {
+  const { get, uploads } = await interview(t);
+  get("transcript-notice").remove();
+  get("record").click();
+  await tick();
+  assert.match(get("notice").textContent, /Reload/);
+  assert.equal(uploads.length, 0);
   assert.equal(get("transcript-feedback").hidden, true);
 });

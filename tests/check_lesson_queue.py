@@ -121,7 +121,33 @@ def check(client, path, generate, jobs):
         answer(current, task)
     assert state("ready", "ready")["lessons"][0]["solved"] == len(exercises) - 1
     call("GET", following, 404)
-    answer(current, exercises[-1])
+    # Восьмое задание пройдено. Одного объёма для зачёта девятого недостаточно.
+    final = exercises[-1]
+    assert final["kind"] == "writing"
+    payload = {"exercise_id": final["exercise_id"], "answer": final["solution"]}
+    def attempts():
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            return db.execute("SELECT COUNT(*) FROM lesson_attempts").fetchone()[0]
+
+    before = attempts()
+    with patch("parts.lesson_generation.gateway") as grade:
+        for extra in ({}, {"ai_check": False}):
+            call("POST", current + "/attempts", 409, {**payload, **extra})
+        grade.assert_not_called()
+        payload["ai_check"] = True
+        grade.return_value = "Bad JSON"
+        call("POST", current + "/attempts", 503, payload)
+        assert attempts() == before
+        grade.return_value = '{"grammar_score":100,"meaning_score":0,"errors":["Off topic."]}'
+        failed_review = call("POST", current + "/attempts", body=payload)
+        assert not failed_review["correct"] and "Off topic." in failed_review["feedback"]
+        assert state("ready", "ready")["lessons"][0]["solved"] == 8
+        call("GET", following, 404)
+        grade.return_value = '{"grammar_score":80,"meaning_score":60,"errors":[]}'
+        passed = call("POST", current + "/attempts", body=payload)
+        assert passed["correct"] and "70/100" in passed["feedback"]
+        assert attempts() == before + 2 and grade.call_count == 3
+    print("OK: 8/9 until a graded pass, no credit by length or on service failure")
     active = state("ready")["lessons"][0]
     assert active["id"] == next_id and active["solved"] == 0
     login(student)

@@ -2,6 +2,9 @@
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+
+from fastapi import HTTPException
 
 from parts.lesson_tasks import check, normalize, public
 
@@ -11,6 +14,8 @@ SAMPLE = Path(__file__).parent / "parts" / "sample_lesson.json"
 
 class LessonTasksTests(unittest.TestCase):
     def setUp(self):
+        self.gateway = self.enterContext(patch("parts.lesson_generation.gateway",
+                                               return_value='{"grammar_score":90,"meaning_score":90,"errors":[]}'))
         self.raw = json.loads(SAMPLE.read_text(encoding="utf-8"))
         self.lesson = normalize(self.raw)
         self.tasks = self.lesson["exercises"]
@@ -31,7 +36,7 @@ class LessonTasksTests(unittest.TestCase):
                 self.assertFalse({"goals", "solution", "answer", "explanation", "solved"} & set(view))
                 for choice in view.get("choices", []):
                     self.assertEqual(set(choice), {"id", "text"})
-                result = check(saved, correct)
+                result = check(saved, correct, ai_check=saved["kind"] == "writing")
                 self.assertTrue(result["correct"])
                 self.assertTrue(all(g["is_correct"] for g in result["observations"]))
                 self.assertEqual(result["activity_type"], view["section_label"].lower())
@@ -98,7 +103,7 @@ class LessonTasksTests(unittest.TestCase):
 
     def test_wrong_and_malformed_answers(self):
         for i, wrong in enumerate(["c", "d", list("abcde"), "She didn’t went to school yesterday.",
-                                   "b", "a", ["b", "d"], "I don't play video games.", "hi " * 41]):
+                                   "b", "a", ["b", "d"], "I don't play video games."]):
             self.assertFalse(check(self.tasks[i], wrong)["correct"])
         for i, value in [(0, ""), (0, ["a"]), (0, "x"), (2, []), (2, list("abcdd")), (2, "abcde"),
                          (2, list("abcd")), (3, "  "), (6, ["b", "b"]), (6, [1, 2]), (7, []), (8, None)]:
@@ -107,11 +112,15 @@ class LessonTasksTests(unittest.TestCase):
 
     def test_writing_counts_only_english_words(self):
         task = self.tasks[-1]
-        for n in (19, 20, 40, 41):
+        for n in (20, 40):
             answer = "I’m learning well-known phrases " + "word " * (n - 4)
-            self.assertEqual(check(task, answer)["correct"], 20 <= n <= 40)
-        self.assertFalse(check(task, "поезд " * 22)["correct"])
-        self.assertNotIn(task["solution"], check(task, "too short")["feedback"])
+            self.assertTrue(check(task, answer, ai_check=True)["correct"])
+        for answer in ("hi " * 19, "hi " * 41, "поезд " * 22):
+            with self.assertRaises(HTTPException) as error:
+                check(task, answer, ai_check=True)
+            self.assertEqual(error.exception.status_code, 422)
+            self.assertNotIn(task["solution"], error.exception.detail)
+        self.assertEqual(self.gateway.call_count, 2)
 
     def test_untrusted_fields_stay_out_of_feedback_and_public_tasks(self):
         row = self.raw["exercises"][4]["data"]

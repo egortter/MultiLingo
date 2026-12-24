@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app import app, data, sessions, vocabulary
-from parts import games, snake_check
+from parts import checking, games, snake_check
 
 
 class GameProgressTests(unittest.TestCase):
@@ -61,6 +61,10 @@ class GameProgressTests(unittest.TestCase):
         body = {"round_id": batch["round_id"], "duration_seconds": 60,
                 "letters": "".join(row["letter"] for row in batch["words"])}
         with patch.object(games, "monotonic", return_value=120):
+            with patch.object(checking, "exact", return_value=False) as grade:
+                self.assertEqual(self.client.post(check, json=body).status_code, 422)
+                grade.assert_called_once_with("wordblast", "vocabulary", body["letters"], body["letters"],
+                                              normalizer=str)
             with TestClient(app) as other:
                 self.assertEqual(other.post(check, json=body).status_code, 410)
             for value in ({"score": 5}, {"letters": "zzzzz"}, {"duration_seconds": 3601}, {"user_id": 1}):

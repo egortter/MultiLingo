@@ -254,7 +254,7 @@ def _choice_hint(task, answer):
 
 
 def check(task, answer, *, ai_check=False):
-    """Модель нужна только для запрошенного разбора свободного письма."""
+    """Модель нужна только для проверки свободного письма."""
     kind, solution = task["kind"], task["solution"]
     number, activity = task["exercise_id"], task["activity_type"]
     if ai_check and kind != "writing":
@@ -273,14 +273,8 @@ def check(task, answer, *, ai_check=False):
             raise ValueError("Match each word to a translation.")
 
     if kind == "writing":
-        count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
-        correct = task["min_words"] <= count <= task["max_words"]
-        if correct and ai_check:
-            from parts.answer_feedback import writing
-            correct, feedback = writing(number, task, answer)
-        else:
-            hint = f"Compare with this example. {solution}" if correct else "Write 20–40 words in English."
-            feedback = f"Word count · {count}. {hint}"
+        from parts.answer_feedback import writing
+        correct, feedback = writing(number, task, answer, ai_check=ai_check)
     elif kind == "text":
         given, expected = _sentence(answer), _sentence(solution)
         if task["activity_type"] == "writing":

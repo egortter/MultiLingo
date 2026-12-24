@@ -2,7 +2,6 @@ const byId = id => document.getElementById(id);
 const listen = byId("listen");
 const examSeconds = 40;
 const record = byId("record");
-const checkTranscript = byId("check-transcript");
 const preview = byId("preview");
 const variant = byId("variant");
 const player = new Audio();
@@ -30,7 +29,6 @@ function controls(locked = false) {
   busy = locked;
   const block = busy || !!recorder;
   record.disabled = !canRecord || busy;
-  checkTranscript.disabled = !canRecord || block;
   listen.disabled = block || !clipUrl;
   for (const button of byId("steps").children) button.disabled = block;
   for (const field of [variant, byId("next"), byId("summary")]) field.disabled = block;
@@ -173,6 +171,7 @@ function summaryText(element, answer) {
 function transcriptionError(status, detail) {
   switch (status) {
     case 401: return "Your session expired. Sign in again to record an answer.";
+    case 409: return "Interview checks have changed. Reload the page before recording again.";
     case 413: return "The recording is too large. Try a shorter answer.";
     case 415: return "This recording format isn’t supported. Try a different browser.";
     case 422:
@@ -185,39 +184,37 @@ function transcriptionError(status, detail) {
   }
 }
 
-async function transcribe(blob, seconds, aiCheck) {
+async function transcribe(blob, seconds) {
   preview.pause();
   const number = index;
   discard(answers[number]);
   const request = new AbortController();
-  const pendingText = aiCheck ? "Transcribing and checking your answer with GigaChat…" : "Transcribing…";
-  const answer = { url: URL.createObjectURL(blob), seconds, request, pendingText };
+  const answer = { url: URL.createObjectURL(blob), seconds, request, pendingText: "Transcribing…" };
   answers[number] = answer;
   renderAnswer();
   controls();
   let timedOut = false;
-  const timeout = aiCheck ? setTimeout(() => { timedOut = true; request.abort(); }, 90000) : undefined;
+  const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 90000);
   try {
     const query = new URLSearchParams({
-      variant_id: task.id, number: number + 1, duration_seconds: Math.min(3600, Math.max(1, seconds)),
+      variant_id: task.id, number: number + 1,
+      duration_seconds: Math.min(3600, Math.max(1, seconds)), ai_check: "true",
     });
-    if (aiCheck) query.set("ai_check", "true");
     const response = await fetch("/api/speaking/transcribe?" + query, {
       method: "POST", body: blob, signal: request.signal,
     });
     const data = await response.json().catch(() => null);
     if (response.ok && typeof data?.text === "string") {
       answer.text = data.text;
-      if (aiCheck && typeof data.ticket === "string") {
-        answer.pendingText = "Checking your transcript with GigaChat…";
-        if (number === index && !recorder && !busy && byId("review").hidden) renderAnswer();
-        const review = await fetch("/api/speaking/feedback", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ticket: data.ticket }), signal: request.signal,
-        });
-        if (!review.ok) throw new Error("Feedback unavailable");
-        answer.feedback = (await review.json()).feedback;
-      }
+      if (typeof data.ticket !== "string") throw new Error("Missing feedback ticket");
+      answer.pendingText = "Checking your transcript with GigaChat…";
+      if (number === index && !recorder && !busy && byId("review").hidden) renderAnswer();
+      const review = await fetch("/api/speaking/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket: data.ticket }), signal: request.signal,
+      });
+      if (!review.ok) throw new Error("Feedback unavailable");
+      answer.feedback = (await review.json()).feedback;
     } else answer.error = transcriptionError(response.status, data?.detail);
   } catch {
     if (answer.text) answer.feedback = "Couldn’t load AI feedback. You can still review your transcript.";
@@ -239,12 +236,15 @@ function releaseMic(device) {
   clearInterval(timer);
   for (const track of device.stream.getTracks()) track.stop();
   recorder = null;
-  checkTranscript.checked = false;
   record.classList.remove("recording");
 }
 
 async function startRecording() {
-  const aiCheck = checkTranscript.checked;
+  // Старая разметка могла остаться в кэше при обновлении скрипта.
+  if (!byId("transcript-notice")) {
+    message(transcriptionError(409), true);
+    return;
+  }
   stopClip();
   preview.pause();
   controls(true);
@@ -280,7 +280,7 @@ async function startRecording() {
       const type = chunks[0].type || device.mimeType || "audio/webm";
       // Задержка выдачи файла после нажатия «Остановить» не входит во время ответа.
       const seconds = Math.ceil(((stoppedAt ?? performance.now()) - started) / 1000);
-      transcribe(new Blob(chunks, { type }), seconds, aiCheck);
+      transcribe(new Blob(chunks, { type }), seconds);
     };
     device.start();
     const started = performance.now();
@@ -304,7 +304,6 @@ async function startRecording() {
     timer = setInterval(tick, 200);
   } catch {
     stream?.getTracks().forEach(track => track.stop());
-    checkTranscript.checked = false;
     if (pendingMic !== request) return;
     renderAnswer();
     message("Your microphone is unavailable. Allow microphone access and try again.", true);
@@ -324,7 +323,6 @@ record.onclick = () => {
 
 function showQuestion(number, focus = true) {
   clearClip();
-  checkTranscript.checked = false;
   index = number;
   byId("review").hidden = true;
   byId("exercise").hidden = false;

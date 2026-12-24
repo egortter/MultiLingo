@@ -29,20 +29,32 @@ class AudioProgress(unittest.TestCase):
 
     @patch("app.speaking.interviews", return_value={13: {"questions": ["Where do you live?"]}})
     @patch("app.voice.transcribe", return_value="I live in Moscow")
-    def test_only_recognized_interview_answers_count_without_scores(self, transcribe, interviews):
+    def test_only_recognized_interview_answers_reach_tester(self, transcribe, interviews):
         def send(**params):
             return self.client.post("/api/speaking/transcribe", params=params, content=b"recording",
                                     headers={"Content-Type": "audio/webm"})
 
         answer = {"variant_id": 13, "number": 1, "duration_seconds": 14}
+        score = '{"grammar_score":80,"meaning_score":90,"errors":[]}'
+        gateway = self.enterContext(patch("parts.lesson_generation.gateway", return_value=score))
+        for extra in ({}, {"ai_check": False}):
+            stale = send(**answer, **extra)
+            self.assertEqual(stale.status_code, 409)
+            self.assertIn("Reload", stale.json()["detail"])
+        answer["ai_check"] = True
         self.assertEqual(send(duration_seconds=14).status_code, 422)
         self.assertEqual(send(**{**answer, "duration_seconds": 3601}).status_code, 422)
         self.assertEqual(send(**{**answer, "number": 2}).status_code, 404)
         transcribe.assert_not_called()
-        self.assertEqual(send().status_code, 200)  # Диктовка в словаре.
+        self.assertEqual(send().json(), {"text": transcribe.return_value})  # Диктовка в словаре.
         with patch("app.voice.transcribe", side_effect=[ValueError(), RuntimeError()]):
             self.assertEqual(send(**answer).status_code, 422)
             self.assertEqual(send(**answer).status_code, 503)
         self.save.assert_not_called()
-        self.assertEqual(send(**answer, user_id=88).json(), {"text": transcribe.return_value})
-        self.save.assert_called_once_with(47, "speaking", 14)
+        gateway.assert_not_called()
+        result = send(**answer, user_id=88).json()
+        self.assertEqual(result["text"], transcribe.return_value)
+        review = self.client.post("/api/speaking/feedback", json={"ticket": result["ticket"]})
+        self.assertIn("85/100", review.json()["feedback"])
+        gateway.assert_called_once()
+        self.save.assert_called_once_with(47, "speaking", 14, 85, 100)

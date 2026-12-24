@@ -1,4 +1,4 @@
-"""Проверка по запросу ученика, без настоящих записей и сетевых вызовов."""
+"""Проверка письма и интервью без настоящих записей и сетевых вызовов."""
 import json
 from pathlib import Path
 import unittest
@@ -6,6 +6,7 @@ from threading import Event
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from fastapi import HTTPException
 
 from app import app, current_user, data
 from parts import lesson_tasks
@@ -23,8 +24,9 @@ class AnswerFeedback(unittest.TestCase):
 
     def test_personal_writing_uses_only_the_question_and_counts_threshold(self):
         task = lesson_tasks.normalize(json.loads(SAMPLE.read_text(encoding="utf-8")))["exercises"][-1]
-        self.assertTrue(lesson_tasks.check(task, ANSWER)["correct"])
-        self.assertFalse(lesson_tasks.check(task, "too short", ai_check=True)["correct"])
+        with self.assertRaises(HTTPException) as error:
+            lesson_tasks.check(task, "too short", ai_check=True)
+        self.assertEqual(error.exception.status_code, 422)
         self.gateway.assert_not_called()
         for reply, passed in [(PASS, True), (FAIL, False)]:
             self.gateway.return_value = reply
@@ -35,6 +37,20 @@ class AnswerFeedback(unittest.TestCase):
             prompt, = self.gateway.call_args.args
             self.assertIn(task["passage"], prompt)
             self.assertNotIn(task["solution"], prompt)
+
+    def test_word_count_alone_never_completes_the_task(self):
+        body = {"exercise_id": 111, "answer": "word " * 20}
+        for extra in ({}, {"ai_check": False}):
+            stale = self.client.post("/api/attempts", json={**body, **extra})
+            self.assertEqual(stale.status_code, 409)
+            self.assertIn("reload", stale.json()["detail"])
+        self.gateway.assert_not_called()
+        self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 0)
+        self.gateway.return_value = FAIL
+        review = self.client.post("/api/attempts", json=dict(body, ai_check=True)).json()
+        self.assertFalse(review["correct"])
+        self.assertEqual(review["progress"], {"attempts": 1, "correct": 0, "solved": 0})
+        self.gateway.assert_called_once()
 
     def test_failed_checks_are_not_failed_attempts(self):
         def submit(**extra):
@@ -67,7 +83,7 @@ class AnswerFeedback(unittest.TestCase):
 
     @patch("app.speaking.interviews", return_value={13: {"questions": ["What do you read?"]}})
     @patch("app.voice.transcribe", return_value="I read novels.")
-    def test_only_opted_in_interviews_are_scored_once(self, transcribe, interviews):
+    def test_interviews_are_scored_once_and_dictation_is_not_graded(self, transcribe, interviews):
         def send(**params):
             return self.client.post("/api/speaking/transcribe", params=params, content=b"speech",
                                     headers={"Content-Type": "audio/webm"})
@@ -77,7 +93,9 @@ class AnswerFeedback(unittest.TestCase):
             self.assertEqual(send().json(), {"text": transcribe.return_value})
             self.assertEqual(send(ai_check=True).status_code, 422)
             save.assert_not_called()
-            self.assertEqual(send(**info).json(), {"text": transcribe.return_value})
+            self.assertEqual(send(**info).status_code, 409)
+            self.assertEqual(send(**info, ai_check=False).status_code, 409)
+            save.assert_not_called()
             self.gateway.assert_not_called()
             save.reset_mock()
             waiting, release = Event(), Event()

@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app import app
-from parts import games, snake_check
+from parts import checking, games, snake_check
 
 URL = "/api/games/snake"
 # Пять слов по одной букве с непрерывным движением от (4, 6) до (14, 1).
@@ -50,6 +50,13 @@ class SnakeCheckTests(TestCase):
             self.assertEqual(self.post(token, "ruu").json(),
                              {"status": "lost", "score": 0, "reason": "letter"})
         self.assertEqual(self.post(token, ROUTE).json(), end)
+
+    def test_tester_can_reject_a_collected_word_before_credit(self):
+        token = self.issue()
+        with patch.object(checking, "exact", return_value=False) as grade:
+            self.assertEqual(self.post(token, "ruu").json(),
+                             {"status": "lost", "score": 0, "reason": "letter"})
+        grade.assert_called_once_with("snake:0", "vocabulary", "a", "a", normalizer=str.lower)
 
     def test_endless_carries_server_score_and_retry_returns_same_board(self):
         token = self.issue()

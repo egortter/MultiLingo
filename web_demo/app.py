@@ -274,6 +274,9 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
     if ai_check or variant_id is not None or number is not None or duration_seconds is not None:
         if variant_id is None or number is None or duration_seconds is None:
             raise HTTPException(422, "Для интервью нужны вариант, номер вопроса и время ответа.")
+        # Старая страница разрешала запись без передачи расшифровки в GigaChat.
+        if not ai_check:
+            raise HTTPException(409, "Interview checks have changed. Reload the page before recording again.")
         question = question_text(variant_id, number)
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -298,8 +301,6 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         ticket = answer_feedback.start_interview(user_id, f"{variant_id}:{number}", question, text,
                                                   duration_seconds, data.save_activity)
         return {"text": text, "ticket": ticket}
-    if duration_seconds is not None:
-        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds)
     return {"text": text}
 
 

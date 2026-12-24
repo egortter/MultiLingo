@@ -1,5 +1,6 @@
-"""Проверка свободного ответа только по явному выбору ученика."""
+"""Проверка рассказа и расшифровки интервью через Tester."""
 import asyncio
+import re
 from secrets import token_urlsafe
 from threading import BoundedSemaphore
 
@@ -33,15 +34,23 @@ def evaluate(number, activity, prompt, answer):
     return result["score"], result["observations"][0]["is_correct"], feedback
 
 
-def writing(number, task, answer):
+def writing(number, task, answer, *, ai_check):
+    # В прежней форме отсутствие флага означало «проверить только длину».
+    # Не отправляем такой текст модели и не записываем попытку.
+    if not ai_check:
+        raise HTTPException(409, "Writing checks have changed. Copy your text, reload the page and submit again.")
+    count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
+    low, high = task["min_words"], task["max_words"]
+    if not low <= count <= high:
+        raise HTTPException(422, f"Word count · {count}. Write {low}–{high} words in English.")
     # Передаём условие с сервера. Образец ответа, профиль и история не нужны.
     prompt = task["question"] + "\n" + task.get("passage", "")
     result = evaluate(number, "writing", prompt, answer)
     if result is None:
-        raise HTTPException(503, "AI feedback is unavailable. Try again or check just the word count.")
+        raise HTTPException(503, "GigaChat is unavailable. Your answer is still here. Try again shortly.")
     _, correct, feedback = result
     status = "Passed." if correct else "Revise your answer and try again."
-    return correct, f"{feedback}\n{status}"
+    return correct, f"Word count · {count}. {feedback}\n{status}"
 
 
 # На сайте один процесс. Ожидание модели не должно занимать очередь распознавания

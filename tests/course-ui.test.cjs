@@ -66,7 +66,9 @@ async function page(t, id) {
     button.click();
     assert.equal(attempts.length, count + 1);
     const request = attempts[count];
-    assert.deepEqual(request.body, { exercise_id: id, answer, ...(seconds && { duration_seconds: seconds }) });
+    const writing = course.find(task => task.exercise_id === id).kind === "writing";
+    assert.deepEqual(request.body, { exercise_id: id, answer, ...(writing && { ai_check: true }),
+      ...(seconds && { duration_seconds: seconds }) });
     now += 9000; // имитация ожидания API
     if (correct === null) request.reject(new TypeError("offline"));
     else request.resolve(Response.json({
@@ -136,27 +138,42 @@ test("Текст для чтения виден, на проверку уход�
   await submit(["a", "b"]);
 });
 
-test("Счётчик слов обновляется при вводе рассказа, текст передаётся целиком", async t => {
+test("Рассказ проверяется одной кнопкой, рядом с полем видна информация о GigaChat", async t => {
   const { get, fill, submit } = await page(t, 111);
-  assert.equal(get("#check-writing").checked, false);
+  assert.equal(get("#check-writing, #exercise input[type=checkbox]"), null);
+  const form = get("#exercise");
+  assert.deepEqual(Array.from(form.querySelectorAll("button"), b => b.textContent.trim()), ["Check answer"]);
+  const copy = form.cloneNode(true);
+  copy.querySelectorAll("[hidden]").forEach(node => node.remove());
+  for (const word of [/GigaChat/i, /grammar/i, /meaning/i]) assert.match(copy.textContent, word);
+  assert.doesNotMatch(form.textContent, /Check word count/i);
   const text = "I love playing the piano. My brother taught me to play my first song when we were both at primary school.";
   fill(get("textarea"), text);
   assert.match(get("#counter").textContent, /\b21\b/);
   await submit(text);
 });
 
-test("Проверка GigaChat доступна по выбору только для рассказа из 20–40 слов", async t => {
-  const { get, fill, attempts, w } = await page(t, 111);
-  const button = get("#exercise button[type=submit]");
-  assert.equal(get("#writing-check").hidden, false);
-  get("#check-writing").click();
-  assert.match(button.textContent, /GigaChat/);
+test("Проверка принимает 20 и 40 слов, отклоняет 19 и 41 до отправки и даёт исправить ответ", async t => {
+  const { get, fill, attempts, submit } = await page(t, 111);
   for (const n of [19, 41]) {
     fill(get("textarea"), "word ".repeat(n));
-    button.click();
+    get("#exercise button[type=submit]").click();
     assert.match(get(".feedback").textContent, /20–40/);
     assert.equal(attempts.length, 0);
+    assert.equal(get("#next").hidden, true);
   }
+  const short = "word ".repeat(20);
+  fill(get("textarea"), short);
+  await submit(short, false);
+  assert.equal(get("textarea").value, short);
+  const long = "word ".repeat(40);
+  fill(get("textarea"), long);
+  await submit(long);
+});
+
+test("После сбоя GigaChat можно повторить проверку того же текста без обхода оценки", async t => {
+  const { get, fill, attempts, w } = await page(t, 111);
+  const button = get("#exercise button[type=submit]");
   const answer = "word ".repeat(20);
   fill(get("textarea"), answer);
   const timers = [];
@@ -164,9 +181,23 @@ test("Проверка GigaChat доступна по выбору только 
   w.setTimeout = (fn, delay) => { timers.push(delay); return schedule(fn, delay); };
   button.click();
   assert.ok(timers.includes(90000));
+  assert.equal(button.disabled, true);
   assert.deepEqual(attempts[0].body, { exercise_id: 111, answer, ai_check: true });
+  attempts[0].resolve(Response.json({ detail: "Please try again." }, { status: 503 }));
+  await tick();
+  assert.equal(get(".feedback").textContent, "Please try again.");
+  assert.equal(get("textarea").value, answer);
+  assert.equal(get("fieldset").disabled, false);
+  assert.equal(get("#next").hidden, true);
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent.trim(), "Check answer");
+  assert.equal(get("#check-writing"), null);
+  assert.equal(attempts.length, 1);
+  button.click();
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[1].body, attempts[0].body);
   const feedback = "75/100 · <b>Good work!</b>";
-  attempts[0].resolve(Response.json({ correct: true, feedback }));
+  attempts[1].resolve(Response.json({ correct: true, feedback }));
   await tick();
   assert.equal(get(".feedback").textContent, feedback);
   assert.equal(get(".feedback b"), null);
