@@ -3,13 +3,8 @@
   <title id="name">Fillword</title>
   <desc id="description">A magnifying glass beside a square of letters. Two words are highlighted across and down.</desc>
   <defs>
-    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
-      <circle cx="18" cy="18" r="2.5" fill="#aacdea"/>
-    </pattern>
     <path id="spark" d="M0-28Q4-4 23 0Q4 4 0 28Q-4 4-23 0Q-4-4 0-28Z"/>
   </defs>
-  <rect width="720" height="432" fill="#d7ecff"/>
-  <rect width="720" height="432" fill="url(#dots)"/>
   <g stroke="#252921" stroke-width="4" stroke-linejoin="round">
     <use xlink:href="#spark" x="85" y="146" fill="#ffdf67"/>
     <use xlink:href="#spark" transform="translate(116 98) scale(.6)" fill="#fff"/>

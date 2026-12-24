@@ -3,17 +3,12 @@
   <title id="name">Crossword</title>
   <desc id="description">BOOK and DOOR cross at O. A pencil points to the last square in KEY.</desc>
   <defs>
-    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
-      <circle cx="18" cy="18" r="2.5" fill="#c6b8ee"/>
-    </pattern>
     <g id="tile">
       <rect x="-38" y="-32" width="76" height="76" rx="14" fill="#252921"/>
       <rect x="-38" y="-38" width="76" height="76" rx="14" stroke="#252921" stroke-width="4"/>
     </g>
     <path id="spark" d="M0-28Q4-4 23 0Q4 4 0 28Q-4 4-23 0Q-4-4 0-28Z"/>
   </defs>
-  <rect width="720" height="432" fill="#e6dfff"/>
-  <rect width="720" height="432" fill="url(#dots)"/>
   <g stroke="#252921" stroke-width="4" stroke-linejoin="round">
     <use xlink:href="#spark" x="540" y="95" fill="#ffdf67"/>
     <use xlink:href="#spark" transform="translate(593 121) scale(.6)" fill="#fff"/>
