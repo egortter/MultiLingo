@@ -9,6 +9,8 @@ from app import app
 
 class CourseTests(unittest.TestCase):
     def setUp(self):
+        self.gateway = self.enterContext(patch("parts.lesson_generation.gateway",
+                                               return_value='{"grammar_score":90,"meaning_score":90,"errors":[]}'))
         self.student = TestClient(app)
         self.addCleanup(self.student.close)
 
@@ -16,7 +18,8 @@ class CourseTests(unittest.TestCase):
         return self.student.get("/api/course").json()
 
     def submit(self, number, answer, status=200):
-        response = self.student.post("/api/attempts", json={"exercise_id": number, "answer": answer})
+        response = self.student.post("/api/attempts", json={"exercise_id": number, "answer": answer,
+                                                            "ai_check": number == 111})
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
@@ -44,6 +47,7 @@ class CourseTests(unittest.TestCase):
                 self.assertTrue(result["correct"], result["feedback"])
                 self.assertTrue(result["feedback"])
         self.assertTrue(all(task["solved"] for task in self.course()))
+        self.gateway.assert_called_once()
         self.assertEqual(self.submit(101, "b")["progress"], {"attempts": 12, "correct": 12, "solved": 11})
         with TestClient(app) as other:
             self.assertFalse(any(task["solved"] for task in other.get("/api/course").json()))
@@ -78,11 +82,21 @@ class CourseTests(unittest.TestCase):
                 self.submit(number, answer, 422)
         self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
 
+    def test_feedback_preserves_text_rules_and_multiple_accepted_answers(self):
+        for answer in ("Our destination is London.", "Our destination’s London!"):
+            self.assertTrue(self.submit(110, answer)["correct"])
+        self.assertFalse(self.submit(110, "Our destination s London")["correct"])
+        self.assertEqual(self.student.get("/api/me/progress").json(),
+                         {"attempts": 3, "correct": 2, "solved": 1})
+
     def test_writing_counts_english_words_only(self):
         for count, expected in [(19, False), (20, True), (40, True), (41, False)]:
             answer = "It's my well-known " + "hobby " * (count - 3) + "123 — ... "
-            result = self.submit(111, answer)
-            self.assertEqual(result["correct"], expected)
-            self.assertIn(str(count), result["feedback"])
-        self.assertFalse(self.submit(111, "текст " * 22)["correct"])
+            result = self.submit(111, answer, 200 if expected else 422)
+            if expected:
+                self.assertTrue(result["correct"])
+            self.assertIn(str(count), result["feedback" if expected else "detail"])
+        self.submit(111, "текст " * 22, 422)
+        self.assertEqual(self.gateway.call_count, 2)
+        self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 2)
         self.assertTrue(self.course()[-1]["solved"])

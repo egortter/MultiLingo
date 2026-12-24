@@ -74,6 +74,10 @@ function showPairs() {
   }
 }
 
+function wordCount(text) {
+  return (text.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g) || []).length;
+}
+
 function showText() {
   const writing = lesson.kind === "writing";
   const input = document.createElement(writing ? "textarea" : "input");
@@ -88,13 +92,11 @@ function showText() {
   answers.append(input);
   if (!writing) return;
   input.rows = 6;
-  button.textContent = "Check word count";
   const counter = form.querySelector("#counter");
   counter.hidden = false;
   input.setAttribute("aria-describedby", "counter");
   function countWords() {
-    const count = (input.value.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g) || []).length;
-    counter.textContent = `${count} words. Only the word count is checked (${lesson.min_words}–${lesson.max_words} words).`;
+    counter.textContent = `${wordCount(input.value)} words · Target ${lesson.min_words}–${lesson.max_words}`;
   }
   input.addEventListener("input", countWords);
   countWords();
@@ -181,6 +183,33 @@ function finishExercise() {
   nextLink.focus({ preventScroll: true });
 }
 
+async function explainGrammar(ticket) {
+  const pending = document.createElement("small");
+  pending.className = "grammar-pending";
+  pending.textContent = "Preparing an explanation…";
+  feedback.append(pending);
+  let explanation;
+  try {
+    ({ explanation } = await api("/api/grammar/feedback", { method: "POST", body: { ticket } }));
+  } catch {
+    // При сбое оставляем обычную подсказку к заданию.
+  }
+  // Редактирование и новая попытка удаляют индикатор именно этого запроса.
+  if (pending.parentNode !== feedback) return;
+  pending.remove();
+  if (!explanation || ![explanation.mistake, explanation.correction, explanation.reason]
+    .every(value => typeof value === "string" && value.trim())) return;
+  const mistake = document.createElement("strong");
+  mistake.textContent = explanation.mistake;
+  const correction = document.createElement("strong");
+  correction.className = "grammar-correction";
+  correction.textContent = explanation.correction;
+  const reason = document.createElement("span");
+  reason.className = "grammar-reason";
+  reason.textContent = explanation.reason;
+  feedback.replaceChildren(mistake, " → ", correction, "\n", reason);
+}
+
 form.addEventListener("input", () => { feedback.textContent = ""; });
 
 form.addEventListener("submit", async event => {
@@ -197,20 +226,34 @@ form.addEventListener("submit", async event => {
   }
   const many = lesson.kind === "pairs" || lesson.kind === "multiple";
   const body = { exercise_id: lesson.exercise_id, answer: many ? values : values[0] };
+  if (lesson.kind === "writing") {
+    if (form.querySelector("#check-writing")) {
+      feedback.textContent = "Copy your text and reload the page to use the new writing check.";
+      return;
+    }
+    const count = wordCount(body.answer);
+    if (count < lesson.min_words || count > lesson.max_words) {
+      feedback.textContent = `Write ${lesson.min_words}–${lesson.max_words} words in English.`;
+      return;
+    }
+    body.ai_check = true;
+  }
   const seconds = studyTimer.pause();
   if (seconds) body.duration_seconds = seconds;
   const caption = button.textContent;
   button.disabled = true;
   fields.disabled = true;
   skipLink.hidden = true;
+  feedback.textContent = "";
   button.textContent = "Checking…";
   try {
-    const result = await api(attemptsPath, { method: "POST", body });
+    const { explanation_ticket: ticket, ...result } = await api(attemptsPath, { method: "POST", body });
     studyTimer.reset();
     if (!personalMode) trace("POST /api/attempts", body, result);
     feedback.textContent = result.feedback;
     feedback.classList.toggle("correct", result.correct);
     if (result.correct) finishExercise();
+    else if (typeof ticket === "string" && ticket.length === 32) void explainGrammar(ticket);
   } catch (error) {
     feedback.textContent = error.message;
     if (!personalMode) trace("POST /api/attempts", body, { error: error.message });

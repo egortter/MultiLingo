@@ -94,6 +94,14 @@
 .prompt #listen-hint { font-size: 19px; font-weight: 500; color: #5b5577; }
 #sound:empty { margin-right: auto; }
 .listen-options label { min-height: 36px; }
+#transcript-feedback, #answers .transcript small {
+  display: block;
+  margin-top: 6px;
+  color: #514493;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: pre-line;
+}
 .speech #speaking .record { gap: 24px; flex-direction: row; align-items: center; }
 #clock { flex: 1 1 120px; max-width: 215px; font-variant-numeric: tabular-nums; }
 .time { justify-content: flex-start; align-items: baseline; gap: 5px; font-weight: 650; }
@@ -117,16 +125,19 @@
 #next:hover:enabled { background: #ffd53b; }
 #review > p { font-size: 16px; color: var(--muted); }
 #answers { display: grid; gap: 10px; margin-block: 20px; }
+#answers > div { background: var(--canvas); border-radius: 17px; overflow-wrap: anywhere; }
 #answers button {
   display: grid;
   gap: 5px;
-  background: var(--canvas);
+  width: 100%;
+  background: transparent;
   border-radius: 17px;
   text-align: left;
   padding: 14px 18px;
   overflow-wrap: anywhere;
 }
 #answers button:hover { background: #f4f1ff; }
+#answers .transcript { margin: 0; padding: 0 18px 14px; }
 #answers small { color: #514493; font-weight: 600; }
 #answers strong { font-weight: 630; }
 #answers span { color: #474742; }

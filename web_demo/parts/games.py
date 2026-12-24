@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
 from eng_games import functionworldblast, start
+from parts import checking
 
 DEMO = {
     1: (("apple", "яблоко"), ("house", "дом"), ("water", "вода"),
@@ -88,7 +89,7 @@ def finish_wordblast(user_id, token, letters, seconds, save_activity):
     elapsed = monotonic() - issued
     if elapsed >= BLAST_TTL:
         return False
-    if letters != expected:
+    if not checking.exact("wordblast", "vocabulary", letters, expected, normalizer=str):
         raise ValueError("Wrong letters")
     # Клиент исключает скрытую вкладку. На сервере ограничиваем время возрастом набора.
     progress.record(save_activity, user_id, "minigame_wordblast", min(seconds, math.ceil(elapsed)))

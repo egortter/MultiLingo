@@ -55,6 +55,9 @@ class PersonalGeneration(unittest.TestCase):
         self.assertNotIn("private", " ".join(prompts))
         self.assertEqual(len(prompts), 12)
         self.assertEqual(len(lesson["exercises"]), 9)
+        self.assertEqual(sum("процитируй" in p for p in prompts), 3)
+        task = lesson["exercises"][3]
+        self.assertIn("base form", lesson_tasks.check(task, task["passage"])["feedback"])
 
     def test_hidden_words_in_goals_and_model_suggestions(self):
         self.hide("WIN", "carrot", "don't")

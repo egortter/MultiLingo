@@ -32,7 +32,7 @@ async def current_user(request: Request, response: Response):
 
 # Режим выбирается один раз при запуске. Для гостевой версии база не нужна.
 from accounts import COOKIE, configured_accounts
-from parts import placement
+from parts import answer_feedback, placement
 
 current_user, data = configured_accounts(app, current_user, data)
 placement.install(app, current_user, data, COOKIE)
@@ -44,6 +44,7 @@ class Attempt(BaseModel):
     exercise_id: int = Field(strict=True, gt=0)
     duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
     answer: str | list[str] = Field(min_length=1, max_length=1000)
+    ai_check: bool = Field(default=False, strict=True)
 
 
 @app.get("/api/course")
@@ -59,7 +60,8 @@ def lesson(user_id: int = Depends(current_user)):
 @app.post("/api/attempts")
 def submit(attempt: Attempt, user_id: int = Depends(current_user)):
     try:
-        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer, vocabulary.hidden_words(user_id))
+        result = course.check_answer(user_id, attempt.exercise_id, attempt.answer,
+                                     vocabulary.hidden_words(user_id), ai_check=attempt.ai_check)
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
 
@@ -69,6 +71,8 @@ def submit(attempt: Attempt, user_id: int = Depends(current_user)):
         "correct": result["correct"],
         "feedback": result["feedback"],
         "progress": data.get_progress(user_id),
+        **answer_feedback.grammar_review(user_id, course.EXERCISES.get(attempt.exercise_id),
+                                         attempt.answer, result["correct"]),
     }
 
 
@@ -266,12 +270,16 @@ def listen(clip: Literal["line", "example", "station"], user_id: int = Depends(c
 @app.post("/api/speaking/transcribe")
 async def recognize(request: Request, response: Response, user_id: int = Depends(current_user),
                     variant_id: int | None = None, number: int | None = None,
-                    duration_seconds: int | None = Query(default=None, ge=1, le=3600)):
+                    duration_seconds: int | None = Query(default=None, ge=1, le=3600),
+                    ai_check: bool = False):
     # Диктовка в словаре тоже использует распознавание, но не относится к интервью.
-    if variant_id is not None or number is not None or duration_seconds is not None:
+    if ai_check or variant_id is not None or number is not None or duration_seconds is not None:
         if variant_id is None or number is None or duration_seconds is None:
             raise HTTPException(422, "Для интервью нужны вариант, номер вопроса и время ответа.")
-        question_text(variant_id, number)
+        # Старая страница разрешала запись без передачи расшифровки в GigaChat.
+        if not ai_check:
+            raise HTTPException(409, "Interview checks have changed. Reload the page before recording again.")
+        question = question_text(variant_id, number)
     response.headers["Cache-Control"] = "no-store"
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if mime not in {"audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav"}:
@@ -291,9 +299,28 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
             raise HTTPException(422, "Не удалось разобрать речь. Повтори ответ по-английски.") from None
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
-    if duration_seconds is not None:
-        await run_in_threadpool(data.save_activity, user_id, "speaking", duration_seconds)
+    if ai_check:
+        ticket = answer_feedback.start_interview(user_id, f"{variant_id}:{number}", question, text,
+                                                  duration_seconds, data.save_activity)
+        return {"text": text, "ticket": ticket}
     return {"text": text}
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ticket: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+
+
+@app.post("/api/grammar/feedback")
+async def grammar_feedback(payload: FeedbackRequest, response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"explanation": await answer_feedback.grammar_result(user_id, payload.ticket)}
+
+
+@app.post("/api/speaking/feedback")
+async def interview_feedback(payload: FeedbackRequest, response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"feedback": await answer_feedback.interview_result(user_id, payload.ticket)}
 
 
 class SnakeCheck(BaseModel):

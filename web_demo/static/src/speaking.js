@@ -121,11 +121,18 @@ function updateClock(seconds) {
   byId("clock").classList.toggle("overtime", seconds > examSeconds);
 }
 
+// Не сбрасываем выделение в расшифровке, когда приходит оценка.
+function showTranscript(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
 function renderAnswer() {
   const answer = answers[index];
   byId("record-label").textContent = answer ? "Record again" : "Record answer";
   byId("result").hidden = !answer;
-  byId("heard").textContent = answer?.text || "";
+  showTranscript(byId("heard"), answer?.text || "");
+  byId("transcript-feedback").textContent = answer?.feedback || "";
+  byId("transcript-feedback").hidden = !answer?.feedback;
   byId("caption").textContent = answer?.error || answer?.request ? "Your recording" : "What Multilingo heard";
   if (answer) {
     if (preview.src !== answer.url) preview.src = answer.url;
@@ -143,7 +150,7 @@ function renderAnswer() {
     button.setAttribute("aria-current", i === index ? "step" : "false");
     button.setAttribute("aria-label", "Question " + (i + 1) + (answers[i] ? ", recorded" : ""));
   });
-  if (answer?.request) message("Transcribing…");
+  if (answer?.request) message(answer.pendingText);
   else if (answer?.error) message(answer.error, true);
   else if (answer) message("Compare the transcript with your recording. Record again if you need to.");
   else if (!canRecord) message("Your microphone is unavailable. You can still listen and answer out loud without recording.");
@@ -157,13 +164,24 @@ function discard(answer) {
 }
 
 function summaryText(element, answer) {
-  element.lang = "en";
-  element.textContent = answer.request ? "Transcribing…" : answer.text || "No transcript";
+  const [text, feedback] = element.children;
+  showTranscript(text, answer.text || (answer.request ? "" : "No transcript"));
+  feedback.textContent = answer.request ? answer.pendingText : answer.feedback || "";
+  feedback.hidden = !feedback.textContent;
+}
+
+function refreshAnswer(number, answer) {
+  if (!byId("review").hidden) {
+    summaryText(byId("answers").children[number].querySelector(".transcript"), answer);
+  } else if (number === index && !recorder && !busy) {
+    renderAnswer();
+  }
 }
 
 function transcriptionError(status, detail) {
   switch (status) {
     case 401: return "Your session expired. Sign in again to record an answer.";
+    case 409: return "Interview checks have changed. Reload the page before recording again.";
     case 413: return "The recording is too large. Try a shorter answer.";
     case 415: return "This recording format isn’t supported. Try a different browser.";
     case 422:
@@ -181,31 +199,44 @@ async function transcribe(blob, seconds) {
   const number = index;
   discard(answers[number]);
   const request = new AbortController();
-  const answer = { url: URL.createObjectURL(blob), seconds, request };
+  const answer = { url: URL.createObjectURL(blob), seconds, request, pendingText: "Transcribing…" };
   answers[number] = answer;
   renderAnswer();
   controls();
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; request.abort(); }, 90000);
   try {
     const query = new URLSearchParams({
-      variant_id: task.id, number: number + 1, duration_seconds: Math.min(3600, Math.max(1, seconds)),
+      variant_id: task.id, number: number + 1,
+      duration_seconds: Math.min(3600, Math.max(1, seconds)), ai_check: "true",
     });
     const response = await fetch("/api/speaking/transcribe?" + query, {
       method: "POST", body: blob, signal: request.signal,
     });
     const data = await response.json().catch(() => null);
-    if (response.ok && typeof data?.text === "string") answer.text = data.text;
-    else answer.error = transcriptionError(response.status, data?.detail);
+    if (answers[number] !== answer) return;
+    if (response.ok && typeof data?.text === "string") {
+      answer.text = data.text;
+      if (typeof data.ticket !== "string") throw new Error("Missing feedback ticket");
+      answer.pendingText = "Checking your answer…";
+      refreshAnswer(number, answer);
+      const review = await fetch("/api/speaking/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket: data.ticket }), signal: request.signal,
+      });
+      if (!review.ok) throw new Error("Feedback unavailable");
+      answer.feedback = (await review.json()).feedback;
+    } else answer.error = transcriptionError(response.status, data?.detail);
   } catch {
-    answer.error = "The server didn’t respond. You can still play your recording.";
+    if (answer.text) answer.feedback = "Couldn’t load feedback. You can still review your transcript.";
+    else answer.error = "The server didn’t respond. You can still play your recording.";
+  } finally {
+    clearTimeout(timeout);
   }
   // Пока сервер работал, ученик мог перейти дальше или перезаписать ответ.
-  if (request.signal.aborted || answers[number] !== answer) return;
+  if ((!timedOut && request.signal.aborted) || answers[number] !== answer) return;
   answer.request = null;
-  if (!byId("review").hidden) {
-    summaryText(byId("answers").children[number].lastElementChild, answer);
-  } else if (number === index && !recorder && !busy) {
-    renderAnswer();
-  }
+  refreshAnswer(number, answer);
 }
 
 function releaseMic(device) {
@@ -216,6 +247,11 @@ function releaseMic(device) {
 }
 
 async function startRecording() {
+  // Старая разметка могла остаться в кэше при обновлении скрипта.
+  if (byId("check-transcript")) {
+    message(transcriptionError(409), true);
+    return;
+  }
   stopClip();
   preview.pause();
   controls(true);
@@ -313,6 +349,7 @@ function review() {
   list.replaceChildren();
   task.questions.forEach((question, i) => {
     const answer = answers[i];
+    const item = document.createElement("div");
     const button = document.createElement("button");
     const label = document.createElement("small");
     const details = answer
@@ -323,13 +360,18 @@ function review() {
     prompt.lang = "en";
     prompt.textContent = question;
     button.append(label, prompt);
-    if (answer) {
-      const text = document.createElement("span");
-      summaryText(text, answer);
-      button.append(text);
-    }
     button.onclick = () => showQuestion(i);
-    list.append(button);
+    item.append(button);
+    if (answer) {
+      // Двойной щелчок по слову не должен открывать вопрос.
+      const transcript = document.createElement("div");
+      transcript.className = "transcript";
+      transcript.lang = "en";
+      transcript.innerHTML = '<span data-lookup></span><small data-lookup></small>';
+      summaryText(transcript, answer);
+      item.append(transcript);
+    }
+    list.append(item);
   });
   byId("total").focus();
 }

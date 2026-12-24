@@ -67,8 +67,9 @@ function page(t, search = "") {
   });
   async function reply(method, path, result, body, status = 200) {
     const req = requests.shift();
-    assert.ok(req, method + " " + root + path);
-    assert.deepEqual([req.method, req.url, req.body], [method, root + path, body]);
+    const url = path.startsWith("/api/") ? path : root + path;
+    assert.ok(req, method + " " + url);
+    assert.deepEqual([req.method, req.url, req.body], [method, url, body]);
     req.resolve(Response.json(result, { status }));
     await tick();
   }
@@ -175,23 +176,73 @@ test("Продолжение открывает нерешённое задан�
   await reply("POST", "/8/start", {}, undefined, 503);
   for (const answer of ["a", "b"]) {
     $("#answers input[value=" + answer + "]").click();
+    assert.equal($(".feedback").textContent, "");
     $("#exercise button").click();
-    await reply("POST", "/8/attempts", { correct: answer === "b", feedback: "Checked" }, { exercise_id: 2, answer });
+    const feedback = answer === "a" ? "Use <b>went</b> for the past." : "Correct!";
+    await reply("POST", "/8/attempts", { correct: answer === "b", feedback }, { exercise_id: 2, answer });
+    assert.equal($(".feedback").textContent, feedback);
+    assert.equal($(".feedback b"), null);
     assert.equal($("#next").hidden, answer === "a");
   }
   assert.equal($("#next").search, "?personal=8&id=3");
 });
 
-test("Письмо проверяет число слов, после последнего ответа доступен возврат к личным урокам", async t => {
+test("Личное задание на исправление предложения запрашивает разбор автоматически", async t => {
+  const { $, reply } = page(t, "?personal=8&id=2");
+  const task = { exercise_id: 2, title: "Correct the sentence", section_label: "Grammar", kind: "text",
+    question: "Fix the mistake.", passage: "I have see the river." };
+  await reply("GET", "/8", { ...lesson, exercises: [exercises[0], task, exercises[2]] });
+  await reply("POST", "/8/start", {});
+  const answer = "I have saw the river.";
+  $("#answers input").value = answer;
+  const ticket = "a".repeat(32);
+  $("#exercise button").click();
+  await reply("POST", "/8/attempts", { correct: false, feedback: "Try again.", explanation_ticket: ticket },
+    { exercise_id: 2, answer });
+  assert.equal($("#exercise button").disabled, false);
+  assert.equal($("#exercise input[type=checkbox]"), null);
+  const explanation = { mistake: "have saw", correction: "have seen", reason: "Use the past participle after have." };
+  await reply("POST", "/api/grammar/feedback", { explanation }, { ticket });
+  assert.equal($(".feedback").textContent, "have saw → have seen\n" + explanation.reason);
+  assert.equal($("#answers input").value, answer);
+  assert.equal($("#next").hidden, true);
+});
+
+test("Личное письмо всегда отправляется на проверку, сбой не завершает урок", async t => {
   const { $, w, reply } = page(t, "?personal=8&id=3");
   await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: task.exercise_id < 3 })) });
   await reply("POST", "/8/start", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
+  const button = $("#exercise button[type=submit]");
+  assert.equal($("#check-writing, #exercise input[type=checkbox]"), null);
+  assert.equal(button.textContent.trim(), "Check answer");
+  assert.doesNotMatch($("#exercise").textContent, /Check word count|GigaChat/i);
+  function write(text) {
+    $("textarea").value = text;
+    $("textarea").dispatchEvent(new w.Event("input", { bubbles: true }));
+    button.click();
+  }
+  for (const n of [19, 41]) {
+    write("word ".repeat(n));
+    assert.match($(".feedback").textContent, /20–40/);
+    assert.equal($("#next").hidden, true);
+  }
   const answer = "I often go to the river with my friends. We like to sit on the grass and watch the birds.";
-  $("textarea").value = answer;
-  $("textarea").dispatchEvent(new w.Event("input"));
+  write(answer);
   assert.match($("#counter").textContent, /20 words/);
-  $("#exercise button").click();
-  await reply("POST", "/8/attempts", { correct: true, feedback: "Checked" }, { exercise_id: 3, answer });
+  const payload = { exercise_id: 3, answer, ai_check: true };
+  await reply("POST", "/8/attempts", { detail: "Try again." }, payload, 503);
+  assert.equal($("textarea").value, answer);
+  assert.equal(button.disabled, false);
+  assert.equal($("#next").hidden, true);
+  assert.doesNotMatch($("#progress").textContent, /Lesson complete!/i);
+  button.click();
+  await reply("POST", "/8/attempts", { correct: false, feedback: "Revise your answer." }, payload);
+  assert.equal($(".feedback").textContent, "Revise your answer.");
+  assert.equal($("#next").hidden, true);
+  const revised = answer + " " + answer;
+  write(revised);
+  assert.match($("#counter").textContent, /40 words/);
+  await reply("POST", "/8/attempts", { correct: true, feedback: "Passed." }, { ...payload, answer: revised });
   assert.equal($("#next").getAttribute("href"), "index.html#personal");
   assert.match($("#progress").textContent, /complete/i);
 });

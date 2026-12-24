@@ -2,6 +2,9 @@
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+
+from fastapi import HTTPException
 
 from parts.lesson_tasks import check, normalize, public
 
@@ -11,6 +14,8 @@ SAMPLE = Path(__file__).parent / "parts" / "sample_lesson.json"
 
 class LessonTasksTests(unittest.TestCase):
     def setUp(self):
+        self.gateway = self.enterContext(patch("parts.lesson_generation.gateway",
+                                               return_value='{"grammar_score":90,"meaning_score":90,"errors":[]}'))
         self.raw = json.loads(SAMPLE.read_text(encoding="utf-8"))
         self.lesson = normalize(self.raw)
         self.tasks = self.lesson["exercises"]
@@ -31,7 +36,7 @@ class LessonTasksTests(unittest.TestCase):
                 self.assertFalse({"goals", "solution", "answer", "explanation", "solved"} & set(view))
                 for choice in view.get("choices", []):
                     self.assertEqual(set(choice), {"id", "text"})
-                result = check(saved, correct)
+                result = check(saved, correct, ai_check=saved["kind"] == "writing")
                 self.assertTrue(result["correct"])
                 self.assertTrue(all(g["is_correct"] for g in result["observations"]))
                 self.assertEqual(result["activity_type"], view["section_label"].lower())
@@ -48,12 +53,57 @@ class LessonTasksTests(unittest.TestCase):
     def test_pairs_report_each_word_separately(self):
         result = check(self.tasks[2], ["e", "b", "c", "a", "d"])
         self.assertFalse(result["correct"])
+        self.assertIn("3 of 5", result["feedback"])
+        self.assertIn("level, game", result["feedback"])
+        self.assertNotIn("score", result["feedback"])
         self.assertEqual([(g["key"], g["is_correct"]) for g in result["observations"]],
                          [("level", False), ("game", False), ("score", True), ("play", True), ("character", True)])
 
+    def test_explanation_survives_storage_and_only_appears_after_a_mistake(self):
+        for i, wrong, field in [(1, "a", "explanation"), (3, "She didn't went", "error_explanation"),
+                                (4, "b", "explanation")]:
+            with self.subTest(index=i):
+                task = json.loads(json.dumps(self.tasks[i]))
+                rule = self.raw["exercises"][i]["data"][field]
+                self.assertNotIn(rule, str(public(task)))
+                self.assertNotIn(rule, check(task, task["solution"])["feedback"])
+                result = check(task, wrong)
+                self.assertFalse(result["correct"])
+                self.assertIn(rule, result["feedback"])
+                self.assertNotIn(rule, str(result["observations"]))
+
+    def test_optional_reason_does_not_break_valid_tasks(self):
+        data = self.raw["exercises"][3]["data"]
+        for reason in (None, {}, "", "  ", ["go"], "go " * 170, "go\x00", "<b>go</b>", "go https://example.org"):
+            with self.subTest(reason=reason):
+                data["error_explanation"] = reason
+                tasks = normalize(self.raw)["exercises"]
+                self.assertEqual(len(tasks), 9)
+                self.assertNotIn("explanation", tasks[3])
+                self.assertIn("didn't go", check(tasks[3], data["sentence_with_error"])["feedback"])
+        data["error_explanation"] = "После didn’t\nнужна начальная форма."
+        task = normalize(self.raw)["exercises"][3]
+        self.assertIn("После didn’t нужна", check(task, "She didn’t went")["feedback"])
+
+    def test_hints_for_previous_lessons_without_explanations(self):
+        for task in self.tasks:
+            task.pop("explanation", None)
+        for i, answer, clue in [(0, "a", "уровень"), (1, "c", "морковь"), (4, "b", "Past simple"),
+                                (5, "a", "main idea"), (6, ["a", "b"], "keyboard"),
+                                (6, ["d", "b"], "another statement"), (7, "I play", "I play video"),
+                                (7, "I play video games in evening", "games in the"),
+                                (7, "I play video games in the evening here", "extra words"),
+                                (7, "They play", "“I”")]:
+            with self.subTest(answer=answer):
+                result = check(self.tasks[i], answer)
+                self.assertFalse(result["correct"])
+                self.assertIn(clue, result["feedback"])
+        task = dict(self.tasks[7], solution="We didn't visit London last year.")
+        self.assertIn("visit London", check(task, "We did not visit Paris last year.")["feedback"])
+
     def test_wrong_and_malformed_answers(self):
         for i, wrong in enumerate(["c", "d", list("abcde"), "She didn’t went to school yesterday.",
-                                   "b", "a", ["b", "d"], "I don't play video games.", "hi " * 41]):
+                                   "b", "a", ["b", "d"], "I don't play video games."]):
             self.assertFalse(check(self.tasks[i], wrong)["correct"])
         for i, value in [(0, ""), (0, ["a"]), (0, "x"), (2, []), (2, list("abcdd")), (2, "abcde"),
                          (2, list("abcd")), (3, "  "), (6, ["b", "b"]), (6, [1, 2]), (7, []), (8, None)]:
@@ -62,11 +112,15 @@ class LessonTasksTests(unittest.TestCase):
 
     def test_writing_counts_only_english_words(self):
         task = self.tasks[-1]
-        for n in (19, 20, 40, 41):
+        for n in (20, 40):
             answer = "I’m learning well-known phrases " + "word " * (n - 4)
-            self.assertEqual(check(task, answer)["correct"], 20 <= n <= 40)
-        self.assertFalse(check(task, "поезд " * 22)["correct"])
-        self.assertNotIn(task["solution"], check(task, "too short")["feedback"])
+            self.assertTrue(check(task, answer, ai_check=True)["correct"])
+        for answer in ("hi " * 19, "hi " * 41, "поезд " * 22):
+            with self.assertRaises(HTTPException) as error:
+                check(task, answer, ai_check=True)
+            self.assertEqual(error.exception.status_code, 422)
+            self.assertNotIn(task["solution"], error.exception.detail)
+        self.assertEqual(self.gateway.call_count, 2)
 
     def test_untrusted_fields_stay_out_of_feedback_and_public_tasks(self):
         row = self.raw["exercises"][4]["data"]

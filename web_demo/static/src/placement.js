@@ -61,12 +61,16 @@
     } finally { loading = false; }
   }
 
+  function fillGap(element, question, answer) {
+    const [before, after] = question.split("___");
+    const gap = document.createElement("mark");
+    gap.textContent = answer || "___";
+    element.replaceChildren(before, gap, (after || "").replace(/^ +(?=[.?!,])/, ""));
+  }
+
   function selection() {
     const item = quiz.questions[index];
-    const [before, after] = item.question.split("___");
-    const gap = document.createElement("mark");
-    gap.textContent = item.options[answers[index]] || "___";
-    $("test-question").replaceChildren(before, gap, after || "");
+    fillGap($("test-question"), item.question, item.options[answers[index]]);
     next.disabled = answers[index] === null;
     progress.value = answers.filter(v => v !== null).length;
     $("test-error").hidden = true;
@@ -109,7 +113,31 @@
     if (dialog.open) $("test-question").focus({ preventScroll: true });
   }
 
-  function showResult({ level, by_level }) {
+  function showMistakes(mistakes = []) {
+    const review = $("test-review");
+    const list = $("test-mistakes");
+    review.open = false;
+    review.hidden = mistakes.length === 0;
+    $("test-review-count").textContent = mistakes.length;
+    list.replaceChildren();
+    for (const mistake of mistakes) {
+      const row = document.createElement("li");
+      const label = document.createElement("small");
+      label.textContent = "Question " + mistake.id + " · " + mistake.level;
+      const answer = document.createElement("p");
+      answer.className = "test-answer";
+      fillGap(answer, mistake.question, mistake.correct);
+      const choice = document.createElement("p");
+      choice.className = "test-choice";
+      choice.textContent = "Your answer · " + (mistake.selected ?? "I don’t know");
+      const reason = document.createElement("p");
+      reason.textContent = mistake.explanation;
+      row.append(label, answer, choice, reason);
+      list.append(row);
+    }
+  }
+
+  function showResult({ level, by_level, mistakes }) {
     const names = { A1: "Beginner", A2: "Elementary", B1: "Intermediate", B2: "Upper intermediate", C1: "Advanced" };
     $("questions").elements.namedItem("english_level").value = level;
     $("test-level").textContent = level;
@@ -131,6 +159,7 @@
       list.append(row);
     }
     $("test-score").textContent = right + " / " + count;
+    showMistakes(mistakes);
     $("test-invite-title").textContent = level + " · " + names[level];
     $("test-invite-note").textContent = "Last test · " + right + " of " + count + " correct";
     open.querySelector("span").textContent = "Retake test";
@@ -182,6 +211,7 @@
   dialog.addEventListener("cancel", e => { if (saving) e.preventDefault(); });
   dialog.addEventListener("close", () => {
     if (quiz) open.querySelector("span").textContent = "Resume test";
+    else showMistakes();
     if (open.disabled) return location.reload();
     if (location.hash === "#level-test") history.replaceState(null, "", location.pathname + location.search);
     open.focus();

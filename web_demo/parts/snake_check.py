@@ -7,6 +7,7 @@ from threading import Lock
 from time import monotonic
 
 from eng_games import start
+from parts import checking
 from parts.games import RoundProgress
 
 # Два свободных ряда между яблоками и пустой проход у стен.
@@ -122,7 +123,7 @@ def replay(boards, moves, initial_body):
     previous = (body[0][0] - body[1][0], body[0][1] - body[1][1])
     for index, (word, cells, bank) in enumerate(boards):
         apples = dict(zip(place(cells, body), bank))
-        step = 0
+        collected = []
         while cursor < len(moves):
             dx, dy = DIRECTIONS[moves[cursor]]
             cursor += 1
@@ -136,11 +137,18 @@ def replay(boards, moves, initial_body):
             elif head in body[:-1]:
                 reason = "self"
             elif head in apples:
-                if not start.is_correct_letter(word, step, apples.pop(head)):
+                letter = apples.pop(head)
+                # Правила хода остаются у игры. Слово для Tester восстанавливаем
+                # из съеденных яблок, без доверия к тексту или очкам клиента.
+                valid = start.is_correct_letter(word, len(collected), letter)
+                collected.append(letter)
+                if len(collected) == len(word["letters"]):
+                    valid = checking.exact(f"snake:{index}", "vocabulary", "".join(collected),
+                                           "".join(word["letters"]), normalizer=str.lower) and valid
+                if not valid:
                     reason = "letter"
                 else:
                     score += 1
-                    step += 1
                     if len(body) == MAX_LENGTH:
                         body.pop()
             else:
@@ -152,7 +160,7 @@ def replay(boards, moves, initial_body):
                 return {"status": "lost", "reason": reason, "score": score}, body
             # Последняя буква тоже добавляет сегмент до смены слова или набора.
             body.insert(0, head)
-            if step == len(word["letters"]):
+            if len(collected) == len(word["letters"]):
                 if cursor == len(moves):
                     status = "won" if index == len(boards) - 1 else "word"
                     result = {"status": status, "reason": None, "score": score}

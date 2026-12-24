@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import lesson_generation, lesson_tasks, word_store
+from parts import answer_feedback, lesson_generation, lesson_tasks, word_store
 
 logger = logging.getLogger(__name__)
 ROUTE = "/api/my-lessons"
@@ -198,6 +198,7 @@ class Answer(BaseModel):
     exercise_id: int = Field(strict=True, gt=0, le=9)
     duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
     answer: str | list[str] = Field(min_length=1, max_length=1000)
+    ai_check: bool = Field(default=False, strict=True)
 
 
 class Empty(BaseModel):
@@ -310,7 +311,7 @@ def install(app, current_user, backend, get_profile):
         if task is None:
             raise HTTPException(404, "This task does not belong to your lesson.")
         try:
-            result = lesson_tasks.check(task, payload.answer)
+            result = lesson_tasks.check(task, payload.answer, ai_check=payload.ai_check)
         except ValueError:
             raise HTTPException(422, "Check the format of your answer.") from None
         record = backend.AttemptCreate(
@@ -323,6 +324,7 @@ def install(app, current_user, backend, get_profile):
                           VALUES(?,?,?,?)""", (saved["id"], lesson_id, uid, payload.exercise_id))
         # Страховка для старой вкладки и для потерянного запроса /start.
         on_entry(uid)
-        return {"correct": result["correct"], "feedback": result["feedback"]}
+        return {"correct": result["correct"], "feedback": result["feedback"],
+                **answer_feedback.grammar_review(uid, task, payload.answer, result["correct"])}
 
     return on_entry

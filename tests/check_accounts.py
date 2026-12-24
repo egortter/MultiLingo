@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -44,7 +45,9 @@ def check_placement(call, profile):
             block["total"] += 1
             entry["answer"] = q["correct"] if block["total"] <= block["correct"] else None
         result = call("POST", PLACEMENT, 200, payload).json()
-        assert result == {"level": level, "by_level": by_level}
+        assert result["level"] == level and result["by_level"] == by_level
+        assert [m["id"] for m in result["mistakes"]] == [e["id"] for e in answers if e["answer"] is None]
+        assert all(m["selected"] is None and m["explanation"] for m in result["mistakes"])
         assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level}
     return payload
 
@@ -85,7 +88,8 @@ def check_personal_lesson(call, path):
     url = f"{LESSONS}/{latest}"
     tasks = call("GET", url, 200).json()["exercises"]
     assert len(tasks) == current["lessons"][0]["total"] == 9
-    assert all(not t["solved"] and not {"answer", "solution", "correct", "data"} & t.keys() for t in tasks)
+    private = {"answer", "solution", "correct", "data", "explanation", "error_explanation"}
+    assert all(not t["solved"] and not private & t.keys() for t in tasks)
     first = tasks[0]
     assert first["kind"] == "single"
     options = first["choices"]
@@ -114,6 +118,44 @@ def check_personal_lesson(call, path):
             WHERE item_type = 'word' AND item_key = 'level'
         """).fetchall()
         assert goals == [(owner, 2, 1, 1)]
+
+        # Совпадает только score → счёт. Один балл из пяти не закрывает задание.
+        pairs = tasks[2]
+        assert pairs["kind"] == "pairs"
+        before = db.execute("SELECT max(id) FROM attempts").fetchone()[0]
+        submission = {"exercise_id": pairs["exercise_id"], "answer": list("abcde"), "duration_seconds": 19}
+        call("POST", url + "/attempts", 422, {**submission, "answer": list("abcdd")})
+        result = call("POST", url + "/attempts", 200, submission).json()
+        assert result["correct"] is False and "1 of 5" in result["feedback"]
+        assert call("GET", url, 200).json()["exercises"][2]["solved"] is False
+        assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
+        saved = db.execute("""
+            SELECT a.user_id, l.lesson_id, l.exercise_id, a.score, a.max_score, a.duration_seconds
+            FROM attempts a LEFT JOIN lesson_attempts l ON a.id=l.attempt_id AND a.user_id=l.user_id
+            WHERE a.id > ?
+        """, (before,)).fetchall()
+        assert saved == [(owner, latest, pairs["exercise_id"], 0, 1, 19)]
+        observed = db.execute("""
+            SELECT item_key, is_correct FROM observations
+            WHERE user_id=? AND attempt_id>? AND item_type='word' ORDER BY item_key
+        """, (owner, before)).fetchall()
+        assert observed == [("character", 0), ("game", 0), ("level", 0), ("play", 0), ("score", 1)]
+    grammar = tasks[3]
+    wrong = {"exercise_id": grammar["exercise_id"], "answer": grammar["passage"]}
+    call("POST", url + "/attempts", 422, {**wrong, "explanation": "Override"})
+    result = call("POST", url + "/attempts", 200, wrong).json()
+    assert not result["correct"] and "base form" in result["feedback"]
+    ticket = {"ticket": result["explanation_ticket"]}
+    tip = {"mistake": "went", "correction": "go", "reason": "After didn’t, use the base form of go."}
+    before = call("GET", "/api/me/progress", 200).json()
+    with patch("parts.lesson_generation.gateway", return_value=json.dumps(tip)) as gateway:
+        assert call("POST", "/api/grammar/feedback", 200, ticket).json() == {"explanation": tip}
+        assert grammar["passage"] in gateway.call_args.args[0]
+        call("POST", "/api/grammar/feedback", 404, ticket)
+        gateway.assert_called_once()
+    assert call("GET", "/api/me/progress", 200).json() == before
+    assert "base form" not in call("GET", url, 200).text
+    assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
     return url, payload
 
 
@@ -130,6 +172,7 @@ def check(client, path):
                 "/api/v1/stats", "/api/v1/stats/daily", PLACEMENT, LESSONS):
         call("GET", url, 401)
     call("POST", LESSONS, 401)
+    call("POST", "/api/grammar/feedback", 401, {"ticket": "a" * 32})
     assert client.get("/api/me", headers={"cookie": "multilingo_demo=guest"}).status_code == 401
     route = "/api/games/snake"
     call("POST", route + "/check", 401, {"round_id": "a" * 32, "moves": "r" * 13})

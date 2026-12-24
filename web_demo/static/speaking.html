@@ -57,7 +57,6 @@
             <small id="sound" role="status"></small>
             <label><input id="slow" type="checkbox"> Slow down</label>
           </div>
-
           <div class="record">
             <button type="button" id="record" class="primary">
               <img class="icon" src="assets/icons/mic.svg" alt=""><span id="record-label">Record answer</span>
@@ -73,7 +72,8 @@
           </div>
           <section class="transcript" id="result" aria-live="polite" hidden>
             <small id="caption"></small>
-            <p id="heard" lang="en"></p>
+            <p id="heard" lang="en" data-lookup></p>
+            <p id="transcript-feedback" lang="en" data-lookup hidden></p>
             <audio id="preview" controls preload="metadata" aria-label="Play your recording"></audio>
           </section>
           <div class="advance" id="advance">
@@ -88,7 +88,7 @@
           <h2 id="total" tabindex="-1"></h2>
           <p>Listen to your answers. Did you cover every part of each question and give enough detail?</p>
           <div id="answers"></div>
-          <small>You can play your recordings until you switch topics or leave the page. This interview is ungraded.</small>
+          <small>You can play your recordings until you switch topics or leave the page.</small>
           <button type="button" class="primary" id="another">New interview
             <img class="icon" src="assets/icons/arrow-right.svg" alt="">
           </button>
