@@ -1,11 +1,11 @@
-.practice-top, .practice-top a, .practice-top label, .practice-actions, footer,
+.practice-top, .practice-top label, .practice-actions, footer,
 #guide summary {
   display: flex;
   align-items: center;
 }
 .practice-top, footer { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .practice-top { margin-bottom: 20px; }
-.practice-top a { font-size: 23px; }
+.practice-top .back { margin: 0; min-height: 44px; }
 .practice-top label, footer, .note { font-size: 14px; color: var(--muted); }
 .practice-top select {
   margin-left: 9px;
@@ -67,8 +67,6 @@ footer { border-top: 1px solid var(--line); padding: 7px 38px; }
 @media (max-width: 640px) {
   main { padding-block: 18px 28px; }
   .practice-top { margin-bottom: 14px; }
-  .practice-top a { font-size: 19px; gap: 5px; }
-  .practice-top a img { width: 29px; height: 29px; }
   .practice-top select { padding: 5px; margin-left: 5px; }
   .lesson .lesson-band { min-height: 100px; }
   .lesson .lesson-band img { max-width: 29%; }

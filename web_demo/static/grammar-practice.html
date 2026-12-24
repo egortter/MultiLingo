@@ -8,12 +8,44 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="grammar/practice.css">
+  <script defer src="src/api.js"></script>
+  <script defer src="src/header.js"></script>
   <script defer src="grammar/practice.js"></script>
 </head>
-<body>
+<body data-page="grammar-practice">
+  <header id="site-header">
+    <div class="wrap header-inner">
+      <a href="index.html" class="brand" lang="en">
+        <img src="assets/logo.svg" alt="" width="43" height="43">Multilingo
+      </a>
+      <nav aria-label="Разделы курса">
+          <a href="index.html">
+            <img class="icon" src="assets/icons/graduation-cap.svg" alt="">Мой курс
+          </a>
+          <a href="speaking.html">
+            <img class="icon" src="assets/icons/audio-lines.svg" alt="">Speaking
+          </a>
+          <a href="vocabulary.html">
+            <img class="icon" src="assets/icons/book-open.svg" alt="">Словарь
+          </a>
+          <a href="games.html">
+            <img class="icon" src="assets/icons/gamepad-2.svg" alt="">Игры
+          </a>
+      </nav>
+      <div class="profile-actions">
+        <a class="profile" href="start.html"  aria-label="Анкета знакомства">
+          <img src="assets/avatar.svg" alt="" width="36" height="36">
+          <span>Анкета</span>
+        </a>
+        <a id="signin" class="sign-in" href="auth.html" hidden>Войти</a>
+        <button id="logout" type="button" hidden>Выйти</button>
+        <p id="account-error" role="alert" hidden></p>
+      </div>
+    </div>
+  </header>
   <main class="wrap narrow">
     <div class="practice-top">
-      <a class="brand" href="index.html" lang="en"><img src="assets/logo.svg" alt="" width="36" height="36">Multilingo</a>
+      <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">К курсу</a>
       <label>Уровень
         <select id="level" disabled>
           <option>A1</option><option>A2</option><option selected>B1</option><option>B2</option>
