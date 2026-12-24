@@ -1,4 +1,4 @@
-/* Разворот открытки и форма используют те же цвета и иллюстрацию, что и курс. */
+/* Знакомство с персонажами до первого входа */
 #course-link { gap: 8px; font-size: 15px; font-weight: 600; }
 #course-link:hover { text-decoration: underline; }
 .access {
@@ -8,36 +8,48 @@
   grid-template-columns: 1fr 1fr;
   padding: 0;
   background: white;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: 0 12px 34px #40321108;
+  box-shadow: 0 5px 0 var(--ink);
 }
 .postcard {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  background: var(--yellow);
-  padding: clamp(30px, 4vw, 48px) 0 0;
+  justify-content: center;
+  background: var(--yellow) url("../assets/pixel-sky.svg") center bottom / 110% auto no-repeat;
+  padding: clamp(32px, 4vw, 52px) 8%;
+  border-right: 2px solid var(--ink);
+  text-align: center;
 }
-.postcard > :not(img) { margin-inline: 8%; }
-.postcard .badge img { border-radius: 2px; }
 .hello {
-  margin-block: 22px 10px;
-  font-size: clamp(38px, 4.65vw, 62px);
-  line-height: 1.05;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1.02;
   letter-spacing: -.055em;
-  font-weight: 800;
+  font-weight: 850;
+  text-wrap: balance;
 }
-.postcard-copy { font-size: 18px; line-height: 1.45; max-width: 340px; text-wrap: pretty; }
-.postcard-art { width: 100%; margin-top: auto; padding-top: 16px; }
+.postcard-copy { font-size: 18px; max-width: 32ch; margin: 18px auto 0; text-wrap: balance; }
+.postcard-art { display: flex; justify-content: center; align-items: flex-end; margin-top: 40px; isolation: isolate; }
+.postcard-art img {
+  width: 31%;
+  height: auto;
+  padding: 2%;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  background: white;
+  transform: rotate(-12deg);
+}
+.postcard-art img:nth-child(2) { z-index: 1; width: 45%; margin: 0 -5% 5%; transform: none; }
+.postcard-art img:last-child { transform: rotate(12deg); }
 .account { align-self: center; padding: 38px clamp(36px, 5vw, 64px) 42px; min-width: 0; }
-.modes { display: flex; padding: 5px; background: #f3f3ef; border-radius: 16px; gap: 4px; }
+.modes { display: flex; padding: 5px; background: var(--buddy-soft); border-radius: 16px; gap: 4px; }
 .modes a {
   flex: 1;
   text-align: center;
   font-weight: 600;
-  color: #565651;
+  color: var(--muted);
   padding: 10px 0;
   font-size: 15px;
   border-radius: 12px;
@@ -53,13 +65,13 @@
   padding: 0 15px;
   height: 52px;
   border-radius: 14px;
-  border: 1.5px solid #d3d2cb;
+  border: 1.5px solid var(--edge);
   background: white;
   font-size: 16px;
 }
 .account input:focus { border-color: var(--ink); }
-.account input:disabled { opacity: 1; background: #f8f8f6; color: var(--muted); }
-.account input::placeholder { color: #757572; }
+.account input:disabled { opacity: 1; background: var(--canvas); color: var(--muted); }
+.account input::placeholder { color: var(--muted); }
 .account input[aria-invalid=true] { border-color: #b13725; }
 .secret { position: relative; }
 .secret input { padding-right: 52px; }
@@ -85,23 +97,32 @@
   border-radius: 13px;
   padding: 12px 14px;
   color: #413557;
-  background: #f2eeff;
+  background: var(--buddy-soft);
 }
 .account .primary { display: flex; width: 100%; margin-top: 24px; }
 @media (max-width: 850px) {
   .access { max-width: 510px; grid-template-columns: 1fr; }
-  .postcard { position: relative; padding: 28px 0; }
-  .postcard > :not(img) { margin-inline: 6%; }
-  .postcard-art { position: absolute; width: 36%; bottom: 0; right: 0; padding: 0; }
+  .postcard {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 6%;
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+    text-align: left;
+    background-size: 64% auto;
+    background-position: right center;
+  }
+  .postcard-art { width: 42%; flex: none; margin-top: 0; }
+  .postcard-art img { border-width: 1.5px; box-shadow: 0 2px var(--ink); }
   .postcard-copy { display: none; }
-  .hello { font-size: clamp(24px, 6.6vw, 38px); margin-block: 12px 0; }
+  .hello { font-size: clamp(24px, 7vw, 35px); }
   .account { padding: 26px 6% 30px; }
   .account h1 { margin-block: 22px 18px; }
 }
 @media (max-width: 480px) {
   .access { margin-block: 16px 30px; }
   .postcard { padding-block: 20px; }
-  .postcard .badge { font-size: 12px; padding: 5px 10px; }
   .account { padding-top: 20px; }
   .account h1 { font-size: 26px; }
   .modes a { font-size: 14px; }

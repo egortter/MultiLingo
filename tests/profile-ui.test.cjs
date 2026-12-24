@@ -108,6 +108,7 @@ test("Анкета загружает все ответы и сохраняет 
 test("На B1 открывается Misty, прежний выбор остаётся до нажатия на нового героя", async t => {
   const { w, form, field, calls } = page(t);
   await calls[0].reply(200, { english_level: "A2", avatar: "glow" });
+  assert.equal(w.document.documentElement.dataset.avatar, "glow");
   const misty = form.querySelector('[value="misty"]');
   assert.ok(misty.disabled);
   misty.click();
@@ -117,6 +118,8 @@ test("На B1 открывается Misty, прежний выбор остаё
   assert.ok(form.querySelector('[value="ember"]').disabled);
   assert.equal(field("avatar").value, "glow");
   misty.click();
+  assert.equal(w.document.documentElement.dataset.avatar, "misty");
+  assert.equal(calls.length, 1);
   assert.match(w.document.querySelector("#avatar-preview").src, /\/misty\.webp$/);
   form.querySelector("#save-avatar").click();
   assert.equal(calls[1].body.english_level, "B1");
@@ -160,6 +163,7 @@ test("Смена аватара не отправляет черновик ан�
   assert.match(image.src, /\/misty\.webp$/);
   await calls[1].reply(200, { authenticated: true, avatar: "glow" });
   assert.match(image.src, /\/misty\.webp$/);
+  assert.equal(w.document.documentElement.dataset.avatar, "misty");
   assert.equal(field("display_name").value, "Robin");
   assert.equal(w.location.hash, "#start");
 });

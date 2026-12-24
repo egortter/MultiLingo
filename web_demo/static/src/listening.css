@@ -1,9 +1,9 @@
 /* Аудирование */
-.listening { --blue: #d7ecff; --accent: #244e82; }
+.listening { --accent: var(--buddy-ink); }
 .listening select {
   font: inherit; color: inherit; border: 0; cursor: pointer; background: transparent;
 }
-.listening select:focus-visible { outline: 3px solid #5546b6; outline-offset: 3px; }
+.listening select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .listening svg {
   display: block; width: 23px; height: 23px; fill: none; stroke: currentColor;
   stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9;
@@ -20,25 +20,25 @@
 }
 /* Keep all three recordings in view while working on one part of a set. */
 .listening:has(#blocks:not([hidden])) .practice-card {
-  margin-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 0;
+  margin-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 0; box-shadow: none;
 }
 .listening #practice-picker #practice-warning { margin: 0; padding: 0 20px 10px; background: white; }
 #blocks {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
   padding: 0 20px 17px; margin-bottom: 22px;
-  background: white; border: 1px solid var(--line); border-top: 0;
+  background: white; border: 1px solid var(--edge); border-top: 0; box-shadow: var(--lift);
   border-radius: 0 0 var(--radius) var(--radius);
 }
 .set-part {
   display: flex; align-items: center; justify-content: center; gap: 9px;
-  border-radius: 15px; border: 1px solid transparent; background: #f5f5f2;
+  border-radius: 15px; border: 1px solid transparent; background: var(--canvas);
   min-height: 48px; padding: 8px 6px; font-size: 15px;
 }
 .set-part strong { font-weight: 650; }
 .set-part span { font-size: 14px; color: var(--muted); }
 .set-part.checked { background: #ebfaf3; }
 .set-part small { color: #155739; font-weight: 650; font-size: 13px; white-space: nowrap; }
-.set-part[aria-current] { background: var(--blue); border-color: #83b3e1; }
+.set-part[aria-current] { background: var(--buddy); border-color: var(--accent); }
 .set-part[aria-current] span { color: var(--accent); }
 .set-part:hover { border-color: var(--ink); }
 #practice-list .practice-section {
@@ -63,9 +63,16 @@
 
 .workspace { display: grid; grid-template-columns: minmax(310px, 35%) minmax(0, 1fr); align-items: start; gap: 24px; }
 .workspace aside { position: sticky; top: 16px; }
-.track { border-radius: var(--radius); background: var(--blue); padding: 25px 26px 23px; position: relative; }
+.track {
+  border-radius: var(--radius);
+  background: var(--buddy);
+  border: 1px solid var(--edge);
+  box-shadow: var(--lift);
+  padding: 25px 26px 23px;
+  position: relative;
+}
 .headphones { position: absolute; width: 32%; height: auto; right: 4%; top: 9px; }
-.track-tag { font-size: 14px; font-weight: 590; color: #355577; }
+.track-tag { font-size: 14px; font-weight: 590; color: var(--accent); }
 .track h2 { font-size: clamp(24px, 2.45vw, 29px); margin: 7px 0 23px; max-width: 70%; min-height: 2.36em; }
 #seek {
   display: block; width: 100%; margin: 0; padding: 0; height: 22px; background: transparent;
@@ -73,19 +80,19 @@
 }
 #seek::-webkit-slider-runnable-track {
   height: 6px; border-radius: 8px;
-  background: linear-gradient(90deg, var(--ink) var(--played), #afcde7 var(--played));
+  background: linear-gradient(90deg, var(--ink) var(--played), #28234433 var(--played));
 }
 #seek::-webkit-slider-thumb {
   appearance: none; border-radius: 50%; margin-top: -5px; background: var(--ink); width: 16px; height: 16px;
 }
-#seek::-moz-range-track { height: 6px; background: #afcde7; border-radius: 8px; }
+#seek::-moz-range-track { height: 6px; background: #28234433; border-radius: 8px; }
 #seek::-moz-range-progress { height: 6px; background: var(--ink); border-radius: 8px; }
 #seek::-moz-range-thumb { background: var(--ink); border: none; width: 16px; height: 16px; border-radius: 50%; }
-.times { color: #34516b; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 580; }
+.times { color: var(--accent); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 580; }
 .controls { gap: 3px; margin-top: 7px; }
 .controls svg { width: 26px; height: 26px; }
 .controls text { font-size: 10px; text-anchor: middle; font-weight: 700; fill: currentColor; stroke: none; }
-.controls #play { width: 61px; height: 61px; background: var(--ink); color: white; }
+.controls #play { width: 61px; height: 61px; background: var(--ink); color: white; box-shadow: 0 3px var(--accent); }
 #play::before { content: ""; border-block: 10px solid transparent; border-left: 16px solid; margin-left: 4px; }
 #play[aria-pressed=true]::before { margin: 0; width: 7px; height: 19px; border: 5px solid; border-block: 0; }
 #speed {
@@ -114,7 +121,7 @@
 #slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin-top: 16px; }
 .slot {
   display: flex; align-items: center; justify-content: center; gap: 9px;
-  background: #f5f5f2; border-radius: 13px; border: 1px solid transparent;
+  background: var(--canvas); border-radius: 13px; border: 1px solid transparent;
   font-size: 14px; font-weight: 600; min-height: 45px;
 }
 .slot b { font-size: 18px; }
@@ -137,7 +144,7 @@
 .speaker { border-radius: 50%; color: white; background: var(--ink); }
 .match[aria-pressed=true]:enabled { background: #fff6cf; }
 .match[aria-pressed=true] .number { background: var(--yellow); color: var(--ink); }
-.read { color: #345884; background: #eef6ff; }
+.read { color: var(--accent); background: var(--buddy-soft); }
 .read svg { width: 20px; }
 .read[aria-pressed=true] { background: var(--yellow); color: var(--ink); }
 .answers, .option { margin-left: 44px; gap: 8px; }
@@ -150,9 +157,9 @@
 .option .choice { text-align: left; flex: 1; }
 @media (hover: hover) {
   .choice:enabled:hover, .slot:enabled:hover { border-color: var(--ink); }
-  .match[aria-pressed=false]:enabled:hover { background: #f5f5f2; }
+  .match[aria-pressed=false]:enabled:hover { background: var(--canvas); }
   .controls button:hover, .read:hover { background: white; }
-  #play:hover { background: #353535; }
+  #play:hover { background: var(--accent); }
 }
 @media (max-width: 960px) {
   .workspace { gap: 16px; }

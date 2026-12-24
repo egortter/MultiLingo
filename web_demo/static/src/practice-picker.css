@@ -1,6 +1,6 @@
 /* The same controls sit above the interview and the listening workbook. */
-.speech { --practice-tint: var(--lilac); --practice-icon: url("../assets/icons/mic.svg"); }
-.listening { --practice-tint: var(--blue); --practice-icon: url("../assets/icons/headphones.svg"); }
+.speech { --practice-tint: var(--buddy); --practice-icon: url("../assets/icons/mic.svg"); }
+.listening { --practice-tint: var(--buddy); --practice-icon: url("../assets/icons/headphones.svg"); }
 .practice-heading, .practice-card, .practice-current, .practice-meta, .practice-actions,
 .practice-actions button, #progress, .practice-top, .practice-query, .practice-query label,
 #practice-filters, #practice-list button {
@@ -35,8 +35,9 @@
 .practice-card {
   background: white;
   padding: 17px 21px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
+  box-shadow: var(--lift);
   margin-bottom: 22px;
   gap: 18px;
 }
@@ -58,14 +59,15 @@
 .practice-actions button, #practice-close {
   font-size: 15px;
   font-weight: 620;
-  border-radius: 24px;
+  border-radius: 15px;
   justify-content: center;
   padding: 0 18px;
   min-height: 46px;
   transition: background .15s, border-color .15s;
 }
-#shuffle { background: var(--yellow); }
-#browse { background: white; border: 1px solid #dcdad3; }
+#shuffle { background: var(--yellow); border: 1.5px solid var(--ink); box-shadow: 0 2px var(--ink); }
+#browse { background: white; border: 1px solid var(--edge); box-shadow: 0 2px var(--line); }
+.practice-actions button:active:enabled { transform: translateY(2px); box-shadow: none; }
 #shuffle:hover:enabled { background: #ffd339; }
 #browse:hover:enabled { border-color: var(--ink); }
 #practice-picker button:disabled { opacity: .56; cursor: default; }
@@ -76,7 +78,7 @@ html:has(#practice-library[open]) { overflow: hidden; }
 #practice-library {
   color: var(--ink);
   background: white;
-  border: 0;
+  border: 2px solid var(--ink);
   border-radius: var(--radius);
   padding: 0;
   width: min(590px, 94vw);
@@ -89,7 +91,7 @@ html:has(#practice-library[open]) { overflow: hidden; }
 #practice-library::backdrop { background: #16151966; }
 .practice-tools { padding: 21px 24px 16px; border-bottom: 1px solid var(--line); }
 #practice-heading { font-size: 25px; }
-#practice-close { padding: 0; width: 38px; min-height: 38px; display: grid; place-items: center; background: #f3f3ef; }
+#practice-close { padding: 0; width: 38px; min-height: 38px; display: grid; place-items: center; background: var(--buddy-soft); }
 #practice-close:hover { background: var(--line); }
 .practice-query { margin: 16px 0; }
 .practice-query label, #practice-group {
@@ -102,12 +104,12 @@ html:has(#practice-library[open]) { overflow: hidden; }
 }
 .practice-query label { flex: 1; min-width: 0; color: var(--muted); }
 #practice-search { width: 100%; min-width: 0; background: none; border: 0; outline: 0; color: var(--ink); padding: 0; }
-.practice-query label:focus-within { outline: 2px solid #6655b8; outline-offset: 1px; }
+.practice-query label:focus-within { outline: 2px solid var(--buddy-ink); outline-offset: 1px; }
 #practice-group { font-weight: 570; cursor: pointer; }
-#practice-filters { gap: 5px; background: #f3f3ef; padding: 4px; border-radius: 20px; }
+#practice-filters { gap: 5px; background: var(--buddy-soft); padding: 4px; border-radius: 20px; }
 #practice-filters button {
   flex: auto; padding: 7px 5px; border-radius: 18px;
-  color: #53534e; background: transparent; font-size: 14px; font-weight: 580;
+  color: var(--muted); background: transparent; font-size: 14px; font-weight: 580;
 }
 #practice-filters span { font-variant-numeric: tabular-nums; font-size: .9em; margin-left: 3px; }
 #practice-filters [aria-pressed=true] { background: var(--ink); color: white; }
@@ -125,10 +127,10 @@ html:has(#practice-library[open]) { overflow: hidden; }
 .practice-row-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .practice-row-text strong { font-weight: 630; display: block; line-height: 1.3; }
 .practice-row-text small { font-size: 13px; font-weight: 510; }
-#practice-list button[aria-current] small { color: #494650; }
+#practice-list button[aria-current] small { color: var(--ink); }
 #practice-status, .practice-mark {
   flex: none; font-size: 13px; font-weight: 590; line-height: 1.4;
-  color: #555550; padding: 4px 10px; border-radius: 20px; background: #f3f3ef;
+  color: var(--muted); padding: 4px 10px; border-radius: 20px; background: var(--buddy-soft);
 }
 #practice-status { padding: 2px 8px; }
 #practice-status:empty { display: none; }

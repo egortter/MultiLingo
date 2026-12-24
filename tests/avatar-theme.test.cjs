@@ -1,0 +1,67 @@
+// Test the same session-to-theme path on every page, without live accounts.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { readdirSync, readFileSync } = require("node:fs");
+const path = require("node:path");
+const { runInContext } = require("node:vm");
+const { JSDOM } = require("jsdom");
+const dir = process.env.MULTILINGO_STATIC || path.join(__dirname, "../web_demo/static");
+const source = name => readFileSync(path.join(dir, name), "utf8");
+
+function page(name) {
+  const dom = new JSDOM(source(name), { runScripts: "outside-only", url: "https://multilingo.test/" + name });
+  const w = dom.window;
+  const d = w.document;
+  assert.ok(d.querySelector('link[rel="icon"][href="assets/logo.svg"]'), name);
+  const css = d.querySelector('link[href="src/style.css"]');
+  assert.ok(css, name);
+  const style = d.createElement("style");
+  style.textContent = source("src/style.css");
+  css.replaceWith(style);
+  const run = script => runInContext(source("src/" + script + ".js"), dom.getInternalVMContext());
+  run("api");
+  return { w, d, run };
+}
+
+test("У каждого героя своя палитра, неизвестное имя возвращает Mochi", () => {
+  const { w, d } = page("index.html");
+  try {
+    const colors = new Set();
+    for (const id of w.eval("Object.keys(avatarLevels)")) {
+      w.showProfileAvatar(id);
+      assert.equal(d.documentElement.dataset.avatar, id);
+      assert.equal(d.querySelector(".personal-art").getAttribute("src"), "assets/avatars/" + id + ".webp");
+      const color = w.getComputedStyle(d.documentElement).getPropertyValue("--buddy").trim();
+      assert.match(color, /^#[0-9a-f]{6}$/i);
+      assert.ok(!colors.has(color), id);
+      colors.add(color);
+    }
+    for (const id of [null, "unknown", "constructor", ["misty"]]) {
+      w.showProfileAvatar(id);
+      assert.equal(d.documentElement.dataset.avatar, "mochi");
+      assert.match(d.querySelector(".personal-art").src, /mochi\.webp$/);
+    }
+  } finally { w.close(); }
+});
+
+test("Шапка и упражнение используют аватар сеанса без повторного запроса профиля", async () => {
+  for (const name of readdirSync(dir).filter(name => name.endsWith(".html"))) {
+    const { w, d, run } = page(name);
+    try {
+      if (name === "auth.html" || name === "start.html") continue;
+      const calls = [];
+      w.fetch = async path => {
+        calls.push(path);
+        return Response.json({ authenticated: true, avatar: "sprout" });
+      };
+      run("header");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(calls, ["/api/auth/session"], name);
+      assert.equal(d.documentElement.dataset.avatar, "sprout", name);
+      assert.match(d.querySelector(".profile img").src, /sprout\.webp$/, name);
+      if (name === "index.html" || name === "lesson.html") {
+        assert.match(d.querySelector(".personal-art").src, /sprout\.webp$/, name);
+      }
+    } finally { w.close(); }
+  }
+});

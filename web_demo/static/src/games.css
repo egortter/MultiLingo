@@ -17,6 +17,13 @@ a.game-card:hover { transform: translateY(-4px); }
   line-height: 1;
   font-weight: 780;
 }
+.game-card:not(.paper) { border: 1px solid var(--edge); box-shadow: var(--lift); }
+.catalog .game-copy p { color: var(--ink); opacity: .84; }
+.catalog .game-card:is(:hover, :focus-visible) { border-color: var(--buddy-ink); }
+.catalog .game-card:active .primary { transform: translateY(2px); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  a.game-card, a.game-card:hover { transition: none; transform: none; }
+}
 .cover span:first-child { transform: rotate(-10deg); background: var(--yellow); }
 .cover span:last-child { transform: rotate(9deg); background: #cabbff; }
 .cover span:nth-child(2) { border-style: dashed; box-shadow: none; background: #fff7ec; }
@@ -29,7 +36,7 @@ a.game-card:hover { transform: translateY(-4px); }
 .snake-page .back { margin-bottom: 10px; }
 .snake-title, .actions, .stats, #recovery { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .snake-title { margin-bottom: 18px; }
-#source { border-radius: 30px; background: var(--lilac); padding: 6px 13px; font-size: 14px; font-weight: 600; }
+#source { border-radius: 30px; background: var(--buddy); color: var(--buddy-ink); padding: 6px 13px; font-size: 14px; font-weight: 650; }
 #recovery { margin-top: 16px; }
 .arena {
   display: grid;
@@ -51,7 +58,8 @@ a.game-card:hover { transform: translateY(-4px); }
   box-shadow: inset 0 0 0 2px #a4d5ba;
   user-select: none;
 }
-#apples text { font: 800 24px Onest, Arial, sans-serif; fill: #20201f; text-anchor: middle; }
+#field :is(#outline, #face) { stroke: var(--ink); }
+#apples text { font: 800 24px Onest, Arial, sans-serif; fill: var(--ink); text-anchor: middle; }
 .objective { grid-area: goal; min-width: 0; }
 .stats { justify-content: space-between; font-size: 15px; font-weight: 570; color: var(--muted); font-variant-numeric: tabular-nums; }
 #score { background: var(--yellow); color: var(--ink); padding: 4px 12px; border-radius: 20px; font-weight: 670; }
@@ -65,7 +73,7 @@ a.game-card:hover { transform: translateY(-4px); }
   place-items: center;
   font-size: clamp(17px, 2.2vw, 23px);
   font-weight: 750;
-  border: 2px dashed #b6b9b4;
+  border: 2px dashed var(--edge);
   border-radius: 9px;
   background: var(--canvas);
 }
@@ -82,22 +90,25 @@ a.game-card:hover { transform: translateY(-4px); }
   }
 }
 #action { min-width: 132px; }
-#demo, #hint { border-radius: 15px; background: var(--canvas); border: 1px solid var(--line); padding: 11px 15px; font-weight: 600; }
-#hint:disabled { color: var(--muted); cursor: default; }
+#demo, #hint { border-radius: 15px; padding: 11px 15px; font-weight: 600; }
+#hint:disabled { color: var(--muted); cursor: default; box-shadow: none; }
 .arrows { grid-area: arrows; display: flex; gap: 9px; }
 .arrows button {
   flex: 1;
   min-height: 53px;
   border-radius: 14px;
   font: 600 26px/1 Arial, sans-serif;
-  background: #f4f3ef;
-  border: 1px solid #dbdbd5;
-  box-shadow: 0 3px #d8d8d1;
   touch-action: manipulation;
 }
-.arrows button:enabled:active { background: var(--yellow); transform: translateY(2px); box-shadow: none; }
+.arrows button, #demo, #hint {
+  background: var(--buddy-soft);
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px var(--edge);
+}
+:is(.arrows button, #demo, #hint):enabled:hover { background: var(--buddy); }
+:is(.arrows button, #demo, #hint):enabled:active { background: var(--yellow); transform: translateY(2px); box-shadow: none; }
 .arrows button:disabled { opacity: .48; cursor: default; }
-.instructions { grid-area: rules; color: #575752; font-size: 15px; }
+.instructions { grid-area: rules; color: var(--muted); font-size: 15px; }
 .instructions p + p { margin-top: 10px; }
 .instructions kbd { background: var(--canvas); border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; font: 600 14px Onest, sans-serif; }
 #dictionary-note { margin-top: 14px; color: var(--muted); font-size: 15px; }

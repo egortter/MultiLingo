@@ -7,17 +7,26 @@
 }
 .blast-heading { flex-wrap: wrap; margin-bottom: 18px; }
 #source, #score { border-radius: 24px; padding: 6px 13px; font-size: 14px; font-weight: 650; }
-#source { background: var(--lilac); }
-.blast-levels { margin-left: auto; gap: 3px; padding: 4px; background: #eeede8; border-radius: 16px; }
+#source { background: var(--buddy); color: var(--buddy-ink); }
+.blast-levels {
+  margin-left: auto;
+  gap: 3px;
+  padding: 4px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  box-shadow: 0 2px var(--line);
+}
 .blast-levels button { padding: 9px 16px; background: transparent; border-radius: 12px; font-size: 15px; font-weight: 620; }
-.blast-levels button[aria-pressed=true] { background: white; box-shadow: 0 2px 6px #0001; }
+.blast-levels button:hover { background: var(--buddy-soft); }
+.blast-levels button[aria-pressed=true] { background: var(--yellow); box-shadow: inset 0 0 0 1px var(--ink); }
 #retry { margin-top: 12px; }
 
 .blast-stats { padding: 18px 24px 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-#meter { width: 110px; height: 8px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #efeee9; }
-#meter::-webkit-progress-bar { background: #efeee9; }
-#meter::-webkit-progress-value { background: #38a178; border-radius: 8px; }
-#meter::-moz-progress-bar { background: #38a178; }
+#meter { width: 110px; height: 8px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: var(--line); }
+#meter::-webkit-progress-bar { background: var(--line); }
+#meter::-webkit-progress-value { background: #11633e; border-radius: 8px; }
+#meter::-moz-progress-bar { background: #11633e; }
 #score { margin-left: auto; background: var(--yellow); }
 #slots { display: grid; gap: 7px; padding: 0 20px 20px; }
 .blast-slot {
@@ -31,7 +40,7 @@
   border: 2px solid transparent;
 }
 .blast-slot:enabled:hover { background: #fff9e6; }
-.blast-slot[aria-pressed=true] { background: #fff9e6; border-color: #e8b01b; }
+.blast-slot[aria-pressed=true] { background: #fff9e6; border-color: #9c7420; }
 .blast-number { width: 18px; color: var(--muted); font-size: 14px; font-weight: 660; }
 .blast-word { font-size: 22px; font-weight: 720; line-height: 1.65; letter-spacing: .06em; overflow-wrap: anywhere; }
 .blast-slot .gap {
@@ -42,18 +51,22 @@
   height: 1.45em;
   line-height: 1;
   background: white;
-  border: 2px dashed #aaa8a1;
+  border: 2px dashed var(--edge);
   border-radius: 8px;
   letter-spacing: 0;
   vertical-align: middle;
 }
 .blast-slot[aria-pressed=true] .gap { border: 2px solid var(--ink); background: var(--yellow); box-shadow: 0 2px var(--ink); }
-.blast-clue { margin-left: auto; text-align: right; max-width: 43%; color: #565651; overflow-wrap: anywhere; }
+.blast-clue { margin-left: auto; text-align: right; max-width: 43%; color: var(--muted); overflow-wrap: anywhere; }
 .blast-slot:disabled { background: #e9f9f1; cursor: default; opacity: 1; }
 .blast-slot:disabled .gap { background: var(--mint); border-color: #66ae88; color: #15583b; border-style: solid; }
 .blast-slot:disabled .blast-number { color: #17613c; }
 
-.blast-tray { text-align: center; padding: 20px 12px 14px; background: radial-gradient(circle, #f8c7b1 1px, transparent 1.5px) center / 20px 20px, var(--peach); }
+.blast-tray {
+  text-align: center;
+  padding: 20px 12px 14px;
+  background: radial-gradient(circle, var(--buddy) 1.2px, transparent 1.6px) center / 20px 20px, var(--buddy-soft);
+}
 #tiles { justify-content: center; gap: clamp(6px, 2vw, 14px); }
 #tiles button {
   width: clamp(43px, 13vw, 62px);
@@ -101,7 +114,7 @@
   border-color: transparent; background: var(--canvas); box-shadow: none;
 }
 #round.dragging .blast-slot:enabled:not(.drop-target) .gap {
-  color: var(--ink); background: white; border: 2px dashed #aaa8a1; box-shadow: none;
+  color: var(--ink); background: white; border: 2px dashed var(--edge); box-shadow: none;
 }
 #round.dragging .blast-slot.drop-target {
   background: #fff5cb; border-color: var(--ink); box-shadow: 0 3px var(--ink);

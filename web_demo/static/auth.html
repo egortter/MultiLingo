@@ -17,10 +17,13 @@
   </header>
   <main class="wrap access">
     <div class="postcard">
-      <p class="badge"><img src="assets/flag.svg" width="21" height="14" alt="">English · A2</p>
-      <p class="hello" lang="en">Hello, London!</p>
-      <p class="postcard-copy">In your first lesson, you’ll learn how to ask for directions and follow them.</p>
-      <img class="postcard-art" src="assets/london.svg" alt="A cat wearing headphones and holding a map of London">
+      <p class="hello">English, your way</p>
+      <p class="postcard-copy">Choose your avatar and practise English with lessons about the things you love.</p>
+      <div class="postcard-art" aria-hidden="true">
+        <img src="assets/avatars/sprout.webp" width="116" height="116" alt="">
+        <img src="assets/avatars/mochi.webp" width="172" height="172" alt="">
+        <img src="assets/avatars/misty.webp" width="116" height="116" alt="">
+      </div>
     </div>
     <section class="account" aria-labelledby="account-title">
       <div class="modes" aria-label="Account options" role="group">
@@ -30,7 +33,7 @@
       <h1 id="account-title">Welcome back!</h1>
       <form method="post" id="auth-form">
         <label for="login">Username</label>
-        <input id="login" aria-describedby="auth-message" name="login" maxlength="64" placeholder="e.g. london_cat" required
+        <input id="login" aria-describedby="auth-message" name="login" maxlength="64" placeholder="e.g. mochi_7" required
           autocomplete="username" autocapitalize="none" spellcheck="false" disabled>
         <label for="password">Password</label>
         <div class="secret">

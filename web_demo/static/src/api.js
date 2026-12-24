@@ -72,12 +72,21 @@ const avatarLevels = {
   misty: "B1", ember: "B2", nova: "C1", halo: "C2",
 };
 
+function avatarId(id) {
+  return typeof id === "string" && Object.hasOwn(avatarLevels, id) ? id : "mochi";
+}
+
 function avatarPath(id) {
-  return "assets/avatars/" + (Object.hasOwn(avatarLevels, id) ? id : "mochi") + ".webp";
+  return "assets/avatars/" + avatarId(id) + ".webp";
+}
+
+function previewAvatarTheme(id) {
+  document.documentElement.dataset.avatar = avatarId(id);
 }
 
 function showProfileAvatar(id) {
-  for (const image of document.querySelectorAll("#site-header .profile img, #personal .personal-art")) {
+  previewAvatarTheme(id);
+  for (const image of document.querySelectorAll("#site-header .profile img, .personal-art")) {
     image.src = avatarPath(id);
   }
 }

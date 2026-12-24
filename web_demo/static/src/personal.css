@@ -1,11 +1,19 @@
 /* Личный урок */
-#personal { margin-bottom: 16px; scroll-margin-top: 16px; overflow-wrap: anywhere; }
+#personal {
+  margin-bottom: 20px;
+  scroll-margin-top: 16px;
+  overflow-wrap: anywhere;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 4px var(--ink);
+  background: white;
+}
 .personal-cover {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   align-items: center;
   background: var(--yellow);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) - 2px);
   padding: clamp(22px, 2.4vw, 30px) var(--home-inset);
 }
 .personal-label {
@@ -14,7 +22,9 @@
   gap: 6px;
   padding: 6px 10px 6px 13px;
   border-radius: 22px;
-  background: #ffffffb8;
+  background: var(--buddy-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px #28234440;
   font-size: 15px;
   font-weight: 630;
 }
@@ -57,11 +67,11 @@
   overflow: hidden;
   height: 9px;
   width: min(42%, 195px);
-  background: #fff9db;
+  background: #fffae6;
 }
-#personal-progress::-webkit-progress-bar { background: #fff9db; }
-#personal-progress::-webkit-progress-value { background: #237258; border-radius: 8px; }
-#personal-progress::-moz-progress-bar { background: #237258; border-radius: 8px; }
+#personal-progress::-webkit-progress-bar { background: #fffae6; }
+#personal-progress::-webkit-progress-value { background: var(--buddy-ink); border-radius: 8px; }
+#personal-progress::-moz-progress-bar { background: var(--buddy-ink); border-radius: 8px; }
 .personal-actions :is(a, button):not(.primary), #personal-loading button {
   display: inline-flex;
   align-items: center;
@@ -80,6 +90,7 @@
 .personal-cover .portrait {
   justify-self: center;
   width: clamp(148px, 18vw, 204px);
+  border-width: 3px;
   padding: clamp(12px, 1.6vw, 18px);
   margin: 0;
 }
@@ -92,17 +103,15 @@
   padding: 5%;
   color: white;
   background: var(--ink);
+  box-shadow: 0 0 0 2px white;
   border-radius: 50%;
 }
-.personal-cover .portrait:hover svg { background: #5546b6; }
-#personal:has(#personal-library:not([hidden])) .personal-cover { border-radius: var(--radius) var(--radius) 0 0; }
+.personal-cover .portrait:hover svg { background: var(--buddy-ink); }
+#personal:has(#personal-library:not([hidden])) .personal-cover { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 #personal-library {
   position: relative;
-  background: white;
   padding-inline: var(--home-inset);
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-top: 2px solid var(--ink);
 }
 #personal-details[open] { padding-bottom: 12px; }
 #personal-words {
@@ -113,7 +122,7 @@
   padding: 12px 0 19px;
   font-size: 15px;
 }
-#personal-words div { display: flex; gap: 4px 8px; padding: 7px 12px; background: var(--lilac); border-radius: 12px; flex-wrap: wrap; }
+#personal-words div { display: flex; gap: 4px 8px; padding: 7px 12px; background: var(--buddy-soft); border-radius: 12px; flex-wrap: wrap; }
 #personal-words dt { font-size: inherit; font-weight: 650; }
 #personal-words dd { font-size: inherit; margin: 0; }
 #personal-tasks { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; padding: 0; }
@@ -126,7 +135,7 @@
   place-items: center;
   width: 36px;
   min-height: 36px;
-  background: #f3f2ef;
+  background: var(--buddy-soft);
   padding: 0;
   font-weight: 650;
   flex: none;
@@ -150,7 +159,7 @@
   .personal-label, #personal-topic { grid-column: 1; }
   .personal-label { justify-self: start; font-size: 13px; gap: 4px; padding: 6px 8px; }
   #personal-topic { font-size: clamp(28px, 7vw, 38px); }
-  .personal-cover .portrait { grid-area: 1 / 2 / 3 / 3; width: 100%; padding: 8%; }
+  .personal-cover .portrait { grid-area: 1 / 2 / 3 / 3; width: 100%; padding: 8%; border-width: 2px; }
   .personal-cover .portrait::before, .personal-cover .portrait::after { display: none; }
   .personal-cover .portrait svg { width: 32%; right: -3%; bottom: -3%; padding: 7%; }
   #personal-caption { margin-top: 6px; }
