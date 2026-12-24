@@ -35,7 +35,7 @@
 | Advanced Academic Grammar for ESL Students | 0 | 3 | 24 | 44 | 9 | 0 | 0 | 80 |
 | **Всего** | **86** | **64** | **205** | **73** | **9** | **0** | **3** | **440** |
 
-Уровень CEFR оценил по основному действию в задании. На A1 включил начальную подготовку с буквами и счётом. На A2 отнёс, например, восстановление форм в небольшом рассказе, на B1 — выбор времени по контексту, на B2 — редактирование связного текста, на C1 — работу со стилем и оттенками значения. Оценки предварительные. Для C1 только у двух блоков нашёл отдельный ключ. Для C2 источник с размеченными заданиями ещё нужен.
+Уровень CEFR оценил по основному действию в задании. На A1 включил начальную подготовку с буквами и счётом. На A2 отнёс, например, восстановление форм в небольшом рассказе, на B1 — выбор времени по контексту, на B2 — редактирование связного текста, на C1 — работу со стилем и оттенками значения. Оценки предварительные. Для C1 только у двух блоков нашёл отдельный ключ. Для C2 в этих четырёх книгах заданий не нашёл. Отдельно проверил [учебники и образцы для C1–C2](#учебники-и-образцы-для-c1c2).
 
 **Что именно посчитал**
 
@@ -79,6 +79,50 @@
 - [Advanced Academic Grammar for ESL Students, 123 с.](https://s3.amazonaws.com/files.commons.gc.cuny.edu/wp-content/blogs.dir/39475/files/2025/05/ESL115G-OER-Textbook.pdf) — продвинутая грамматика с ключами. [Каталог](https://open.umn.edu/opentextbooks/textbooks/1074), на титульном листе CC BY 4.0.
 
 У издателей нашёл бесплатные **фрагменты** [Essential Grammar in Use, 4-е изд.](https://assets.cambridge.org/97811074/80551/excerpt/9781107480551_excerpt.pdf), [English Grammar in Use, 5-е изд.](https://assets.cambridge.org/97811084/57651/excerpt/9781108457651_excerpt.pdf), [Advanced Grammar in Use, 3-е изд.](https://assets.cambridge.org/97811076/97386/excerpt/9781107697386_excerpt.pdf), [Prepare 5](https://assets.cambridge.org/97810090/32117/excerpt/9781009032117_excerpt.pdf) и [On Screen C2](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf). Условия переноса текстов из этих образцов в приложение требуют отдельной проверки.
+
+## Учебники и образцы для C1–C2
+
+Полный доступ к обеим книгам продаётся в приложениях издателей. Для оценки тем и сложности можно бесплатно посмотреть образцы ниже. Ссылки с номерами страниц ведут на страницы файлов PDF. В общий итог по четырём книгам эти образцы не включены.
+
+### Advanced Grammar in Use, 4-е издание
+
+Martin Hewings, Cambridge, C1–C2. [Электронное издание с ответами](https://shop.cambridge.org/english/product/2800521914) содержит 105 разделов. Доступ через Cambridge One на 36 месяцев, ISBN 9781009368018. Есть [комплект с бумажной книгой](https://shop.cambridge.org/english/product/2700216595), ISBN 9781108920216.
+
+На [странице Cambridge](https://www.cambridgeenglish.org/nl/learning-english/english-grammar-in-use/) есть [бесплатный образец именно четвёртого издания](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf). В нём 10 страниц, пять разделов с объяснениями и 17 нумерованных упражнений. На первой странице каждой пары правило, на второй практика. Ключей в образце нет.
+
+| Раздел | Что отрабатывается | Номера | Страницы PDF |
+|---|---|---|---|
+| 25 | Передача чужого сообщения через пассивные конструкции | 25.1–25.3 | [1–2](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf#page=1) |
+| 26 | Выбор вопросительного слова и построение вопроса | 26.1–26.4 | [3–4](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf#page=3) |
+| 27 | Отрицательные вопросы и переспрос | 27.1–27.4 | [5–6](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf#page=5) |
+| 28 | Обязательные и необязательные дополнения, управление глаголов | 28.1–28.3 | [7–8](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf#page=7) |
+| 29 | Два дополнения, порядок слов и выбор to или for | 29.1–29.3 | [9–10](https://www.cambridgeenglish.org/nl/Images/683319-advanced-grammar-in-use-4-sample.pdf#page=9) |
+
+### On Screen C2
+
+Jenny Dooley, Express Publishing. [Цифровой учебник](https://www.expresspublishing.co.uk/en/on-screen-c2-students-book-digibooks-application-only) и [рабочая тетрадь с грамматикой](https://www.expresspublishing.co.uk/en/on-screen-c2-workbook-grammar-book-digibooks-application-only) продаются отдельно. Доступ через DigiBooks на 15 месяцев после активации.
+
+[Бесплатный образец](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf) содержит 23 страницы с оглавлением и первым модулем. Для пробной подборки выделил 12 номеров с грамматикой. Это уровень курса, сложность отдельных заданий ещё нужно проверить. Полный грамматический справочник и ответы в образец не входят.
+
+| Раздел | Что отрабатывается | Номера | Страницы PDF |
+|---|---|---|---|
+| 1c | Настоящие времена, глаголы состояния, разбор прошедших времён | 1–5 | [11](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf#page=11) |
+| 1c | Привычки в прошлом, изменение смысла при смене времени, перефразирование | 6–10 | [12](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf#page=12) |
+| Language Knowledge | Управление, устойчивые сочетания, фразовые глаголы | 3 | [20](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf#page=20) |
+| Progress Check | Выбор формы глагола по контексту | 4 | [23](https://www.expresspublishing.co.uk/files/OnScreenC2_new.pdf#page=23) |
+
+### Бесплатные тесты с ключами
+
+В пособиях для преподавателей Cambridge есть целые варианты Reading and Use of English. Указаны страницы PDF для бумажного варианта. В C1 перед заданием есть ещё один ключ, он относится к другому варианту.
+
+| Экзамен | Задания | Ключ | Формат |
+|---|---|---|---|
+| C1 Advanced | [PDF 21–27](https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf#page=21) | [PDF 28](https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf#page=28) | 8 частей, 56 вопросов |
+| C2 Proficiency | [PDF 19–24](https://www.cambridgeenglish.org/images/168194-c2-proficiency-teachers-handbook.pdf#page=19) | [PDF 25](https://www.cambridgeenglish.org/images/168194-c2-proficiency-teachers-handbook.pdf#page=25) | 7 частей, 53 вопроса |
+
+Для сравнения сложности взять первые четыре части каждого варианта. Вопросы 1–8 проверяют выбор слова в контексте, 9–16 — заполнение пропусков без вариантов, 17–24 — словообразование, 25–30 — перефразирование с заданным словом. Дальше идёт чтение. Число вопросов в тестах и число номеров в книгах считались отдельно.
+
+Для MultiLingo можно использовать перечень тем как ориентир при подготовке собственных вопросов. Разрешение на загрузку полных текстов в облако, адаптацию и показ заданий ученикам для этих изданий не подтверждено.
 
 ## Как добавить следующую книгу
 
