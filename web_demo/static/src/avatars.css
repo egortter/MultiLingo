@@ -7,15 +7,15 @@
 .profile-banner::before {
   content: "";
   position: absolute;
-  inset: 0 0 0 50%;
-  background: radial-gradient(circle, #fff7c0 1.6px, transparent 2px) 0 0 / 17px 17px;
-  mask-image: linear-gradient(90deg, transparent, black);
+  inset: 0 0 0 49%;
+  background: url("../assets/pixel-sky.svg") right center / 100% auto no-repeat;
+  pointer-events: none;
   z-index: -1;
 }
 #avatar-count { margin-top: 8px; font-size: 15px; font-weight: 570; }
 #avatar-meter { display: flex; gap: 4px; max-width: 207px; margin-top: 12px; }
 #avatar-meter i { flex: 1; background: #fff5c7; height: 7px; border-radius: 2px; }
-#avatar-meter .earned { background: var(--ink); }
+#avatar-meter .earned { background: var(--buddy-ink); }
 .profile-banner .portrait {
   position: relative;
   width: 128px;
@@ -23,12 +23,12 @@
   flex: none;
   padding: 11px;
   margin-right: 28px;
-  background: white;
+  background: var(--buddy-soft);
   border: 2px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 0 4px var(--ink);
+  box-shadow: 0 4px var(--ink), inset 0 0 0 5px white;
 }
-.profile-banner .portrait img { width: 100%; max-width: none; height: auto; }
+.profile-banner .portrait img { width: 100%; max-width: none; height: auto; mix-blend-mode: multiply; }
 .portrait::before, .portrait::after {
   content: "";
   position: absolute;
@@ -90,7 +90,7 @@
   background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;
 }
 #avatar-options label:has(input:focus-visible) span { outline: none; }
-#avatar-options input:focus-visible + .avatar-tile { outline: 3px solid #5546b6; outline-offset: 4px; }
+#avatar-options input:focus-visible + .avatar-tile { outline: 3px solid var(--buddy-ink); outline-offset: 4px; }
 .avatar-lock {
   display: none;
   position: absolute;
@@ -118,9 +118,9 @@
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
 }
-#avatar-note { color: #55545a; font-size: 14px; text-wrap: pretty; }
+#avatar-note { color: var(--muted); font-size: 14px; text-wrap: pretty; }
 #save-avatar { min-height: 42px; border-radius: 14px; font-size: 15px; padding: 8px 18px; flex: none; }
-#test-unlock { margin-top: 16px; background: var(--lilac); padding: 11px 15px; border-radius: 14px; font-weight: 600; }
+#test-unlock { margin-top: 16px; background: var(--buddy); padding: 11px 15px; border-radius: 14px; font-weight: 600; }
 @media (hover: hover) {
   #avatar-options label:hover input:enabled + .avatar-tile { border-color: var(--ink); transform: translateY(-2px); }
 }
@@ -135,6 +135,7 @@
   #avatar-options label { font-size: 13px; }
   .avatar-tile { border-radius: 16px; }
   .profile-banner { min-height: 124px; }
+  .profile-banner::before { inset: 0 0 auto auto; width: 42%; height: 115px; }
   .profile-banner .portrait { width: clamp(68px, 21vw, 94px); padding: 5px; margin-right: 0; }
   .portrait::before { left: -22%; top: 2%; scale: .65; }
   .portrait::after { display: none; }

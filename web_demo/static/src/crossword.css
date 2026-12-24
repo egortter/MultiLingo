@@ -1,5 +1,5 @@
 .crossword {
-  --violet: #5546b6;
+  --violet: var(--buddy-ink);
   --green: #13633f;
   --stage: clamp(365px, 53vh, 590px);
   padding-top: 20px;
@@ -16,8 +16,9 @@
   border-radius: 30px;
   font-size: 14px;
   font-weight: 640;
-  background: var(--lilac);
+  background: var(--buddy);
 }
+#source { color: var(--buddy-ink); }
 #count { background: var(--yellow); font-variant-numeric: tabular-nums; }
 #restart {
   margin-left: auto;
@@ -27,8 +28,10 @@
   gap: 8px;
   color: white;
   background: var(--ink);
+  box-shadow: 0 3px var(--edge);
 }
-#restart:hover { background: #41413c; }
+#restart:enabled:hover { background: var(--buddy-ink); }
+#restart:enabled:active { transform: translateY(2px); box-shadow: none; }
 #restart:disabled { opacity: .6; cursor: wait; }
 #status { padding: 24px 0; color: var(--muted); }
 .play-area {
@@ -41,7 +44,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, #cdc4ed 1.1px, transparent 1.4px) center / 20px 20px, #eee9ff;
+  background: radial-gradient(circle, var(--buddy) 1.2px, transparent 1.6px) center / 20px 20px, var(--buddy-soft);
   height: var(--stage);
   padding: 18px;
   container-type: size;
@@ -64,8 +67,8 @@
   margin: 1px;
   border-radius: 18%;
   background: white;
-  border: 1.3px solid #827b9c;
-  box-shadow: 0 1.5px #beb5df;
+  border: 1.3px solid var(--edge);
+  box-shadow: 0 1.5px var(--edge);
   line-height: 1;
   text-transform: uppercase;
   font-weight: 730;
@@ -96,6 +99,9 @@
 }
 .grid-stage:focus-within .square[aria-current] { box-shadow: 0 0 0 2px var(--ink), 0 3px 0 var(--ink); }
 .clue-strip { padding: 14px 18px; flex: 1; min-height: 96px; }
+.clue-strip :is(#previous, #next) { border-color: var(--edge); box-shadow: 0 2px var(--edge); }
+.clue-strip :is(#previous, #next):hover { background: var(--buddy); }
+.clue-strip :is(#previous, #next):active { transform: translateY(2px); box-shadow: none; }
 .clue-strip button {
   display: grid;
   place-items: center;
@@ -118,7 +124,7 @@
   padding: 5px 11px 12px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #c9c6d6 transparent;
+  scrollbar-color: var(--edge) transparent;
   flex: 1 1 0;
   height: 0;
 }
@@ -138,7 +144,8 @@
 }
 .clue b {
   flex: none;
-  background: #f2f1ee;
+  background: var(--buddy-soft);
+  color: var(--buddy-ink);
   border-radius: 10px;
   padding: 6px 0;
   width: 47px;
@@ -146,13 +153,16 @@
   font-weight: 660;
 }
 .clue small { margin-left: auto; font-size: 13px; font-weight: 540; }
-.clue:hover { background: var(--canvas); }
+.clue:hover { background: var(--buddy-soft); }
 .clue[aria-pressed=true] { background: #fff4bf; }
-.clue[aria-pressed=true] b { background: var(--yellow); }
+.clue[aria-pressed=true] b { background: var(--yellow); color: var(--ink); }
 .clue:disabled { color: var(--green); background: #e2f7eb; cursor: default; opacity: 1; }
-.clue:disabled b { background: #baeacf; }
+.clue:disabled b { background: #baeacf; color: inherit; }
 .clue:disabled small { color: inherit; font-size: 18px; font-weight: 760; }
 .clue:focus-visible { outline-offset: -2px; }
+.crossword #word-help { border: 1px solid var(--edge); }
+.crossword #help-pattern span:not(.given) { background: var(--buddy-soft); }
+.crossword #help-letter:not(:hover) { background: var(--buddy); color: var(--buddy-ink); }
 .solved { margin-top: 18px; padding: 17px 22px; min-height: 78px; gap: 18px; }
 .solved h2 { flex: none; font-size: 19px; }
 #answers { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; gap: 8px; }

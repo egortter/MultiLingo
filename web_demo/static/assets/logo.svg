@@ -1,7 +1,16 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="#22211f">
- <g transform="rotate(-9 24 24)">
-  <path d="M3 22C3 10 12 4 24 4s21 7 21 18c0 11-8 19-22 19h-4L9 46l1-9c-5-3-7-8-7-15Z" fill="#ffda50" stroke="#22211f" stroke-linejoin="round" stroke-width="3.1"/>
-  <rect x="15" y="14" width="4.3" height="9.5" rx="2.15"/><rect x="28" y="14" width="4.3" height="9.5" rx="2.15"/>
-  <path d="M16 28q8 8 16 0" fill="none" stroke="#22211f" stroke-linecap="round" stroke-width="3.2"/>
- </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" shape-rendering="crispEdges">
+  <title>Multilingo</title>
+  <!-- Speech bubble on a 40-unit pixel grid. -->
+  <path fill="#282344" d="M12 2h16v2h5v2h3v3h2v5h2v10h-2v4h-2v3h-4v2h-6v2H16v2h-4v2H5v-8H3v-4H1v-5H0v-8h2V9h2V6h3V4h5Z"/>
+  <path fill="#ffad46" d="M12 5h16v2h5v2h2v5h2v10h-2v4h-3v2h-6v2H15v2h-4v2H8v-7H6v-3H4v-5H3v-7h2V9h2V7h5Z"/>
+  <path fill="#ffdb59" d="M12 5h16v2h5v2h2v5h2v6h-2v4h-3v2h-5v2H15v2h-4v2H8v-5H6v-3H4v-3H3v-7h2V9h2V7h5Z"/>
+  <path fill="#fff3ac" d="M12 5h16v2H12v2H8v3H5V9h2V7h5Z"/>
+  <path fill="#fff" d="M10 8h4v2h-4zm5-2h4v2h-4Z"/>
+  <path fill="#ff9072" d="M6 20h6v3H6zm22 0h6v3h-6Z"/>
+  <g fill="#282344">
+    <path d="M10 13h1v-1h4v1h1v7h-1v1h-4v-1h-1zm14 0h1v-1h4v1h1v7h-1v1h-4v-1h-1Z"/>
+    <path d="M16 21h2v2h4v-2h2v3h-2v1h-4v-1h-2Z"/>
+  </g>
+  <path fill="#fff" d="M11 13h3v3h-3zm14 0h3v3h-3Z"/>
+  <path fill="#9e89ff" d="M12 18h3v2h-3zm14 0h3v2h-3Z"/>
 </svg>

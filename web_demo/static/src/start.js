@@ -44,6 +44,7 @@ function refreshAvatars() {
       (radio.disabled ? ", unlocks at " + avatarLevels[radio.value] : ""));
   }
   const portrait = document.querySelector("#avatar-preview");
+  previewAvatarTheme(selected);
   portrait.src = avatarPath(selected);
   portrait.alt = characterName(selected || "mochi");
   const count = available.length;

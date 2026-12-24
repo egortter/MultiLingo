@@ -130,7 +130,6 @@ async function loadLesson() {
     if (personalMode) {
       const eyebrow = document.querySelector(".eyebrow");
       eyebrow.textContent = payload.topic + " · " + payload.level + " · " + eyebrow.textContent;
-      document.querySelector(".lesson-band img").src = "assets/lesson-flight.svg";
       showPersonalSteps();
     }
     document.querySelector("h1").textContent = lesson.title;

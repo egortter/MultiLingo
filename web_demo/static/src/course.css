@@ -2,7 +2,8 @@
 .home { --home-inset: clamp(18px, 4vw, 40px); }
 .syllabus {
   background: white;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
+  box-shadow: var(--lift);
   padding-inline: var(--home-inset);
   border-radius: var(--radius);
 }
@@ -17,6 +18,13 @@
   font-weight: 650;
   list-style: none;
 }
+.home summary .icon {
+  padding: 7px;
+  width: 34px;
+  height: 34px;
+  background: var(--buddy);
+  border-radius: 11px;
+}
 .home summary::-webkit-details-marker { display: none; }
 .home summary::after {
   content: "";
@@ -28,7 +36,7 @@
   transform: rotate(90deg);
 }
 .home details[open] > summary::after { transform: rotate(-90deg); }
-.home summary:hover, .home #start:hover { color: #5546b6; }
+.home summary:hover, .home #start:hover { color: var(--buddy-ink); }
 .home summary:focus-visible { outline-offset: -2px; }
 .home #start { font-weight: 620; text-decoration: underline; text-underline-offset: 4px; }
 .outline-heading { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -47,9 +55,9 @@
   overflow: hidden;
   width: 140px;
   height: 9px;
-  background: #e6e5df;
+  background: var(--line);
 }
-#meter::-webkit-progress-bar { background: #e6e5df; }
+#meter::-webkit-progress-bar { background: var(--line); }
 #meter::-webkit-progress-value { background: #318763; border-radius: 12px; }
 #meter::-moz-progress-bar { background: #318763; border-radius: 12px; }
 #outline {
@@ -59,7 +67,7 @@
   margin-top: 18px;
 }
 #outline section {
-  --accent: var(--lilac);
+  --accent: var(--buddy);
   border: 1px solid var(--line);
   background: white;
   border-radius: var(--radius);
@@ -100,15 +108,32 @@
   border-radius: 50%;
   font-size: 14px;
   font-weight: 670;
-  background: #f3f2ee;
+  background: var(--buddy-soft);
 }
 .solved .step { color: #216346; background: var(--mint); font-size: 18px; }
 .resume .step { background: var(--yellow); }
 #outline a.resume { font-weight: 700; }
 
+/* Персонаж ученика рядом с темой упражнения */
+.lesson .lesson-band:has(.personal-art) {
+  padding-right: clamp(16px, 4vw, 38px);
+  background: var(--yellow) url("../assets/pixel-sky.svg") right center / 48% auto no-repeat;
+}
+.lesson .lesson-band img.personal-art {
+  width: clamp(68px, 14vw, 104px);
+  max-width: 28%;
+  height: auto;
+  padding: 7px;
+  align-self: center;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  background: white;
+}
+
 /* Форма задания */
 #passage {
-  background: #f4f1ff;
+  background: var(--buddy-soft);
   border-radius: 16px;
   padding: 17px 20px;
   font-size: 19px;
@@ -140,13 +165,13 @@
   min-width: 0;
   padding: 14px;
   border-radius: 14px;
-  border: 1.5px solid #c9c8c2;
+  border: 1.5px solid var(--edge);
   background: white;
   font: 470 17px/1.5 Onest, Arial, sans-serif;
   color: var(--ink);
   resize: vertical;
 }
-#answers :is(select, textarea):focus-visible { outline: 3px solid #5546b6; outline-offset: 3px; }
+#answers :is(select, textarea):focus-visible { outline: 3px solid var(--buddy-ink); outline-offset: 3px; }
 #answers :is(select, textarea, input[type=text]):disabled {
   opacity: 1;
   background: var(--canvas);
@@ -157,7 +182,7 @@
 .grammar-pending { display: block; margin-top: 4px; color: var(--muted); }
 .grammar-correction { color: #216346; }
 .grammar-reason { color: var(--ink); font-weight: 470; }
-.lesson-actions a:not(.primary) { padding: 10px 0; color: #5546a2; font-weight: 560; }
+.lesson-actions a:not(.primary) { padding: 10px 0; color: var(--buddy-ink); font-weight: 560; }
 .lesson-actions a:not(.primary):hover { text-decoration: underline; }
 
 @media (max-width: 700px) {
