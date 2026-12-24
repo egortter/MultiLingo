@@ -73,6 +73,43 @@ async function page(t, ...responses) {
   return { $, all, calls, clue, cell, input, key, help, pattern, progress, doc };
 }
 
+test("Ответ скрыт в списке, активной подсказке, озвучке и окне помощи", async t => {
+  const puzzle = structuredClone(round);
+  puzzle.words[0].definition = "Garden - A place for growing plants.";
+  puzzle.words[3].definition = "DOOR — An outdoor entrance. A door’s handle opens the «Door».";
+  const { $, clue, help, pattern, input } = await page(t, puzzle);
+  assert.equal($("definition").textContent, "A place for growing plants.");
+  const masked = "An outdoor entrance. A ____’s handle opens the «____».";
+  assert.equal(clue(4).querySelector("span").textContent, masked);
+  clue(4).click();
+  assert.equal($("definition").textContent, masked);
+  assert.ok($("entry").getAttribute("aria-label").includes(masked));
+  help(4).click();
+  assert.equal($("help-definition").textContent, masked);
+  assert.equal(pattern(), "d___");
+  $("help-answer").click();
+  assert.equal(pattern(), "door");
+  $("help-close").click();
+  assert.equal($("count").textContent, "0 / 8");
+  input("door");
+  assert.match($("answers").textContent, /4\.\s*door.*дверь/);
+});
+
+test("В новой сетке скрываются только целые слова, включая повторы в пробном раунде", async t => {
+  const sample = structuredClone(round);
+  sample.source = "demo";
+  sample.words[0].definition = "A GARDEN, a garden! Gardening with a gardener.";
+  sample.words[2].definition = "Book: A set of pages.";
+  sample.words[3].definition = "DOOR";
+  const { $, clue } = await page(t, round, sample);
+  $("restart").click();
+  await tick();
+  assert.equal($("definition").textContent, "A ______, a ______! Gardening with a gardener.");
+  assert.equal(clue(3).querySelector("span").textContent, "A set of pages.");
+  assert.equal(clue(4).querySelector("span").textContent, "____");
+  assert.equal(clue(5).querySelector("span").textContent, words[4].definition);
+});
+
 test("У каждого определения своя кнопка помощи, подсказки для разных слов независимы", async t => {
   const { $, all, calls, clue, help, pattern, progress, doc } = await page(t);
   const before = progress();

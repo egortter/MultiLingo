@@ -316,9 +316,19 @@
   $("previous").onclick = () => move(-1);
   $("next").onclick = () => move(1);
 
+  function clueText({ word, definition }) {
+    // В карточках встречаются и заголовки «door - ...», и повторы в самом тексте.
+    const blank = "_".repeat(word.length);
+    const masked = definition.replace(/[\p{L}\p{M}\p{N}]+/gu,
+      part => part.toLowerCase() === word ? blank : part);
+    return masked.replace(/^_+\s*(?:[:–—]\s*|-\s+)/, "") || blank;
+  }
+
   function render(round) {
     if (help.open) help.close();
-    words = round.words.map(word => ({ ...word, solved: false, hints: new Set() }));
+    words = round.words.map(word => ({
+      ...word, definition: clueText(word), solved: false, hints: new Set(),
+    }));
     solved = 0;
     squares.clear();
     grid.replaceChildren();
