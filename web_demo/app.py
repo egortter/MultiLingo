@@ -1,4 +1,5 @@
 """Локальный пример. Откройте http://127.0.0.1:8000/lesson.html после запуска."""
+from hashlib import sha256
 from pathlib import Path
 import re
 from threading import BoundedSemaphore
@@ -26,6 +27,7 @@ async def current_user(request: Request, response: Response):
         token = token_urlsafe(24)
         sessions[token] = len(sessions) + 1
         response.set_cookie("multilingo_demo", token, httponly=True, samesite="strict")
+    request.state.demo_token = token
     response.headers["Cache-Control"] = "no-store"
     return sessions[token]
 
@@ -229,11 +231,26 @@ def pronounce(word: str, user_id: int = Depends(current_user)):
     raise HTTPException(404, "Слова нет в словаре.")
 
 
+def practice_draft_key(request: Request, user_id: int):
+    # Даже первый запрос гостя уже имеет номер сеанса, но cookie ещё в ответе.
+    token = getattr(request.state, "demo_token", None) or request.cookies.get(COOKIE)
+    if not token:
+        return ""
+    return sha256(f"multilingo:listening-draft:{user_id}:{token}".encode()).hexdigest()
+
+
+@app.get("/api/practice/history")
+def practice_history(request: Request, response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {**data.get_practice_history(user_id), "draft_key": practice_draft_key(request, user_id)}
+
+
 @app.post("/api/listening/{key}/check")
 def check_listening(key: str, attempt: listening.Submission, response: Response,
                     user_id: int = Depends(current_user)):
     result = listening.check(key, attempt)
     data.save_activity(user_id, "listening", attempt.duration_seconds, result["score"], result["total"])
+    data.record_listening(user_id, key, result["score"], result["total"])
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -300,6 +317,8 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     if ai_check:
+        # Для истории важен распознанный ответ. Оценка модели появится позже.
+        await run_in_threadpool(data.record_interview_question, user_id, variant_id, number)
         ticket = answer_feedback.start_interview(user_id, f"{variant_id}:{number}", question, text,
                                                   duration_seconds, data.save_activity)
         return {"text": text, "ticket": ticket}
