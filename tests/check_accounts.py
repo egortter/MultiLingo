@@ -85,7 +85,8 @@ def check_personal_lesson(call, path):
     url = f"{LESSONS}/{latest}"
     tasks = call("GET", url, 200).json()["exercises"]
     assert len(tasks) == current["lessons"][0]["total"] == 9
-    assert all(not t["solved"] and not {"answer", "solution", "correct", "data"} & t.keys() for t in tasks)
+    private = {"answer", "solution", "correct", "data", "explanation", "error_explanation"}
+    assert all(not t["solved"] and not private & t.keys() for t in tasks)
     first = tasks[0]
     assert first["kind"] == "single"
     options = first["choices"]
@@ -136,6 +137,13 @@ def check_personal_lesson(call, path):
             WHERE user_id=? AND attempt_id>? AND item_type='word' ORDER BY item_key
         """, (owner, before)).fetchall()
         assert observed == [("character", 0), ("game", 0), ("level", 0), ("play", 0), ("score", 1)]
+    grammar = tasks[3]
+    wrong = {"exercise_id": grammar["exercise_id"], "answer": grammar["passage"]}
+    call("POST", url + "/attempts", 422, {**wrong, "explanation": "Override"})
+    result = call("POST", url + "/attempts", 200, wrong).json()
+    assert not result["correct"] and "base form" in result["feedback"]
+    assert "base form" not in call("GET", url, 200).text
+    assert call("GET", LESSONS, 200).json()["lessons"][0]["solved"] == 1
     return url, payload
 
 

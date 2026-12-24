@@ -175,8 +175,12 @@ test("Продолжение открывает нерешённое задан�
   await reply("POST", "/8/start", {}, undefined, 503);
   for (const answer of ["a", "b"]) {
     $("#answers input[value=" + answer + "]").click();
+    assert.equal($(".feedback").textContent, "");
     $("#exercise button").click();
-    await reply("POST", "/8/attempts", { correct: answer === "b", feedback: "Checked" }, { exercise_id: 2, answer });
+    const feedback = answer === "a" ? "Use <b>went</b> for the past." : "Correct!";
+    await reply("POST", "/8/attempts", { correct: answer === "b", feedback }, { exercise_id: 2, answer });
+    assert.equal($(".feedback").textContent, feedback);
+    assert.equal($(".feedback b"), null);
     assert.equal($("#next").hidden, answer === "a");
   }
   assert.equal($("#next").search, "?personal=8&id=3");

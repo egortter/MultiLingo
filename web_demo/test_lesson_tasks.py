@@ -48,8 +48,53 @@ class LessonTasksTests(unittest.TestCase):
     def test_pairs_report_each_word_separately(self):
         result = check(self.tasks[2], ["e", "b", "c", "a", "d"])
         self.assertFalse(result["correct"])
+        self.assertIn("3 of 5", result["feedback"])
+        self.assertIn("level, game", result["feedback"])
+        self.assertNotIn("score", result["feedback"])
         self.assertEqual([(g["key"], g["is_correct"]) for g in result["observations"]],
                          [("level", False), ("game", False), ("score", True), ("play", True), ("character", True)])
+
+    def test_explanation_survives_storage_and_only_appears_after_a_mistake(self):
+        for i, wrong, field in [(1, "a", "explanation"), (3, "She didn't went", "error_explanation"),
+                                (4, "b", "explanation")]:
+            with self.subTest(index=i):
+                task = json.loads(json.dumps(self.tasks[i]))
+                rule = self.raw["exercises"][i]["data"][field]
+                self.assertNotIn(rule, str(public(task)))
+                self.assertNotIn(rule, check(task, task["solution"])["feedback"])
+                result = check(task, wrong)
+                self.assertFalse(result["correct"])
+                self.assertIn(rule, result["feedback"])
+                self.assertNotIn(rule, str(result["observations"]))
+
+    def test_optional_reason_does_not_break_valid_tasks(self):
+        data = self.raw["exercises"][3]["data"]
+        for reason in (None, {}, "", "  ", ["go"], "go " * 170, "go\x00", "<b>go</b>", "go https://example.org"):
+            with self.subTest(reason=reason):
+                data["error_explanation"] = reason
+                tasks = normalize(self.raw)["exercises"]
+                self.assertEqual(len(tasks), 9)
+                self.assertNotIn("explanation", tasks[3])
+                self.assertIn("didn't go", check(tasks[3], data["sentence_with_error"])["feedback"])
+        data["error_explanation"] = "После didn’t\nнужна начальная форма."
+        task = normalize(self.raw)["exercises"][3]
+        self.assertIn("После didn’t нужна", check(task, "She didn’t went")["feedback"])
+
+    def test_hints_for_previous_lessons_without_explanations(self):
+        for task in self.tasks:
+            task.pop("explanation", None)
+        for i, answer, clue in [(0, "a", "уровень"), (1, "c", "морковь"), (4, "b", "Past simple"),
+                                (5, "a", "main idea"), (6, ["a", "b"], "keyboard"),
+                                (6, ["d", "b"], "another statement"), (7, "I play", "I play video"),
+                                (7, "I play video games in evening", "games in the"),
+                                (7, "I play video games in the evening here", "extra words"),
+                                (7, "They play", "“I”")]:
+            with self.subTest(answer=answer):
+                result = check(self.tasks[i], answer)
+                self.assertFalse(result["correct"])
+                self.assertIn(clue, result["feedback"])
+        task = dict(self.tasks[7], solution="We didn't visit London last year.")
+        self.assertIn("visit London", check(task, "We did not visit Paris last year.")["feedback"])
 
     def test_wrong_and_malformed_answers(self):
         for i, wrong in enumerate(["c", "d", list("abcde"), "She didn’t went to school yesterday.",

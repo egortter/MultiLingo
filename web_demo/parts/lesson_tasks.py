@@ -58,6 +58,33 @@ def _task(activity, kind, title, question, solution, goals, **fields):
                 title=title, question=question, solution=solution, goals=goals, **fields)
 
 
+def _keep_explanation(task, name, data):
+    # Необязательный разбор может отсутствовать или не относиться к заданию.
+    # Не теряем само упражнение и не переносим в него произвольные поля модели.
+    if name == "find_the_odd_word":
+        material = [task["goals"][0]["key"], task["goals"][0]["display"]]
+    elif name == "correct_the_mistake":
+        material = [task["passage"], task["solution"]]
+    elif name == "choose_the_correct_sentence":
+        material = task["choices"]
+    else:
+        return
+    field = "error_explanation" if name == "correct_the_mistake" else "explanation"
+    try:
+        reason = _text(data.get(field))
+    except ValueError:
+        return
+    if re.search(r"[<>]|https?://|www\.", reason, re.I):
+        return
+
+    def words(text):
+        return set(re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)*", text.casefold().replace("’", "'")))
+
+    # Просим цитировать слово из задания. Совпадение не гарантирует верность правила.
+    if words(reason) & words(" ".join(material)):
+        task["explanation"] = reason
+
+
 def _adapt(name, data, topic, grammar, glossary):
     _require(isinstance(data, dict))
     theme = [_goal("topic", topic.casefold().replace(" ", "_"), topic)]
@@ -164,6 +191,7 @@ def normalize(raw):
             task = _adapt(name, entry.get("data"), topic, grammar, glossary)
         except (ValueError, KeyError):
             continue
+        _keep_explanation(task, name, entry["data"])
         seen.add(name)
         tasks.append(dict(task, exercise_id=len(tasks) + 1))
     if len(tasks) < 4 or len({t["activity_type"] for t in tasks}) < 2:
@@ -190,6 +218,39 @@ def _sentence(value):
     for ending, expanded in (("'m", "am"), ("'re", "are"), ("'ve", "have"), ("'ll", "will")):
         value = re.sub(ending + r"\b", " " + expanded, value)
     return " ".join(re.findall(r"[^\W_]+(?:'[^\W_]+)*", value))
+
+
+def _text_hint(given, expected, sample):
+    # Сравниваем после тех же замен, что при зачёте. Цитируем исходный образец
+    # с заглавными буквами и сокращениями (например, didn't даёт два слова).
+    left, right = given.split(), expected.split()
+    offset = next((i for i, (a, b) in enumerate(zip(left, right)) if a != b), min(len(left), len(right)))
+    if offset == len(right):
+        return "Check for extra words at the end of the sentence."
+    words = sample.split()
+    for i, word in enumerate(words):
+        offset -= len(_sentence(word).split())
+        if offset < 0:
+            phrase = " ".join(words[max(0, i - 2):i + 1])
+            return f'Compare your wording with this part of the example — “{phrase}”'
+    return "Check the spelling and word order."
+
+
+def _choice_hint(task, answer):
+    if task.get("explanation"):
+        return task["explanation"]
+    if task["kind"] == "multiple":
+        for key in answer:
+            if key not in task["solution"]:
+                statement = task["choices"][ascii_lowercase.index(key)]
+                return f'The passage does not support “{statement}”'
+        return "Your selections are true. Look for another statement supported by the passage."
+    if task["activity_type"] == "vocabulary":
+        meaning = task["goals"][0]["display"]
+        return f'Look for the word that means “{meaning}”.'
+    if task["activity_type"] == "grammar":
+        return f'Compare the sentences again. Which one follows the rule for {task["title"]}?'
+    return "Which title covers the main idea of the whole passage? Compare the beginning and the ending."
 
 
 def check(task, answer, *, ai_check=False):
@@ -226,15 +287,20 @@ def check(task, answer, *, ai_check=False):
             given, expected = (re.sub(r"\bin the (morning|evening|afternoon)s\b", r"in the \1", t)
                                for t in (given, expected))
         correct = checking.exact(number, activity, given, expected, normalizer=str)
-        feedback = "Correct!" if correct else "Try again. Check the spelling and word order."
+        feedback = "Correct!"
+        if not correct:
+            feedback = "Try again. " + (task.get("explanation") or _text_hint(given, expected, solution))
     elif kind == "pairs":
         correct, count = checking.pairs(number, answer, solution)
         matched = [a == b for a, b in zip(answer, solution)]
-        feedback = f"{count} of {len(solution)} pairs match." + ("" if correct else " Try again.")
+        feedback = f"{count} of {len(solution)} pairs match."
+        if not correct:
+            wrong = [word for word, ok in zip(task["words"], matched) if not ok]
+            feedback += " Check these words again — " + ", ".join(wrong) + "."
     else:
         compare = checking.choices if kind == "multiple" else checking.exact
         correct = compare(number, activity, answer, solution)
-        feedback = "Correct!" if correct else "Try again."
+        feedback = "Correct!" if correct else "Try again. " + _choice_hint(task, answer)
 
     # Для пар сохраняем результат каждого слова отдельно, даже при частичном успехе.
     observations = [dict(goal, is_correct=matched[i] if kind == "pairs" else correct)

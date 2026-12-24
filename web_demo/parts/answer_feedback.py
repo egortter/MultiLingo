@@ -26,9 +26,10 @@ def evaluate(number, activity, prompt, answer):
         _slots.release()
 
     info = result["_meta"]
-    tips = " ".join(" ".join(t.split())[:220] for t in info["errors"][:3])
+    tips = [" ".join(t.split())[:220] for t in info["errors"] if t.strip()]
     feedback = (f'AI score {result["score"]:g}/100 · Grammar {info["grammar_score"]:g} '
-                f'· Meaning {info["meaning_score"]:g}. {tips}').strip()
+                f'· Meaning {info["meaning_score"]:g}.')
+    feedback += "".join(f"\n• {tip}" for tip in tips[:3])
     return result["score"], result["observations"][0]["is_correct"], feedback
 
 
@@ -39,7 +40,8 @@ def writing(number, task, answer):
     if result is None:
         raise HTTPException(503, "AI feedback is unavailable. Try again or check just the word count.")
     _, correct, feedback = result
-    return correct, feedback + (" Well done!" if correct else " Revise your answer and try again.")
+    status = "Passed." if correct else "Revise your answer and try again."
+    return correct, f"{feedback}\n{status}"
 
 
 # На сайте один процесс. Ожидание модели не должно занимать очередь распознавания

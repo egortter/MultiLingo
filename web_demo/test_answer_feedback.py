@@ -51,6 +51,18 @@ class AnswerFeedback(unittest.TestCase):
         result = submit().json()
         self.assertTrue(result["correct"])
         self.assertIn("Check the verb.", result["feedback"])
+        self.assertTrue(result["feedback"].endswith("Passed."))
+        self.assertEqual(result["progress"]["attempts"], 1)
+
+    def test_show_up_to_three_separate_tips_for_a_free_answer(self):
+        tips = ["", "Use go after didn’t.", "  Try\npast simple.", "Check the article.", "Fourth tip."]
+        self.gateway.return_value = json.dumps(dict(grammar_score=40, meaning_score=80, errors=tips))
+        result = self.client.post("/api/attempts", json={"exercise_id": 111, "answer": ANSWER,
+                                                        "ai_check": True}).json()
+        self.assertFalse(result["correct"])
+        self.assertIn("Revise your answer", result["feedback"])
+        self.assertEqual(result["feedback"].splitlines()[1:-1],
+                         ["• Use go after didn’t.", "• Try past simple.", "• Check the article."])
         self.assertEqual(result["progress"]["attempts"], 1)
 
     @patch("app.speaking.interviews", return_value={13: {"questions": ["What do you read?"]}})
