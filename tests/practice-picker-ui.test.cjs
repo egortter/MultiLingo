@@ -225,6 +225,104 @@ for (const name of ["listening", "speaking"]) {
 }
 
 const parts = ui => [...ui.get("blocks").querySelectorAll("button[data-id]")];
+
+function selectText(ui, node, text, pointerType = "mouse", detail = 1) {
+  const { w } = ui;
+  assert.ok(node && !node.closest("button"), "Текст можно выделять вне кнопки ответа");
+  w.Range.prototype.getBoundingClientRect = () => new w.DOMRect(80, 120, 55, 20);
+  const start = node.textContent.indexOf(text);
+  assert.notEqual(start, -1);
+  const pointer = type => node.dispatchEvent(new w.PointerEvent(type, { bubbles: true, pointerType, detail }));
+  pointer("pointerdown");
+  const range = w.document.createRange();
+  range.setStart(node.firstChild, start);
+  range.setEnd(node.firstChild, start + text.length);
+  w.getSelection().removeAllRanges();
+  w.getSelection().addRange(range);
+  w.document.dispatchEvent(new w.Event("selectionchange"));
+  pointer("pointerup");
+  pointer("click");
+  const menu = w.document.querySelector(".selection-menu");
+  assert.ok(!menu.hidden);
+  return action => menu.querySelector('[data-action="' + action + '"]');
+}
+
+test("Listening · слово из отмеченного ответа можно озвучить, перевести и сохранить, не меняя говорящего", async t => {
+  const sets = structuredClone(bank);
+  sets.find(item => item.id === "1-4957").statements[3] = "A wise attitude to basic earth supplies.";
+  const requests = [];
+  const ui = await page(t, "listening", { sets, hash: "#1-4957", submit(url, options) {
+    requests.push([url, JSON.parse(options.body).text]);
+    if (url === "/api/selection/audio") return new Response(new Uint8Array(0));
+    if (url === "/api/selection/translate") return Response.json({ translation: "отношение" });
+    if (url === "/api/vocabulary") return Response.json({ added: true, card: { word: "attitude" } });
+    throw new Error(url);
+  } });
+  const { w, get } = ui;
+  const row = () => get("rows").children[3];
+  const played = [], paused = [];
+  w.HTMLMediaElement.prototype.play = async function () { played.push(this); };
+  w.HTMLMediaElement.prototype.pause = function () { paused.push(this); };
+  row().querySelector(".match").click();
+  assert.equal(get("filled").textContent, "Speaker B");
+  row().querySelector(".read").click();
+  const action = selectText(ui, row().querySelector(".answer-text"), "attitude");
+  assert.deepEqual(requests, []);
+  action("audio").click();
+  await tick();
+  assert.ok(paused.includes(played[0]) && paused.includes(get("track")));
+  assert.equal(played.length, 2);
+  action("translate").click();
+  await tick();
+  assert.equal(w.document.querySelector(".selection-translation").textContent, "отношение");
+  action("save").click();
+  await tick();
+  assert.deepEqual(requests, [
+    ["/api/selection/audio", "attitude"], ["/api/selection/translate", "attitude"], ["/api/vocabulary", "attitude"],
+  ]);
+  assert.equal(row().querySelector(".speaker").textContent, "A");
+  assert.equal(get("filled").textContent, "Speaker B");
+  assert.equal(get("check").textContent, "Check · 1 of 6");
+});
+
+test("Listening · двойной щелчок выделяет слово, одиночный выбирает ответ", async t => {
+  const ui = await page(t, "listening", { sets: bank, hash: "#1-4957" });
+  const { w, get } = ui;
+  const label = get("rows").querySelector(".answer-text");
+  const click = () => label.dispatchEvent(new w.MouseEvent("click", { bubbles: true, detail: 1 }));
+  click();
+  selectText(ui, label, "Statement", "mouse", 2);
+  await new Promise(resolve => w.setTimeout(resolve, 400));
+  assert.equal(get("filled").textContent, "Speaker A");
+  w.getSelection().collapse(label.firstChild, 0);
+  click();
+  await new Promise(resolve => w.setTimeout(resolve, 400));
+  assert.equal(get("filled").textContent, "Speaker B");
+});
+
+test("Listening · выделение в диалоге, вопросах и вариантах после проверки", async t => {
+  const ui = await page(t, "listening", { sets: bank, hash: "#2-4958", submit(url, options) {
+    const { answers } = JSON.parse(options.body);
+    return Response.json({ score: 7, total: 7, correct: answers });
+  } });
+  const { get } = ui;
+  const rows = get("rows");
+  const phrase = selectText(ui, rows.querySelectorAll(".answer-text")[2], "Not stated", "touch");
+  assert.ok(phrase("save").hidden && !phrase("translate").hidden && !phrase("audio").hidden);
+  assert.equal(get("filled").textContent, "Answered 0 of 7");
+  await ui.switchTo(parts(ui)[2]);
+  assertPart(ui, 4, 2);
+  selectText(ui, rows.querySelector(".line span"), "Question");
+  selectText(ui, rows.querySelector(".answer-text"), "First", "touch");
+  assert.equal(get("filled").textContent, "Answered 0 of 7");
+  for (let i = 0; i < 7; i++) rows.children[i].querySelector(".choice").click();
+  get("check").click();
+  await tick();
+  assert.equal(rows.querySelectorAll(".choice.good:disabled").length, 7);
+  assert.ok(!selectText(ui, rows.querySelector(".answer-text"), "First")("save").hidden);
+  assert.equal(get("filled").textContent, "Correct answers · 7 of 7");
+});
+
 function assertPart(ui, setNumber, index) {
   const ids = listeningSets[setNumber - 1], id = ids[index];
   assert.equal(ui.get("blocks").hidden, false);

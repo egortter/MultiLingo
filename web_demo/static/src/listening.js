@@ -6,7 +6,7 @@
     "2": ["Dialogue", "True or false?", "Choose True or False for each statement. Choose Not stated if the speakers don’t mention it."],
     "3-9": ["Questions", "What’s the topic?", "Listen to the recording. For each question from 3 to 9, choose one of the three answers."],
   };
-  const labels = ["1 · True", "2 · False", "3 · Not stated"];
+  const labels = ["True", "False", "Not stated"];
   const track = byId("track");
   const taskUrl = item => "/api/listening/" + item.id;
   // The bank has no topic field. New sets still work with their exam type and number.
@@ -312,21 +312,54 @@
     });
   }
 
+  // В Safari текст внутри button плохо выделяется, особенно после проверки.
+  // Кнопка под текстом по-прежнему принимает нажатия по номеру и с клавиатуры.
+  function answerBox(control, text, prefix, suffix) {
+    const box = element("div", "answer-box");
+    const copy = element("span", "answer-copy");
+    const label = element("span", "answer-text", text);
+    copy.append(prefix, label);
+    if (suffix) copy.append(suffix);
+    copy.setAttribute("aria-hidden", "true");
+    control.setAttribute("aria-label", [...copy.children].map(node => node.textContent).join(" "));
+    control.disabled = checking() || !!attempt.result;
+    box.append(control, copy);
+    if (control.disabled) return box;
+
+    // Первый клик не должен перестроить строки до двойного щелчка по слову.
+    let timer;
+    const selecting = () => {
+      const selection = window.getSelection();
+      return selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(label);
+    };
+    label.onpointerdown = () => clearTimeout(timer);
+    label.onclick = event => {
+      clearTimeout(timer);
+      if (event.detail > 1 || selecting()) return;
+      if (!event.detail || event.pointerType === "touch") return control.click();
+      timer = setTimeout(() => {
+        if (control.isConnected && !selecting()) control.click();
+      }, 350);
+    };
+    return box;
+  }
+
   function choice(index, value, text) {
     const selected = attempt.values[index] === value;
-    const option = button("choice", text, () => answer(index, value), selected);
+    const option = button("choice", "", () => answer(index, value), selected);
     option.lang = "en";
-    option.disabled = checking() || !!attempt.result;
+    let mark;
     if (attempt.result) {
       if (attempt.result.correct[index] === value) {
         option.classList.add("good");
-        option.append(" ✓");
+        mark = element("span", "mark", " ✓");
       } else if (selected) {
         option.classList.add("bad");
-        option.append(" ×");
+        mark = element("span", "mark", " ×");
       }
     }
-    return option;
+    const prefix = element("span", "index", value + (task.block === "2" ? " · " : ". "));
+    return answerBox(option, text, prefix, mark);
   }
 
   function promptLine(mark, text, code) {
@@ -343,14 +376,10 @@
       if (task.block === "1") {
         const assigned = attempt.values.indexOf(i + 1);
         const pick = button("match", "", () => answer(active, i + 1), assigned >= 0);
-        pick.append(element("b", "number", i + 1), element("span", "", text));
-        if (assigned >= 0) {
-          pick.append(element("b", "speaker", letter(assigned)));
-          if (attempt.result) pick.classList.add(attempt.result.correct[assigned] === i + 1 ? "good" : "bad");
-        }
-        pick.disabled = checking() || !!attempt.result;
+        const speaker = assigned >= 0 ? element("b", "speaker", letter(assigned)) : null;
+        if (speaker && attempt.result) pick.classList.add(attempt.result.correct[assigned] === i + 1 ? "good" : "bad");
         row.classList.add("matching");
-        row.append(pick, sound("s" + (i + 1), text));
+        row.append(answerBox(pick, text, element("b", "number", i + 1), speaker), sound("s" + (i + 1), text));
       } else {
         const choices = element("div", "answers");
         labels.forEach((label, n) => choices.append(choice(i, n + 1, label)));
@@ -364,7 +393,7 @@
       row.append(promptLine(i + 3, question.text, code));
       question.options.forEach((text, n) => {
         const option = element("div", "option");
-        option.append(choice(i, n + 1, (n + 1) + ". " + text), sound(code + "-" + (n + 1), text));
+        option.append(choice(i, n + 1, text), sound(code + "-" + (n + 1), text));
         row.append(option);
       });
       rows.append(row);

@@ -124,33 +124,43 @@
 .answer-sheet button:disabled { cursor: default; opacity: 1; }
 .row { padding: 19px 24px; }
 .row + .row { border-top: 1px solid #eeede9; }
-.line, .matching, .match, .option, .answers { display: flex; align-items: center; gap: 12px; }
-.line, .match { font-size: 16px; text-align: left; letter-spacing: -.01em; line-height: 1.4; }
+.line, .matching, .match + .answer-copy, .option, .answers { display: flex; align-items: center; gap: 12px; }
+.line, .match + .answer-copy { font-size: 16px; text-align: left; letter-spacing: -.01em; line-height: 1.4; }
 .line { font-weight: 610; margin-bottom: 12px; }
 .matching { padding: 6px 23px 6px 12px; gap: 7px; }
-.match { background: transparent; flex: 1; padding: 11px 12px; min-height: 59px; border-radius: 15px; }
-.line span, .match span { flex: 1; overflow-wrap: anywhere; }
+/* Текст поверх кнопки. Номер, метки и отступы пропускают нажатия к ней. */
+.answer-box { display: grid; min-width: 0; }
+.answer-box > * { grid-area: 1 / 1; min-width: 0; }
+.answer-box > button { place-self: stretch; }
+.matching .answer-box, .option .answer-box { flex: 1; }
+#rows .answer-box button:enabled { cursor: pointer; }
+.answer-copy { pointer-events: none; align-self: center; }
+.answer-copy > :not(.answer-text), .line .number { -webkit-user-select: none; user-select: none; }
+.answer-text { pointer-events: auto; -webkit-user-select: text; user-select: text; cursor: text; }
+.good + .answer-copy { color: #185639; }
+.bad + .answer-copy { color: #912d1d; }
+.match { background: transparent; border-radius: 15px; }
+.match + .answer-copy { padding: 11px 12px; min-height: 59px; }
+.line span, .match + .answer-copy .answer-text { flex: 1; overflow-wrap: anywhere; }
 .number, .speaker {
   display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 11px;
   font-size: 15px; font-weight: 670; background: #f2f2ef;
 }
 .speaker { border-radius: 50%; color: white; background: var(--ink); }
 .match[aria-pressed=true]:enabled { background: #fff6cf; }
-.match[aria-pressed=true] .number { background: var(--yellow); color: var(--ink); }
+.match[aria-pressed=true] + .answer-copy .number { background: var(--yellow); color: var(--ink); }
 .read { color: #345884; background: #eef6ff; }
 .read svg { width: 20px; }
 .read[aria-pressed=true] { background: var(--yellow); color: var(--ink); }
 .answers, .option { margin-left: 44px; gap: 8px; }
 .option + .option { margin-top: 8px; }
-.choice {
-  border-radius: 13px; border: 1px solid #dcdcd7; padding: 9px 16px;
-  font-weight: 540; font-size: 15px; background: white; min-height: 41px;
-}
+.choice { border-radius: 13px; border: 1px solid #dcdcd7; background: white; min-height: 41px; }
+.choice + .answer-copy { padding: 10px 17px; font-weight: 540; font-size: 15px; overflow-wrap: anywhere; }
 .choice[aria-pressed=true]:enabled { background: #fff2b8; border-color: var(--ink); }
-.option .choice { text-align: left; flex: 1; }
+.answers .answer-copy { text-align: center; }
 @media (hover: hover) {
-  .choice:enabled:hover, .slot:enabled:hover { border-color: var(--ink); }
-  .match[aria-pressed=false]:enabled:hover { background: #f5f5f2; }
+  .answer-box:hover .choice:enabled, .slot:enabled:hover { border-color: var(--ink); }
+  .answer-box:hover .match[aria-pressed=false]:enabled { background: #f5f5f2; }
   .controls button:hover, .read:hover { background: white; }
   #play:hover { background: #353535; }
 }
@@ -158,7 +168,7 @@
   .workspace { gap: 16px; }
   .sheet-head, .row { padding-inline: 16px; }
   .matching { padding-inline: 4px 12px; }
-  .match { gap: 7px; }
+  .match + .answer-copy { gap: 7px; }
   .slot { gap: 4px; }
   .slot:disabled { flex-direction: column; padding: 7px 0; gap: 1px; }
   .answers { margin-left: 0; }
@@ -193,14 +203,15 @@
   #slots { margin-top: 10px; gap: 4px; }
   .row { padding: 16px 13px; }
   .matching { padding: 4px 9px 4px 3px; gap: 4px; }
-  .match { padding: 10px 6px; font-size: 15px; }
+  .match + .answer-copy { padding: 10px 6px; font-size: 15px; }
   .number, .speaker { width: 25px; height: 28px; font-size: 14px; border-radius: 9px; }
   .read { width: 34px; height: 36px; }
   .line { gap: 8px; }
   .option { margin-left: 0; }
-  .choice { font-size: 14px; padding: 8px 11px; }
+  .choice + .answer-copy { font-size: 14px; padding: 9px 12px; }
   .answers { gap: 6px; }
-  .answers .choice { flex: 1 1 auto; padding-inline: 4px; font-size: 13px; }
+  .answers .answer-box { flex: 1 1 auto; }
+  .answers .answer-copy { padding-inline: 5px; font-size: 13px; }
 }
 @media (max-height: 680px) and (min-width: 816px) {
   .workspace aside { position: static; }
