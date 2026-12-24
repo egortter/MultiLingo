@@ -3,9 +3,6 @@
   <title id="name">Змейка и яблоки с буквами</title>
   <desc id="description">Зелёная змейка тянется к яблоку с буквой A. На поле также есть буквы M, T, O и R.</desc>
   <defs>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M0 48V0H48" fill="none" stroke="#abdac3" stroke-width="2"/>
-    </pattern>
     <g id="grass" fill="none" stroke="#7abf98" stroke-width="3.5" stroke-linecap="round">
       <path d="M-5 2l-4-5M1 1l2-9M7 3l4-4"/>
     </g>
@@ -28,8 +25,6 @@
     <path id="head" d="M414 216C414 183 431 168 461 168C489 168 513 186 513 215C513 243 491 257 462 257C431 257 414 247 414 216Z"/>
   </defs>
 
-  <rect width="720" height="432" fill="#ddf5e5"/>
-  <rect width="720" height="432" fill="url(#grid)" opacity=".55"/>
   <g opacity=".8">
     <use xlink:href="#grass" transform="translate(66 54) rotate(-8)"/>
     <use xlink:href="#grass" transform="translate(176 241) rotate(15) scale(.8)"/>
