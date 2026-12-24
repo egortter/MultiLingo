@@ -1,6 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const grid = $("grid"), clues = $("clues"), input = $("entry");
+  const help = $("word-help");
   const squares = new Map();
   let words = [], active, cursor, solved, skipped = "";
 
@@ -46,14 +47,85 @@
                   element("span", word.definition), element("small", word.word.length));
     button.onclick = () => {
       select(word);
-      // После выбора из списка под полем вернём саму сетку в видимую область.
-      if (window.matchMedia?.("(max-width: 780px)").matches) {
-        grid.closest(".play-board").scrollIntoView({ block: "nearest" });
-      }
+      scrollToBoard();
     };
-    item.append(button);
+    const hint = word.hint = element("button", "?");
+    hint.type = "button";
+    hint.className = "clue-help";
+    hint.title = "Get a hint";
+    hint.setAttribute("aria-label", "Hint for " + word.number + " " + word.direction);
+    hint.setAttribute("aria-haspopup", "dialog");
+    hint.setAttribute("aria-controls", help.id);
+    hint.onclick = () => openHelp(word);
+    item.append(button, hint);
     clues.append(item);
   }
+
+  function scrollToBoard() {
+    if (window.matchMedia?.("(max-width: 780px)").matches) {
+      grid.closest(".play-board").scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  // Подсказка показывает буквы отдельно от сетки. Проверку запускает только ввод.
+  function showHelp({ letter = false, answer = false } = {}) {
+    const { word, cells, hints } = active;
+    const known = cells.map((cell, i) => hints.has(i) || cell.letter.textContent === word[i]);
+    let missing = known.filter(value => !value).length;
+    // Последнюю букву открываем только по явной просьбе показать ответ.
+    if (letter && missing > 1) {
+      const index = known.indexOf(false);
+      hints.add(index);
+      known[index] = true;
+      missing--;
+    }
+    const pattern = $("help-pattern");
+    pattern.style.setProperty("--letters", word.length);
+    pattern.setAttribute("aria-label", answer || !missing ? word :
+      known.map((visible, i) => visible ? word[i] : "blank").join(", "));
+    pattern.replaceChildren(...known.map((visible, i) => {
+      const tile = element("span", answer || visible ? word[i] : "_");
+      if (hints.has(i) && !answer) tile.className = "given";
+      return tile;
+    }));
+    $("help-note").hidden = !answer && missing > 0;
+    $("help-letter").hidden = answer || missing <= 1;
+    $("help-answer").hidden = answer || !missing;
+    if (answer || !missing) $("help-back").focus();
+    else if (missing === 1 && help.open) $("help-answer").focus();
+  }
+
+  function openHelp(word) {
+    if (!word || word.solved || help.open) return;
+    if (word !== active) select(word, null, false);
+    $("help-title").textContent = "Hint · " + word.number + " " + word.direction;
+    $("help-definition").textContent = word.definition;
+    showHelp({ letter: !word.hints.size });
+    help.showModal();
+  }
+
+  function closeHelp() {
+    help.close();
+    if (active) {
+      scrollToBoard();
+      input.focus({ preventScroll: true });
+    }
+  }
+
+  $("active-help").onclick = () => openHelp(active);
+  $("help-letter").onclick = () => showHelp({ letter: true });
+  $("help-answer").onclick = () => showHelp({ answer: true });
+  $("help-close").onclick = $("help-back").onclick = closeHelp;
+  help.oncancel = event => {
+    event.preventDefault();
+    closeHelp();
+  };
+  help.onclick = event => { if (event.target === help) closeHelp(); };
+  help.onclose = () => {
+    if (help.open) return;
+    $("help-pattern").replaceChildren();
+    $("help-pattern").removeAttribute("aria-label");
+  };
 
   function showCursor() {
     for (const cell of squares.values()) {
@@ -110,6 +182,7 @@
   function solve(word) {
     word.solved = true;
     word.clue.disabled = true;
+    word.hint.hidden = true;
     word.clue.setAttribute("aria-pressed", "false");
     word.clue.lastElementChild.textContent = "✓";
     for (const cell of word.cells) cell.locked = true;
@@ -132,7 +205,7 @@
     if (solved === words.length) {
       active = cursor = null;
       input.disabled = true;
-      $("previous").hidden = $("next").hidden = true;
+      $("active-help").hidden = $("previous").hidden = $("next").hidden = true;
       $("puzzle").classList.add("complete");
       $("position").classList.remove("miss");
       $("position").textContent = "Puzzle complete!";
@@ -212,10 +285,11 @@
   }
 
   document.addEventListener("keydown", event => {
-    if (!active || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (!active || help.open || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target !== document && event.target !== document.body && event.target !== input) return;
     const key = event.key;
-    if (/^[a-z]$/i.test(key)) type(key);
+    if (key === "?") openHelp(active);
+    else if (/^[a-z]$/i.test(key)) type(key);
     else if (/^[а-яё]$/i.test(key)) type(key);
     else if (key === "Backspace" || key === "Delete") erase(key === "Backspace");
     else if (key.startsWith("Arrow")) arrow(key);
@@ -228,21 +302,23 @@
   // Невидимый пробел оставляет экранной клавиатуре символ для Backspace.
   input.value = "\u200b";
   input.addEventListener("input", event => {
-    if (event.isComposing || !active) return;
+    if (event.isComposing || !active || help.open) return;
     const text = input.value.replace(/\u200b/g, "");
     input.value = "\u200b";
-    if (event.inputType === "deleteContentBackward") erase(true);
+    if (text === "?") openHelp(active);
+    else if (event.inputType === "deleteContentBackward") erase(true);
     else if (text) type(text);
   });
   input.addEventListener("paste", event => {
     event.preventDefault();
-    type(event.clipboardData.getData("text"));
+    if (!help.open) type(event.clipboardData.getData("text"));
   });
   $("previous").onclick = () => move(-1);
   $("next").onclick = () => move(1);
 
   function render(round) {
-    words = round.words.map(word => ({ ...word, solved: false }));
+    if (help.open) help.close();
+    words = round.words.map(word => ({ ...word, solved: false, hints: new Set() }));
     solved = 0;
     squares.clear();
     grid.replaceChildren();
@@ -255,7 +331,7 @@
     $("source").textContent = round.source === "personal" ? "My words" : "Sample";
     $("demo-note").hidden = round.source === "personal";
     $("puzzle").classList.remove("complete");
-    $("previous").hidden = $("next").hidden = $("empty").hidden = input.disabled = false;
+    $("active-help").hidden = $("previous").hidden = $("next").hidden = $("empty").hidden = input.disabled = false;
     $("source").hidden = $("puzzle").hidden = false;
     $("status").hidden = true;
     clues.scrollTop = 0;

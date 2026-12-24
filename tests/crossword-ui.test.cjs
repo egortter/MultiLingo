@@ -35,6 +35,14 @@ async function page(t, ...responses) {
     for (const call of calls) assert.deepEqual(call, ["GET", "/api/games/crossword"]);
   });
   w.HTMLElement.prototype.scrollIntoView = () => {};
+  w.HTMLDialogElement.prototype.showModal ??= function () {
+    this.open = true;
+    this.querySelector("button")?.focus();
+  };
+  w.HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+    this.dispatchEvent(new w.Event("close"));
+  };
   w.eval(read("src/api.js"));
   w.api = async (url, { method = "GET" } = {}) => {
     calls.push([method, url]);
@@ -49,14 +57,150 @@ async function page(t, ...responses) {
   const $ = id => doc.getElementById(id);
   const all = selector => [...doc.querySelectorAll(selector)];
   const clue = number => all("#clues .clue")[number - 1];
+  const help = number => all("#clues li")[number - 1].querySelector("button.clue-help");
+  const pattern = () => $("help-pattern").textContent;
+  const progress = () => ({
+    cells: all(".square").map(cell => [cell.querySelector("span").textContent, cell.classList.contains("locked")]),
+    answers: all("#answers li").map(item => item.textContent),
+    count: $("count").textContent,
+  });
   const cell = (row, col) => doc.querySelector(`.square[data-row="${row}"][data-col="${col}"]`);
   const key = (key, options = {}) => doc.dispatchEvent(new w.KeyboardEvent("keydown", { key, ...options }));
   const input = data => {
     $("entry").value = data;
     $("entry").dispatchEvent(new w.InputEvent("input", { data, inputType: "insertText", bubbles: true }));
   };
-  return { $, all, calls, clue, cell, input, key };
+  return { $, all, calls, clue, cell, input, key, help, pattern, progress, doc };
 }
+
+test("У каждого определения своя кнопка помощи, подсказки для разных слов независимы", async t => {
+  const { $, all, calls, clue, help, pattern, progress, doc } = await page(t);
+  const before = progress();
+  assert.equal(all("dialog#word-help").length, 1);
+  assert.equal($("word-help").open, false);
+  assert.equal(all("#clues button.clue-help").length, words.length);
+  for (const { number, word, definition } of words) {
+    const button = help(number);
+    assert.equal(button.textContent.trim(), "?");
+    assert.ok(!button.hidden && !button.disabled && !clue(number).contains(button));
+    button.click();
+    assert.equal($("word-help").open, true);
+    assert.equal($("help-definition").textContent, definition);
+    assert.equal(pattern(), word[0].padEnd(word.length, "_"));
+    $("help-letter").click();
+    assert.equal(pattern(), word.slice(0, 2).padEnd(word.length, "_"));
+    $("help-close").click();
+    assert.equal($("word-help").open, false);
+    assert.equal(clue(number).getAttribute("aria-pressed"), "true");
+    assert.equal(doc.activeElement, $("entry"));
+    assert.deepEqual(progress(), before);
+  }
+  $("active-help").click();
+  assert.equal($("help-definition").textContent, words.at(-1).definition);
+  assert.equal(pattern(), "wo__");
+  assert.equal(calls.length, 1);
+});
+
+test("Подсказка сохраняет курсор и показывает верные буквы, включая пересечения", async t => {
+  const { $, key, cell, input, clue, help, pattern, progress, doc } = await page(t);
+  input("ga");
+  const before = progress();
+  $("active-help").click();
+  assert.equal($("word-help").open, true);
+  assert.equal(pattern(), "gar___");
+  $("help-back").click();
+  assert.equal($("word-help").open, false);
+  assert.equal(doc.activeElement, $("entry"));
+  assert.ok(cell(2, 6).hasAttribute("aria-current"));
+  assert.deepEqual(progress(), before);
+  for (const letter of "rden") key(letter);
+  assert.ok(clue(1).disabled && help(1).hidden);
+  assert.equal($("count").textContent, "1 / 8");
+  key("x");
+  const after = progress();
+  $("active-help").click();
+  assert.equal($("help-definition").textContent, words[1].definition);
+  assert.equal(pattern(), "t_a__");
+  $("help-close").click();
+  assert.deepEqual(progress(), after);
+  assert.equal(cell(1, 4).querySelector("span").textContent, "x");
+  assert.equal(cell(1, 6).querySelector("span").textContent, "a");
+});
+
+test("Знак вопроса открывает помощь с клавиатуры и телефона, отмена возвращает к вводу", async t => {
+  const { $, key, input, pattern, progress, doc } = await page(t);
+  const before = progress();
+  key("?");
+  assert.equal($("word-help").open, true);
+  key("x");
+  input("garden");
+  assert.deepEqual(progress(), before);
+  const cancel = new doc.defaultView.Event("cancel", { cancelable: true });
+  $("word-help").dispatchEvent(cancel);
+  assert.equal($("word-help").open, false);
+  assert.equal(doc.activeElement, $("entry"));
+  input("?");
+  assert.equal($("word-help").open, true);
+  assert.equal(pattern(), "g_____");
+  $("help-back").click();
+  input("garden");
+  assert.equal($("count").textContent, "1 / 8");
+});
+
+test("Последнюю букву показывает только полный ответ, просмотр не решает пересекающиеся слова", async t => {
+  const { $, all, clue, cell, input, help, pattern, progress } = await page(t);
+  clue(5).click();
+  cell(4, 9).click();
+  input("oom");
+  const before = progress();
+  $("active-help").click();
+  assert.equal(pattern(), "_oom");
+  assert.ok($("help-letter").hidden && !$("help-answer").hidden);
+  $("help-answer").click();
+  assert.equal(pattern(), "room");
+  assert.ok(!$("word-help").innerHTML.includes("комната"));
+  $("help-close").click();
+  assert.deepEqual(progress(), before);
+  help(4).click();
+  $("help-letter").click();
+  $("help-letter").click();
+  assert.equal(pattern(), "doo_");
+  assert.ok($("help-letter").hidden && !$("help-answer").hidden);
+  $("help-answer").click();
+  assert.equal(pattern(), "door");
+  assert.ok(!$("word-help").innerHTML.includes("дверь"));
+  $("help-back").click();
+  assert.equal(clue(4).getAttribute("aria-pressed"), "true");
+  assert.deepEqual(progress(), before);
+  input("doo");
+  assert.equal(all("#answers li").length, 0);
+  input("r");
+  assert.equal($("count").textContent, "2 / 8");
+  assert.ok(help(4).hidden && help(5).hidden && !help(6).hidden);
+  assert.match($("answers").textContent, /4\.\s*door.*дверь/i);
+  assert.match($("answers").textContent, /5\.\s*room.*комната/i);
+});
+
+test("Полный ответ виден до закрытия, новая игра сбрасывает подсказанные буквы даже в той же сетке", async t => {
+  const { $, calls, help, pattern, progress } = await page(t, round, round);
+  const before = progress();
+  help(1).click();
+  $("help-letter").click();
+  $("help-answer").click();
+  assert.equal(pattern(), "garden");
+  $("help-back").click();
+  assert.equal(pattern(), "");
+  $("active-help").click();
+  assert.equal(pattern(), "ga____");
+  $("help-close").click();
+  $("restart").click();
+  await tick();
+  assert.equal(calls.length, 2);
+  assert.equal($("word-help").open, false);
+  $("active-help").click();
+  assert.equal(pattern(), "g_____");
+  assert.deepEqual(progress(), before);
+});
 
 test("Одна клетка на пересечении. Повторный клик меняет направление, кнопки меняют подсказку", async t => {
   const { $, all, clue, cell } = await page(t);
@@ -169,6 +313,8 @@ test("Все восемь ответов появляются один раз, �
     assert.ok(clue(number).disabled, word);
   }
   assert.ok($("puzzle").classList.contains("complete"));
+  assert.equal($("active-help").hidden, true);
+  assert.equal(all("#clues .clue-help:not([hidden])").length, 0);
   assert.equal(all(".square.locked").length, 29);
   key("Backspace");
   key("x");
@@ -183,6 +329,8 @@ test("Все восемь ответов появляются один раз, �
   await tick();
   assert.equal(calls.length, 2);
   assert.ok(!$("puzzle").classList.contains("complete") && !$("demo-note").hidden);
+  assert.equal($("active-help").hidden, false);
+  assert.equal(all("#clues .clue-help:not([hidden])").length, words.length);
   assert.equal(all(".square.locked, .clue:disabled, #answers li").length, 0);
   assert.equal(clue(1).getAttribute("aria-pressed"), "true");
 });
@@ -191,7 +339,7 @@ test("После сбоя словаря работает повторная з�
   const error = Object.assign(new Error("Please try again."), { status: 503 });
   const data = structuredClone(round);
   data.words[0].definition = "<img> A place to grow flowers.";
-  const { $, calls, clue } = await page(t, error, data);
+  const { $, calls, clue, help } = await page(t, error, data);
   assert.ok($("puzzle").hidden && !$("status").hidden && !$("restart").disabled);
   $("restart").click();
   await tick();
@@ -199,6 +347,9 @@ test("После сбоя словаря работает повторная з�
   assert.ok(!$("puzzle").hidden);
   assert.equal($("definition").textContent, data.words[0].definition);
   assert.equal(clue(1).querySelector("img"), null);
+  help(1).click();
+  assert.equal($("help-definition").textContent, data.words[0].definition);
+  assert.equal($("help-definition").querySelector("img"), null);
 });
 
 test("Быстрый ввод HARBOUR и TRAIN подряд с уже открытыми R и T", async t => {
