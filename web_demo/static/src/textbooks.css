@@ -1,0 +1,200 @@
+/* Keep the practice panel independent of the personal lesson and course outline. */
+#textbooks {
+  --tb-accent: var(--buddy-ink, #5546b6);
+  --tb-soft: var(--buddy-soft, #f3efff);
+  --tb-pad: var(--home-inset, clamp(18px, 4vw, 40px));
+  margin-bottom: 20px;
+  scroll-margin-top: 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: white;
+  box-shadow: 0 4px var(--ink);
+  overflow-wrap: anywhere;
+}
+.hero + #textbooks { margin-top: 22px; }
+#textbooks .tb-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(114px, 15vw, 160px) auto;
+  gap: 12px clamp(18px, 4vw, 50px);
+  align-items: center;
+  padding: clamp(20px, 2.4vw, 28px) var(--tb-pad);
+  background: var(--tb-soft);
+  border-radius: calc(var(--radius) - 2px);
+}
+#textbooks .tb-art { grid-area: 1 / 2; width: 100%; }
+#textbooks .tb-copy { grid-area: 1 / 1; }
+#textbooks .tb-title-row,
+#textbooks .tb-progress,
+#textbooks .tb-submit,
+#textbooks .tb-error {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+#textbooks h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; }
+#tb-level {
+  appearance: none;
+  background: white url("../assets/icons/chevron-right.svg") right 10px center / 14px no-repeat;
+  padding: 6px 30px 6px 12px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  border: 1px solid var(--edge, var(--line));
+  border-radius: 22px;
+  min-height: 36px;
+  cursor: pointer;
+}
+#tb-level:hover { border-color: var(--ink); }
+#tb-level:focus-visible { outline: 3px solid var(--tb-accent); outline-offset: 3px; }
+#tb-topic { margin-top: 7px; color: var(--tb-accent); font-weight: 620; font-size: 17px; }
+#textbooks .tb-progress {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#textbooks progress {
+  appearance: none;
+  border: 0;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 9px;
+  width: min(41%, 180px);
+}
+#textbooks progress::-webkit-progress-bar { background: white; }
+#textbooks progress::-webkit-progress-value { background: var(--tb-accent); border-radius: 8px; }
+#textbooks progress::-moz-progress-bar { background: var(--tb-accent); border-radius: 8px; }
+#textbooks .tb-actions { display: grid; justify-items: center; gap: 4px; }
+#textbooks .tb-link {
+  font-weight: 630;
+  font-size: 15px;
+  background: none;
+  min-height: 42px;
+  color: var(--tb-accent);
+  text-underline-offset: 4px;
+}
+#textbooks .tb-link:hover { text-decoration: underline; }
+#textbooks[aria-busy] :disabled { cursor: progress; }
+#textbooks.tb-open .tb-cover {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+  padding-block: 18px;
+}
+#textbooks.tb-open .tb-art { display: none; }
+#textbooks.tb-open h2 { font-size: 23px; }
+#textbooks.tb-open .tb-actions { align-self: start; }
+#textbooks.tb-open .tb-progress { margin-top: 6px; }
+#textbooks .tb-actions:has(> :not([hidden])) { justify-self: end; }
+#tb-back::before { content: "← "; }
+#tb-exercise {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 32px) var(--tb-pad);
+}
+#tb-exercise legend {
+  width: 100%;
+  font-weight: 660;
+  font-size: clamp(19px, 2.5vw, 24px);
+  line-height: 1.4;
+  letter-spacing: -.026em;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+#textbooks .tb-options { display: grid; gap: 10px; }
+#textbooks .tb-options label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 17px;
+  font-size: 17px;
+  font-weight: 540;
+  border: 1.5px solid var(--edge, var(--line));
+  border-radius: 14px;
+}
+#textbooks fieldset:enabled label { cursor: pointer; }
+#textbooks fieldset:enabled label:hover { border-color: var(--tb-accent); }
+#textbooks label:has(input:checked) { background: var(--tb-soft); border-color: var(--tb-accent); }
+#textbooks .tb-options input { width: 19px; height: 19px; margin: 0; flex: none; accent-color: var(--tb-accent); }
+#textbooks .tb-options input:enabled { cursor: pointer; }
+#textbooks label.tb-right { border-color: #34785d; background: var(--mint); }
+#textbooks label.tb-wrong { border-color: #ae4b34; background: #fff1eb; }
+#textbooks label.tb-right::after, #textbooks label.tb-wrong::after {
+  margin-left: auto;
+  font-size: 19px;
+  font-weight: 760;
+  line-height: 1;
+}
+#textbooks label.tb-right::after { content: "✓"; color: #216346; }
+#textbooks label.tb-wrong::after { content: "×"; color: #a43828; }
+#tb-exercise details { margin-top: 6px; }
+#tb-exercise summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 7px;
+  color: var(--tb-accent);
+  font-size: 15px;
+  font-weight: 620;
+  cursor: pointer;
+  list-style: none;
+}
+#tb-exercise summary::-webkit-details-marker { display: none; }
+#tb-exercise summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  background: none;
+  transform: rotate(45deg);
+}
+#tb-exercise details[open] summary::after { transform: rotate(225deg); margin-top: 4px; }
+#textbooks .tb-guide, #textbooks .tb-feedback {
+  background: var(--tb-soft);
+  padding: 15px 19px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+#tb-rule { margin: 0; }
+#tb-example { margin-top: 10px; font-weight: 600; }
+#textbooks .tb-feedback { background: #fff1eb; }
+#textbooks .tb-feedback strong { color: #963c26; }
+#textbooks .tb-feedback.tb-correct { background: #e6f8ef; }
+#textbooks .tb-feedback.tb-correct strong { color: #216346; }
+#textbooks .tb-feedback p { margin-top: 4px; }
+#textbooks .tb-submit { gap: 16px 24px; margin-top: 6px; scroll-margin-bottom: 24px; }
+#tb-source { flex: 1 1 240px; font-size: 13px; }
+#textbooks .tb-error { padding: 12px var(--tb-pad); color: #963c26; }
+@media (max-width: 850px) {
+  #textbooks .tb-cover { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  #textbooks .tb-art { display: none; }
+}
+@media (max-width: 680px) {
+  #textbooks .tb-cover, #textbooks.tb-open .tb-cover { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #textbooks .tb-actions:has(> :not([hidden])) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-self: stretch;
+    gap: 4px 16px;
+    margin-top: 4px;
+  }
+  #textbooks.tb-open .tb-actions { margin-top: 0; grid-row: 1; }
+  #textbooks.tb-open .tb-copy { grid-row: 2; }
+  #textbooks.tb-open .tb-cover { padding-top: 6px; gap: 2px; }
+  #textbooks .tb-options label { padding: 11px 13px; font-size: 16px; }
+  #tb-topic, #tb-level { font-size: 16px; }
+  #tb-level { min-height: 42px; }
+}
+@media (max-width: 460px) {
+  #textbooks .primary { width: 100%; }
+  #textbooks .tb-actions { justify-content: center; }
+  #textbooks.tb-open .tb-actions { justify-content: start; }
+  #textbooks .tb-progress { gap: 8px; }
+  #textbooks progress { flex: 1; }
+  #textbooks .tb-guide, #textbooks .tb-feedback { font-size: 15px; padding: 13px 14px; }
+}

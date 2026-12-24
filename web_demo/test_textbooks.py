@@ -1,0 +1,200 @@
+"""Integration tests for the practice routes with a private temporary SQLite file."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+import sqlite3
+import tempfile
+from threading import Barrier
+from types import SimpleNamespace
+import unittest
+
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.testclient import TestClient
+
+from parts import textbooks
+
+URL = "/api/textbooks"
+USER = {"X-Test-User": "1"}
+OTHER = {"X-Test-User": "2"}
+
+
+class TextbookTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "practice.db"
+        with self.connection() as db:
+            db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
+            db.execute("INSERT INTO users VALUES (1), (2)")
+        self.bank = textbooks.load_bank()
+        self.interest = next(iter(self.bank["B1"].values()))["interest"]
+        self.profiles = {i: {"english_level": "B1", "interests": [self.interest]} for i in (1, 2)}
+        self.client = self.worker()
+
+    @contextmanager
+    def connection(self):
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def worker(self):
+        def current_user(x_test_user: int = Header(None)):
+            with self.connection() as db:
+                if not db.execute("SELECT id FROM users WHERE id=?", (x_test_user,)).fetchone():
+                    raise HTTPException(401)
+            return x_test_user
+
+        app = FastAPI()
+        data = SimpleNamespace(backend=SimpleNamespace(get_connection=self.connection),
+                               get_profile=self.profiles.__getitem__)
+        textbooks.install(app, current_user, data)
+        client = TestClient(app)
+        self.addCleanup(client.close)
+        return client
+
+    def preview(self, level=None, user=USER):
+        response = self.client.get(URL, headers=user, params={"level": level} if level else {})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response.headers["cache-control"])
+        return response.json()
+
+    def start(self, level="B1", review=False, user=USER, status=200):
+        response = self.client.post(URL + "/next", headers=user, json=dict(level=level, review=review))
+        self.assertEqual(response.status_code, status, response.text)
+        return response.json()
+
+    def answer(self, state, correct=True, user=USER, status=200):
+        level, task = state["level"], state["task"]
+        source = self.bank[level][task["id"]]
+        choice = (source["answer"] + int(not correct)) % 3
+        body = dict(level=level, id=task["id"], attempt=task["attempt"], choice=choice)
+        response = self.client.post(URL + "/answer", headers=user, json=body)
+        self.assertEqual(response.status_code, status, response.text)
+        out = response.json()
+        if status == 200:
+            self.assertEqual(out["task"]["id"], task["id"])
+            self.assertEqual(out["result"], dict(correct=correct, answer=source["answer"], why=source["why"]))
+        return out
+
+    def test_profile_preview_resume_and_switch(self):
+        initial = self.preview()
+        self.assertEqual(initial["level"], "B1")
+        self.assertFalse(initial["assigned"])
+        self.assertNotIn("attempt", initial["task"])
+        self.assertEqual(self.bank["B1"][initial["task"]["id"]]["interest"], self.interest)
+        self.assertEqual(self.preview(), initial)
+        assigned = self.start()
+        self.assertTrue(assigned["task"]["attempt"])
+        self.assertEqual(assigned["task"]["id"], initial["task"]["id"])
+        self.assertEqual(self.start("C2")["profile_level"], "B1")
+        self.client = self.worker()
+        self.assertEqual(self.preview(), assigned)
+        self.assertEqual(self.start(), assigned)
+        self.assertEqual(self.answer(assigned)["completed"], 1)
+        self.assertEqual(self.preview("C2")["completed"], 0)
+        self.profiles[2] = {}
+        self.assertEqual(self.preview(user=OTHER)["level"], "A1")
+
+    def test_all_levels_without_repeats_or_answer_leaks(self):
+        for level in ("A1", "A2", "B1", "B2", "C1", "C2"):
+            with self.subTest(level=level):
+                tasks = self.bank[level]
+                remaining, recent = set(tasks), []
+                self.assertTrue(remaining)
+                while remaining:
+                    preview, state = self.preview(level), self.start(level)
+                    for out in (preview, state):
+                        self.assertIsNone(out["result"])
+                        self.assertFalse({"answer", "why", "reference"} & out["task"].keys())
+                        self.assertEqual(out["total"], len(tasks))
+                        self.assertEqual(out["completed"], len(tasks) - len(remaining))
+                    key = state["task"]["id"]
+                    self.assertEqual(preview["task"]["id"], key)
+                    self.assertIn(key, remaining)
+                    interest = tasks[key]["interest"]
+                    if any(tasks[k]["interest"] not in recent for k in remaining):
+                        self.assertNotIn(interest, recent)
+                    recent = [interest] + recent[:2]
+                    remaining.remove(key)
+                    result = self.answer(state)
+                    self.assertEqual(result["completed"], len(tasks) - len(remaining))
+                    self.assertEqual(result["mistakes"], 0)
+                for out in (self.preview(level), self.start(level), self.start(level, review=True)):
+                    self.assertIsNone(out["task"])
+
+    def test_review_only_after_completion_and_stale_answers(self):
+        self.start(review=True, status=409)
+        mistakes = []
+        total = len(self.bank["B1"])
+        for i in range(total):
+            state = self.start()
+            if i < 2:
+                mistakes.append(state)
+            result = self.answer(state, correct=i >= 2)
+            self.assertEqual(result["mistakes"], len(mistakes))
+            if i < total - 1:
+                self.start(review=True, status=409)
+        self.assertIsNone(self.start()["task"])
+        first = self.start(review=True)
+        self.assertTrue(first["review"])
+        self.assertEqual(self.preview(), first)
+        self.assertEqual(first["task"]["id"], mistakes[0]["task"]["id"])
+        self.assertNotEqual(first["task"]["attempt"], mistakes[0]["task"]["attempt"])
+        self.answer(mistakes[0], correct=False, status=409)
+        self.assertEqual(self.answer(first, correct=False)["mistakes"], len(mistakes))
+        for index, old in enumerate(mistakes[1:] + mistakes[:1]):
+            state = self.start(review=True)
+            self.assertEqual(state["task"]["id"], old["task"]["id"])
+            result = self.answer(state)
+            self.assertEqual(result["mistakes"], len(mistakes) - index - 1)
+            self.assertEqual(result["completed"], total)
+        self.assertIsNone(self.start(review=True)["task"])
+
+    def test_user_isolation_and_validation(self):
+        state = self.start()
+        task = state["task"]
+        body = dict(level="B1", id=task["id"], attempt=task["attempt"], choice=0)
+        for headers in ({}, {"X-Test-User": "999"}):
+            self.assertEqual(self.client.get(URL, headers=headers).status_code, 401)
+            self.assertEqual(self.client.post(URL + "/next", headers=headers, json={"level":"B1"}).status_code, 401)
+            self.assertEqual(self.client.post(URL + "/answer", headers=headers, json=body).status_code, 401)
+        self.assertEqual(self.client.get(URL + "?level=Z9", headers=USER).status_code, 422)
+        for extra in ({"choice": True}, {"choice": -1}, {"choice": 3}, {"uid": 2}, {"attempt": ""}):
+            response = self.client.post(URL + "/answer", headers=USER, json={**body, **extra})
+            self.assertEqual(response.status_code, 422)
+        self.answer(state, user=OTHER, status=409)
+        other = self.start(user=OTHER)
+        self.assertNotEqual(task["attempt"], other["task"]["attempt"])
+        self.answer(state, user=OTHER, status=409)
+        self.answer(state)
+        self.assertEqual(self.preview(user=OTHER), other)
+
+    def test_concurrent_workers_and_idempotent_response(self):
+        clients = [self.client, self.worker()]
+        barrier = Barrier(2)
+
+        def post(i, route, payload):
+            barrier.wait(timeout=5)
+            return clients[i].post(URL + route, headers=USER, json=payload)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            starts = list(pool.map(lambda i: post(i, "/next", {"level":"B1"}), range(2)))
+            self.assertEqual([r.status_code for r in starts], [200, 200])
+            self.assertEqual(starts[0].json(), starts[1].json())
+            task = starts[0].json()["task"]
+            bodies = [dict(level="B1", id=task["id"], attempt=task["attempt"], choice=i) for i in range(2)]
+            results = list(pool.map(lambda i: post(i, "/answer", bodies[i]), range(2)))
+        self.assertEqual(sorted(r.status_code for r in results), [200, 409])
+        winner = next(i for i, r in enumerate(results) if r.status_code == 200)
+        retry = self.client.post(URL + "/answer", headers=USER, json=bodies[winner])
+        self.assertEqual(retry.json(), results[winner].json())
+        self.assertEqual(self.preview()["completed"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

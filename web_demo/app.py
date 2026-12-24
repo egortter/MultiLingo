@@ -30,6 +30,8 @@ async def current_user(request: Request, response: Response):
 from accounts import configured_accounts
 
 current_user, data = configured_accounts(app, current_user, data)
+from parts import textbooks
+textbooks.install(app, current_user, data)
 
 
 class Attempt(BaseModel):
