@@ -420,8 +420,6 @@ def _achievements(ctx: dict) -> list[dict]:
     attempts_total = ctx["attempts_total"]
     best_streak = ctx["best_streak"]
     activities = ctx["activities"]
-    mastered_total = ctx["mastered_total"]
-    mastered_by_type = ctx["mastered_by_type"]
     perfect_count = ctx["perfect_count"]
     zero_correct_count = ctx["zero_correct_count"]
 
@@ -508,14 +506,6 @@ def _achievements(ctx: dict) -> list[dict]:
     add("profile_complete", "Полный профиль",
         "Заполни родной язык, цель обучения и частоту занятий",
         ctx["profile_complete"])
-
-    # mastery
-    add("first_mastered", "Первое освоенное", "Освой первый элемент (3+ правильных подряд с mastery ≥ 80)",
-        mastered_total >= 1, mastered_total, 1)
-    add("mastered_10", "10 освоенных", "Освой 10 элементов",
-        mastered_total >= 10, mastered_total, 10)
-    add("mastered_50", "50 освоенных", "Освой 50 элементов",
-        mastered_total >= 50, mastered_total, 50)
 
     return out
 
