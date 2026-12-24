@@ -7,14 +7,17 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/speaking.css">
+  <link rel="stylesheet" href="src/practice-picker.css">
   <script defer src="src/header.js"></script>
   <script defer src="src/api.js"></script>
+  <script defer src="src/practice-picker.js"></script>
   <script defer src="src/speaking.js"></script>
 </head>
 <body data-page="speaking">
   <header id="site-header"></header>
   <main class="wrap speech">
-    <h1 class="speech-heading" lang="en">Speaking</h1>
+    <div class="practice-heading"><h1>Speaking</h1></div>
+    <div id="practice-picker"></div>
     <p id="status" role="status">Loading exercise…</p>
     <div id="speaking" hidden>
       <aside class="topic lilac" id="topics">
@@ -23,14 +26,6 @@
           <p class="eyebrow">EGE · Task 41</p>
           <h2>Interview</h2>
           <p>Answer five questions in English. Use two or three sentences for each answer. The exam allows 40 seconds per answer. Here you can take longer.</p>
-        </div>
-        <div class="picker">
-          <label for="variant">Interview topic</label>
-          <select id="variant" aria-label="Topic and set number"></select>
-          <button type="button" class="quiet" id="shuffle">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3m5-6C16 7 17 6 19 6h2m-3-3 3 3-3 3"/></svg>
-            Random topic
-          </button>
         </div>
       </aside>
 

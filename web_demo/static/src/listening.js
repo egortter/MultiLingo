@@ -9,9 +9,67 @@
   const labels = ["1 · True", "2 · False", "3 · Not stated"];
   const track = byId("track");
   const taskUrl = item => "/api/listening/" + item.id;
-  const storeKey = "multilingo.listening.v1";
-  let saved = {};
-  try { saved = JSON.parse(sessionStorage.getItem(storeKey)) || {}; } catch {}
+  // The bank has no topic field. New sets still work with their exam type and number.
+  const topics = {
+    "1-4912": "School and classmates", "1-4915": "Starting a job", "1-4922": "Books we love",
+    "1-4957": "Protecting our planet", "1-4960": "Greener habits", "1-4963": "Eating habits",
+    "1-4983": "Time management", "1-28064": "School uniforms", "1-40806": "Travelling",
+    "2-4920": "Tini’s career plans", "2-4930": "Computer courses", "2-4946": "Life as a rock star",
+    "2-4958": "Emily’s research", "2-4961": "Planning a holiday", "2-8884": "David’s recovery",
+    "2-15936": "Catching up at school", "2-28065": "Jake’s plans after school", "2-89973": "Air travel",
+    "3-9-4910": "Crispin and music", "3-9-4916": "Reading James Bond", "3-9-4921": "Moving to the USA",
+    "3-9-4939": "Viral marketing", "3-9-4956": "Vintage Inns", "3-9-4962": "Understanding dreams",
+    "3-9-6133": "Cruelty-free fashion", "3-9-32700": "Skateboarding", "3-9-90046": "Photography",
+  };
+  // Keep the original Set 1–9 numbers stable even if the bank grows or changes order.
+  // Columns: Task 1, Task 2, Tasks 3–9. The original task IDs still own all answers.
+  const setNumbers = [
+    [4912, 4920, 4910],
+    [4915, 4930, 4916],
+    [4922, 4946, 4921],
+    [4957, 4958, 4939],
+    [4960, 4961, 4956],
+    [4963, 8884, 4962],
+    [4983, 15936, 6133],
+    [28064, 28065, 32700],
+    [40806, 89973, 90046],
+  ];
+  const sets = [];
+  const setOf = new Map();
+  const taskName = item => item.block === "3-9" ? "Tasks 3–9" : "Task " + item.block;
+
+  function groupTasks(items) {
+    const byKey = new Map(items.map(item => [item.id, item]));
+    setNumbers.forEach(([first, second, questions], i) => {
+      const parts = ["1-" + first, "2-" + second, "3-9-" + questions].map(id => byKey.get(id)).filter(Boolean);
+      if (parts.length) sets.push({ name: "Set " + (i + 1), parts });
+    });
+    for (const set of sets) for (const part of set.parts) setOf.set(part, set);
+    // Keep new tasks accessible until they have an assigned set.
+    for (const item of items) {
+      if (setOf.has(item)) continue;
+      const single = { parts: [item] };
+      sets.push(single);
+      setOf.set(item, single);
+    }
+    return sets.flatMap(set => set.parts);
+  }
+
+  function randomSet(current) {
+    const others = sets.filter(set => set !== setOf.get(current));
+    const unfinished = others.filter(set => set.parts.some(part => !results[part.id]));
+    const pool = unfinished.length ? unfinished : others;
+    const set = pool[Math.floor(Math.random() * pool.length)] || setOf.get(current);
+    return set.parts.find(part => !results[part.id]) || set.parts[0];
+  }
+
+  function nextPart() {
+    const { parts } = setOf.get(task);
+    return parts[parts.indexOf(task) + 1] || parts.find(part => !results[part.id]);
+  }
+
+  const storeKey = "multilingo.listening.v2";
+  let saved = {}, results = {}, draftKey, picker;
   let catalog, task, attempt, active, spoken;
   const pending = new Set();
   const checking = () => pending.has(task.id);
@@ -20,6 +78,7 @@
 
   // В каждом наборе свой таймер. Прослушивание без нажатий тоже считается занятием.
   const timers = new Map();
+  const positions = new Map();
   track.addEventListener("timeupdate", () => timers.get(task)?.tick());
 
   function element(tag, name, text) {
@@ -38,9 +97,9 @@
   }
 
   function save() {
-    saved.current = task.id;
     saved[task.id] = attempt;
-    try { sessionStorage.setItem(storeKey, JSON.stringify(saved)); } catch {}
+    if (!draftKey) return;
+    try { sessionStorage.setItem(storeKey, JSON.stringify({ draftKey, saved })); } catch {}
   }
 
   // Два источника звука не играют одновременно.
@@ -111,6 +170,10 @@
     });
   }
 
+  track.addEventListener("loadedmetadata", () => {
+    const position = positions.get(task);
+    if (position && position < track.duration) track.currentTime = position;
+  });
   for (const event of ["loadedmetadata", "durationchange", "timeupdate"]) track.addEventListener(event, timeline);
   for (const event of ["play", "pause", "ended"]) track.addEventListener(event, showPlaying);
   byId("play").onclick = () => track.paused ? play() : track.pause();
@@ -130,45 +193,65 @@
     if (item && item !== task) location.hash = item.id;
   }
 
-  function move(delta) {
-    const i = catalog.indexOf(task);
-    navigate(catalog[(i + delta + catalog.length) % catalog.length]);
+  function describe(item) {
+    const set = setOf.get(item);
+    const completed = set.parts.filter(part => results[part.id]).length;
+    const sectionProgress = completed + " of " + set.parts.length + " completed";
+    const group = item.block.replace("-", "–") + " · " + blocks[item.block][0];
+    const best = results[item.id];
+    const draft = saved[item.id]?.values.some(Boolean);
+    return {
+      title: topics[item.id] || blocks[item.block][1],
+      info: taskName(item) + " · " + blocks[item.block][0] + " · No. " + item.number,
+      section: set.name,
+      sectionProgress,
+      currentInfo: set.name ? set.name + " · " + sectionProgress + " · No. " + item.number : undefined,
+      group, done: !!best, status: best ? "Best " + best.score + "/" + best.total : draft ? "In progress" : "",
+    };
   }
 
-  function navigation() {
-    const passed = catalog.filter(x => saved[x.id]?.best !== undefined).length;
-    byId("progress").textContent = "Checked " + passed + " of " + catalog.length;
-    const select = byId("variant");
-    select.replaceChildren();
-    catalog.filter(item => item.block === task.block).forEach((item, index) => {
-      const best = saved[item.id]?.best;
-      const mark = best === undefined ? "" : " · " + best + "/" + (item.block === "1" ? 6 : 7);
-      const option = element("option", "", "Set " + (index + 1) + " · No. " + item.number + mark);
-      option.value = item.id;
-      select.append(option);
-    });
-    select.value = task.id;
-    for (const link of byId("blocks").children)
-      link.setAttribute("aria-pressed", link.dataset.block === task.block);
+  function showParts() {
+    const { name, parts } = setOf.get(task);
+    const bar = byId("blocks");
+    bar.hidden = parts.length < 2;
+    bar.setAttribute("aria-label", (name || "Listening") + " tasks");
+    const focus = bar.contains(document.activeElement) && document.activeElement.dataset.id;
+    bar.replaceChildren();
+    for (const part of parts) {
+      const tab = button("set-part", "", () => navigate(part));
+      tab.dataset.id = part.id;
+      if (part === task) tab.setAttribute("aria-current", "true");
+      const best = results[part.id];
+      tab.classList.toggle("checked", !!best);
+      tab.append(element("strong", "", taskName(part)), element("span", "", blocks[part.block][0]));
+      if (best) tab.append(element("small", "", "✓ " + best.score + "/" + best.total));
+      bar.append(tab);
+      if (part.id === focus) tab.focus({ preventScroll: true });
+    }
+  }
+
+  function resumeTimer() {
+    if (!attempt.result && !checking() && !byId("practice-library").open) timers.get(task).start();
   }
 
   function openTask() {
-    const current = catalog.find(x => x.id === location.hash.slice(1)) ||
-      catalog.find(x => x.id === saved.current) || catalog[0];
+    const current = catalog.find(x => x.id === location.hash.slice(1)) || picker.random();
     if (location.hash !== "#" + current.id) history.replaceState(null, "", "#" + current.id);
     if (current === task) return;
+    if (task && track.readyState) positions.set(task, track.ended ? 0 : track.currentTime);
     track.pause();
     stopLine();
     timers.get(task)?.pause();
     task = current;
     attempt = saved[task.id] || {values: Array(task.block === "1" ? 6 : 7).fill(null)};
     if (!timers.has(task)) timers.set(task, createStudyTimer());
-    if (!attempt.result && !checking()) timers.get(task).start();
+    resumeTimer();
     active = Math.max(0, attempt.values.indexOf(null));
     save();
-    navigation();
+    picker.update(task);
     const [, title, guide] = blocks[task.block];
-    byId("track-tag").textContent = (task.block === "3-9" ? "Tasks 3–9" : "Task " + task.block) + "  ·  EGE";
+    showParts();
+    byId("track-tag").textContent = taskName(task) + "  ·  EGE";
     byId("track-title").textContent = title;
     byId("guide").textContent = guide;
     const instructions = {
@@ -205,6 +288,7 @@
     }
     byId("error").textContent = "";
     save();
+    picker.update();
     render();
   }
 
@@ -300,8 +384,10 @@
     const total = attempt.values.length;
     byId("filled").textContent = result ? "Correct answers · " + result.score + " of " + total :
       task.block === "1" ? "Speaker " + letter(active) : "Answered " + count() + " of " + total;
-    byId("check").disabled = checking() || count() !== total;
-    byId("check").textContent = checking() ? "Checking…" : result ? "Next set →" :
+    const next = result && nextPart();
+    byId("check").disabled = checking() || count() !== total || (!!result && !next && sets.length < 2);
+    const nextLabel = next ? taskName(next) + " →" : "Next set →";
+    byId("check").textContent = checking() ? "Checking…" : result ? nextLabel :
       count() === total ? "Check answers" : "Check · " + count() + " of " + total;
     byId("retry").hidden = !result;
     byId("score").textContent = result ? (result.score === total ? "All correct!" :
@@ -311,7 +397,10 @@
 
   byId("check").onclick = async () => {
     if (checking()) return;
-    if (attempt.result) return move(1);
+    if (attempt.result) {
+      const next = nextPart();
+      return next ? navigate(next) : picker.shuffle();
+    }
     const item = task;
     const current = attempt;
     pending.add(item.id);
@@ -320,19 +409,22 @@
     render();
     try {
       const result = await api(taskUrl(item) + "/check", {
-        method: "POST", body: {answers: current.values, duration_seconds: duration},
+        method: "POST", body: {answers: current.values, duration_seconds: duration, draft_key: draftKey},
       });
       timers.get(item).reset();
       current.result = result;
-      current.best = Math.max(current.best || 0, result.score);
+      if (!results[item.id] || result.score > results[item.id].score) {
+        results[item.id] = { score: result.score, total: result.total };
+      }
       save();
-      navigation();
+      picker.update();
+      showParts();
     } catch (error) {
       if (task === item) byId("error").textContent = error.message;
     } finally {
       pending.delete(item.id);
       if (task === item) {
-        if (!current.result) timers.get(item).start();
+        resumeTimer();
         render();
         if (current.result) {
           track.pause();
@@ -349,25 +441,30 @@
     timers.get(task).start();
     active = 0;
     track.pause();
+    positions.delete(task);
     track.currentTime = 0;
     save();
     render();
     byId("play").focus({preventScroll: true});
     window.scrollTo(0, 0);
   };
-  byId("prev").onclick = () => move(-1);
-  byId("next").onclick = () => move(1);
-  byId("variant").onchange = event => navigate(catalog.find(x => x.id === event.target.value));
 
   async function start() {
     try {
-      catalog = await api("/api/listening");
-      for (const block of [...new Set(catalog.map(x => x.block))]) {
-        const link = button("block", "", () => navigate(catalog.find(x => x.block === block)));
-        link.dataset.block = block;
-        link.append(element("b", "", block.replace("-", "–")), element("span", "", blocks[block][0]));
-        byId("blocks").append(link);
-      }
+      const [items, history] = await Promise.all([api("/api/listening"), practiceHistory()]);
+      catalog = groupTasks(items);
+      results = history?.listening || {};
+      draftKey = history?.draft_key;
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(storeKey));
+        if (draftKey && draft?.draftKey === draftKey) saved = draft.saved;
+      } catch { /* Drafts are optional. */ }
+      picker = createPracticePicker({
+        items: catalog, describe, select: navigate, randomItem: randomSet, hasHistory: !!history,
+        onBrowse() { track.pause(); stopLine(); timers.get(task).pause(); },
+        onClose: resumeTimer,
+      });
+      byId("shuffle").disabled = sets.length < 2;
       byId("loading").hidden = true;
       byId("workbook").hidden = false;
       window.addEventListener("hashchange", openTask);

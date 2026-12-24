@@ -72,6 +72,7 @@ def read_line(key: str, line: str):
 
 class Submission(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    draft_key: str | None = Field(default=None, max_length=64)
     answers: list[StrictInt] = Field(min_length=6, max_length=7)
     duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
 

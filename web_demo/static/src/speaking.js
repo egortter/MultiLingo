@@ -3,7 +3,8 @@ const listen = byId("listen");
 const examSeconds = 40;
 const record = byId("record");
 const preview = byId("preview");
-const variant = byId("variant");
+let picker, draftKey;
+const answered = new Map();
 const player = new Audio();
 let clipUrl;
 const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
@@ -31,8 +32,9 @@ function controls(locked = false) {
   record.disabled = !canRecord || busy;
   listen.disabled = block || !clipUrl;
   for (const button of byId("steps").children) button.disabled = block;
-  for (const field of [variant, byId("next"), byId("summary")]) field.disabled = block;
-  byId("shuffle").disabled = byId("another").disabled = block || catalog.length < 2;
+  picker.lock(block);
+  byId("next").disabled = byId("summary").disabled = block;
+  byId("another").disabled = block || catalog.length < 2;
 }
 
 function stopClip() {
@@ -144,11 +146,13 @@ function renderAnswer() {
   byId("timing").textContent = timingNote(answer?.seconds || 0);
   const last = index === task.questions.length - 1;
   byId("next-label").textContent = last ? "Review answers" : answer ? "Next" : "Skip";
-  byId("summary").textContent = "My answers · " + answers.filter(Boolean).length + " of " + task.questions.length;
+  byId("summary").textContent = "Recordings · " + answers.filter(Boolean).length + " of " + task.questions.length;
   Array.from(byId("steps").children).forEach((button, i) => {
-    button.classList.toggle("answered", !!answers[i]);
+    const previous = !answers[i] && answered.get(task.id).has(i + 1);
+    button.classList.toggle("answered", !!answers[i] || previous);
+    button.title = previous ? "Answered previously" : "";
     button.setAttribute("aria-current", i === index ? "step" : "false");
-    button.setAttribute("aria-label", "Question " + (i + 1) + (answers[i] ? ", recorded" : ""));
+    button.setAttribute("aria-label", "Question " + (i + 1) + (answers[i] ? ", recorded" : previous ? ", answered previously" : ""));
   });
   if (answer?.request) message(answer.pendingText);
   else if (answer?.error) message(answer.error, true);
@@ -181,7 +185,7 @@ function refreshAnswer(number, answer) {
 function transcriptionError(status, detail) {
   switch (status) {
     case 401: return "Your session expired. Sign in again to record an answer.";
-    case 409: return "Interview checks have changed. Reload the page before recording again.";
+    case 409: return "Your session or interview has changed. Reload the page before recording again.";
     case 413: return "The recording is too large. Try a shorter answer.";
     case 415: return "This recording format isn’t supported. Try a different browser.";
     case 422:
@@ -212,11 +216,14 @@ async function transcribe(blob, seconds) {
     });
     const response = await fetch("/api/speaking/transcribe?" + query, {
       method: "POST", body: blob, signal: request.signal,
+      headers: draftKey ? { "X-Practice-Draft": draftKey } : {},
     });
     const data = await response.json().catch(() => null);
     if (answers[number] !== answer) return;
     if (response.ok && typeof data?.text === "string") {
       answer.text = data.text;
+      answered.get(task.id).add(number + 1);
+      picker.update();
       if (typeof data.ticket !== "string") throw new Error("Missing feedback ticket");
       answer.pendingText = "Checking your answer…";
       refreshAnswer(number, answer);
@@ -344,7 +351,7 @@ function review() {
   clearClip();
   byId("exercise").hidden = true;
   byId("review").hidden = false;
-  byId("total").textContent = "Answers recorded · " + answers.filter(Boolean).length + " of " + task.questions.length;
+  byId("total").textContent = "Recorded this time · " + answers.filter(Boolean).length + " of " + task.questions.length;
   const list = byId("answers");
   list.replaceChildren();
   task.questions.forEach((question, i) => {
@@ -354,7 +361,7 @@ function review() {
     const label = document.createElement("small");
     const details = answer
       ? [duration(answer.seconds), timingNote(answer.seconds), "Play recording"].filter(Boolean)
-      : ["Answer"];
+      : [answered.get(task.id).has(i + 1) ? "Answered previously · Record again" : "Answer"];
     label.textContent = ["Question " + (i + 1), ...details].join(" · ");
     const prompt = document.createElement("strong");
     prompt.lang = "en";
@@ -384,12 +391,11 @@ function clearAnswers() {
 
 function choose(item) {
   if (answers.some(Boolean) && !window.confirm("Switching topics will delete your recordings for this interview. Switch topics?")) {
-    variant.value = task.id;
-    return;
+    return false;
   }
   clearAnswers();
   task = item;
-  variant.value = item.id;
+  picker.update(item);
   byId("steps").replaceChildren();
   task.questions.forEach((_, i) => {
     const button = document.createElement("button");
@@ -397,15 +403,11 @@ function choose(item) {
     button.onclick = () => showQuestion(i);
     byId("steps").append(button);
   });
-  showQuestion(0, false);
+  const firstMissing = task.questions.findIndex((_, i) => !answered.get(task.id).has(i + 1));
+  showQuestion(Math.max(0, firstMissing), false);
 }
 
-variant.onchange = () => choose(catalog[variant.selectedIndex]);
-byId("shuffle").onclick = byId("another").onclick = () => {
-  const other = catalog.filter(item => item.title !== task.title);
-  const options = other.length ? other : catalog.filter(item => item !== task);
-  choose(options[Math.floor(Math.random() * options.length)]);
-};
+byId("another").onclick = () => picker.shuffle();
 byId("summary").onclick = review;
 byId("next").onclick = () => index + 1 < task.questions.length ? showQuestion(index + 1) : review();
 
@@ -476,14 +478,28 @@ const interviewTopics = new Map([
 
 async function loadSpeaking() {
   try {
-    catalog = await api("/api/speaking/interviews");
+    // A first-time guest needs the session cookie before the second request.
+    const history = await practiceHistory();
+    draftKey = history?.draft_key;
+    const items = await api("/api/speaking/interviews");
     if (leftPage) return;
-    if (!catalog.length) throw new Error("No interviews available");
-    for (const item of catalog) {
-      const title = interviewTopics.get(item.title) ?? item.title;
-      variant.add(new Option(title + " · No. " + item.id, item.id));
-    }
-    choose(catalog[0]);
+    catalog = items;
+    for (const item of catalog) answered.set(item.id, new Set(history?.speaking[item.id]));
+    picker = createPracticePicker({
+      items, select: choose, hasHistory: !!history,
+      onBrowse() { stopClip(); preview.pause(); },
+      describe(item) {
+        const count = answered.get(item.id).size;
+        const total = item.questions.length;
+        const done = count === total;
+        return {
+          title: interviewTopics.get(item.title) ?? item.title,
+          info: "Interview · No. " + item.id,
+          done, status: done ? "Completed" : count ? count + "/" + total + " answered" : "",
+        };
+      },
+    });
+    choose(picker.random());
     byId("status").hidden = true;
     byId("speaking").hidden = false;
   } catch {

@@ -16,6 +16,26 @@ FORM_INTERESTS = {"music", "film", "science", "games", "sport", "arts"}
 PROFILE_FIELDS = ("display_name", "native_language", "english_level", "learning_goal", "study_frequency")
 
 
+def initialize_practice(db):
+    # В attempts нет идентификатора варианта. Храним только лучший результат
+    # и номера отвеченных вопросов, не создавая новых целей и попыток.
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS practice_listening (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            exercise_key TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            total INTEGER NOT NULL,
+            PRIMARY KEY (user_id, exercise_key)
+        )""")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS practice_speaking (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            variant_id INTEGER NOT NULL,
+            number INTEGER NOT NULL,
+            PRIMARY KEY (user_id, variant_id, number)
+        )""")
+
+
 class AccountData:
     def __init__(self, backend):
         self.backend = backend
@@ -74,6 +94,36 @@ class AccountData:
             activity_type=activity_type, duration_seconds=duration_seconds, score=score, max_score=max_score,
         )
         return self.backend.create_attempt(payload, user={"id": user_id})["id"]
+
+    def record_listening(self, user_id, key, score, total):
+        with self.backend.get_connection() as db:
+            db.execute("""
+                INSERT INTO practice_listening (user_id, exercise_key, score, total)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (user_id, exercise_key) DO UPDATE
+                SET score = excluded.score, total = excluded.total
+                WHERE excluded.score > practice_listening.score
+            """, (user_id, key, score, total))
+
+    def record_interview_question(self, user_id, variant_id, number):
+        with self.backend.get_connection() as db:
+            db.execute("""
+                INSERT INTO practice_speaking (user_id, variant_id, number) VALUES (?, ?, ?)
+                ON CONFLICT (user_id, variant_id, number) DO NOTHING
+            """, (user_id, variant_id, number))
+
+    def get_practice_history(self, user_id):
+        with self.backend.get_connection() as db:
+            listening = {key: {"score": score, "total": total} for key, score, total in db.execute("""
+                SELECT exercise_key, score, total FROM practice_listening WHERE user_id = ?
+            """, (user_id,))}
+            speaking = {}
+            for variant, number in db.execute("""
+                SELECT variant_id, number FROM practice_speaking
+                WHERE user_id = ? ORDER BY variant_id, number
+            """, (user_id,)):
+                speaking.setdefault(str(variant), []).append(number)
+        return {"listening": listening, "speaking": speaking}
 
     def save_attempt(self, user_id, exercise_id, is_correct, duration_seconds=0):
         # Результат уже проверен course.check_answer. Цель обновит API Тимофея.

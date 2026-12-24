@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 
-from account_data import AccountData
+from account_data import AccountData, initialize_practice
 from parts import personal_lessons, word_store
 
 COOKIE = "multilingo_session"
@@ -79,6 +79,7 @@ def initialize(backend):
         if not {"login_hash", "password_hash"} <= fields or {"email", "login"} & fields:
             raise RuntimeError("Ожидается схема users Тимофея с login_hash без login и email")
         word_store.initialize(db)
+        initialize_practice(db)
     if "login" not in backend.UserRegister.model_fields or "login" not in backend.LoginRequest.model_fields:
         raise RuntimeError("API должен принимать login при регистрации и входе")
     seed_statistics(backend)

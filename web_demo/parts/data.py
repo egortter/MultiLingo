@@ -4,6 +4,8 @@ from threading import Lock
 
 profiles = {}
 attempts = {}
+listening_bests = {}
+interview_questions = {}
 numbers = count(1)
 lock = Lock()
 
@@ -27,6 +29,26 @@ def save_activity(user_id, activity_type, duration_seconds, score=None, max_scor
     # В гостевом примере нет отчёта Progress. Не смешиваем другие занятия
     # с отметками о прохождении фиксированного курса.
     return None
+
+
+def record_listening(user_id, key, score, total):
+    with lock:
+        results = listening_bests.setdefault(user_id, {})
+        if key not in results or score > results[key]["score"]:
+            results[key] = {"score": score, "total": total}
+
+
+def record_interview_question(user_id, variant_id, number):
+    with lock:
+        interview_questions.setdefault(user_id, {}).setdefault(str(variant_id), set()).add(number)
+
+
+def get_practice_history(user_id):
+    with lock:
+        return {
+            "listening": listening_bests.get(user_id, {}).copy(),
+            "speaking": {key: sorted(ids) for key, ids in interview_questions.get(user_id, {}).items()},
+        }
 
 
 def solved_exercises(user_id):

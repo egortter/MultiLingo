@@ -7,27 +7,20 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/listening.css">
+  <link rel="stylesheet" href="src/practice-picker.css">
   <script defer src="src/header.js"></script>
   <script defer src="src/api.js"></script>
+  <script defer src="src/practice-picker.js"></script>
   <script defer src="src/listening.js"></script>
 </head>
 <body data-page="listening">
   <header id="site-header"></header>
   <main class="wrap listening">
-    <div class="page-title">
-      <h1>Listening</h1>
-      <span class="practice-count" id="progress" title="Progress in this tab"></span>
-    </div>
+    <div class="practice-heading"><h1>Listening</h1></div>
+    <div id="practice-picker"></div>
     <p role="status" id="loading">Loading exercises…</p>
     <div id="workbook" hidden>
-      <div class="toolbar">
-        <div id="blocks" role="group" aria-label="EGE exam section"></div>
-        <div class="variants">
-          <button type="button" id="prev" aria-label="Previous set"><img class="icon" src="assets/icons/arrow-left.svg" alt=""></button>
-          <select id="variant" aria-label="Choose a set"></select>
-          <button type="button" id="next" aria-label="Next set"><img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
-        </div>
-      </div>
+      <div id="blocks" role="group" aria-label="Listening tasks"></div>
       <div class="workspace">
         <aside>
           <section class="track" aria-label="Exercise audio">
