@@ -1,0 +1,38 @@
+--- a/vocabulary/main.py
++++ b/vocabulary/main.py
+@@ -104,10 +104,10 @@ def get_level_api(word):
+-    if freq >= 78:
++    if freq >= 71:
+         return "A1"
+-    if freq >= 70:
++    if freq >= 58:
+         return "A2"
+-    if freq >= 62:
++    if freq >= 45:
+         return "B1"
+-    if freq >= 54:
++    if freq >= 35:
+         return "B2"
+-    if freq >= 42:
++    if freq >= 20:
+         return "C1"
+--- a/web_demo/check_flashcards.py
++++ b/web_demo/check_flashcards.py
+@@ -76,4 +76,4 @@ def level_of(word):
+     # Не импортируем main до привязки соединения в дочернем процессе.
+     score = ai.get_frequency(word)
+-    return next(level for minimum, level in zip((78, 70, 62, 54, 42, 0), ("A1", "A2", "B1", "B2", "C1", "C2"))
++    return next(level for minimum, level in zip((71, 58, 45, 35, 20, 0), ("A1", "A2", "B1", "B2", "C1", "C2"))
+                 if score >= minimum)
+@@ -204,3 +204,11 @@ def check():
+         assert request(accounts, first, "details", "later") == {"error": "missing"}
++        # Уровень определяется по слову, даже если в базе остался старый ранг.
++        with closing(sqlite3.connect(accounts / "site.sqlite3")) as db, db:
++            db.execute("INSERT INTO relatives(user_id,word,frequency_rank) VALUES (?,?,?)",
++                       (second, "banana", 100))
++        suggested = request(accounts, second, "list", calls=0)["relatives"]
++        assert [row["level"] for row in suggested if row["word"] == "banana"] == ["B1"]
++        assert request(accounts, second, "relative", "banana")["card"]["level"] == "B1"
++        assert request(accounts, second, "definition", "banana", calls=0)["level"] == "B1"
+         assert [p.name for p in accounts.iterdir()] == ["site.sqlite3"]
+     print("OK: shared site.sqlite3, candidate details, durable cards, levels 1–4, review schedule, A1–C2, hide/restore and two accounts")
