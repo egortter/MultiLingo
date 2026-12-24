@@ -1,13 +1,23 @@
+.catalog { padding-block: clamp(16px, 3vh, 32px) 24px; }
+.catalog-title, .catalog-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalog-title { justify-content: space-between; flex-wrap: wrap; }
+.catalog-title h1 img { width: 1.3em; }
+.catalog-title .back { min-height: 44px; margin: 0; }
 .game-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 24px;
+  gap: clamp(14px, 2.4vh, 22px);
+  margin-top: 16px;
 }
 .game-card {
   display: flex;
   flex-direction: row-reverse;
   container: game / inline-size;
+  min-height: clamp(180px, min(24vw, 50svh - 112px), 274px);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -21,7 +31,7 @@
   min-width: 0;
   gap: 4%;
 }
-.cover img { width: 100%; height: auto; }
+.cover img { width: 100%; height: auto; transform: scale(1.06); }
 
 /* Узор занимает всю высоту карточки, рисунок сохраняет свои пропорции. */
 .cover::before {
@@ -59,32 +69,41 @@
   display: flex;
   flex-direction: column;
   align-items: start;
+  justify-content: center;
   flex: 1;
   min-width: 0;
-  padding: 20px;
-  padding: clamp(20px, 5.5cqw, 34px);
-  padding-right: 0;
+  padding: 18px 0 18px clamp(18px, 5cqw, 30px);
   overflow-wrap: anywhere;
 }
-.game-copy h2 { font-size: clamp(24px, 5.5cqw, 32px); }
-.game-copy p { margin: 10px 0 24px; color: #41413f; text-wrap: pretty; }
-.game-copy .primary { margin-top: auto; gap: 14px; }
+.game-copy h2 { font-size: clamp(23px, 5.5cqw, 32px); }
+.game-copy p {
+  margin: 7px 0 18px;
+  max-width: 21ch;
+  color: #41413f;
+  font-size: clamp(15px, 3cqw, 18px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.game-copy .primary { min-height: 48px; gap: 14px; }
 .game-copy .primary:hover { transform: none; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .game-card { transition: transform .18s; }
   .game-card:hover { transform: translateY(-4px); }
 }
 @media (min-width: 996px) {
-  .catalog { width: min(1210px, 94%); }
+  .catalog { width: min(1210px, 96%); }
 }
-@media (max-width: 700px) {
-  .game-list { grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
-}
-@container game (max-width: 470px) {
+@media (max-width: 995px) {
   .cover { flex-basis: 44%; }
-  .game-copy { padding: 20px 0 20px 18px; }
-  .game-copy p { font-size: 15px; line-height: 1.4; margin: 6px 0 16px; }
-  .game-copy .primary { min-height: 44px; font-size: 16px; padding-inline: 18px; gap: 10px; }
+  .game-copy { padding: 12px 0 12px 16px; }
+  .game-copy h2 { font-size: clamp(22px, 5.5cqw, 26px); }
+  .game-copy p { font-size: clamp(14px, 3.8cqw, 16px); line-height: 1.32; margin: 4px 0 9px; }
+  .game-copy .primary { min-height: 44px; font-size: 16px; padding-inline: 17px; gap: 10px; }
+}
+@media (max-width: 639px) {
+  .catalog { padding-block: 10px 16px; }
+  .game-list { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .game-card { min-height: auto; }
 }
 
 .snake-page { max-width: 1070px; padding-top: 22px; }
