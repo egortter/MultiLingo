@@ -1,0 +1,154 @@
+id,module,section,exercise,book_page,pdf_page,estimated_level,skill_id,format,theory,theory_pdf,label,status
+spot9-giu1-1,1,Grammar in Use,1,14,13,B1,present_mixed,match,GR1–GR3,166-168,Соотнести формы глаголов в открытке с их значениями,reference
+spot9-giu1-2,1,Grammar in Use,2,14,13,B1,present_mixed,gap,GR1–GR3,166-168,Дополнить реплики и объяснить выбор настоящего времени,reference
+spot9-giu1-3,1,Grammar in Use,3,14,13,B1,stative_verbs,gap,GR2,167,Различить состояние и действие у глаголов с двумя значениями,reference
+spot9-giu1-4,1,Grammar in Use,4,14,13,A2,frequency_adverbs,dialogue,GR1,166,Дополнить вопросы о привычках и провести опрос,reference
+spot9-giu1-5,1,Grammar in Use,5,15,14,A2,present_perfect_experience,dialogue,GR2–GR3,167-168,Спросить о жизненном опыте и пересказать ответ,reference
+spot9-giu1-6,1,Grammar in Use,6,15,14,B1,present_perfect_duration_result,build,GR2–GR3,167-168,Объяснить наблюдаемый результат или длительность процесса,reference
+spot9-giu1-7,1,Grammar in Use,7,15,14,B1,present_perfect_for_since,gap,GR2–GR3,167-168,Выбрать время и различить начальную точку и длительность,reference
+spot9-giu1-8,1,Grammar in Use,8,15,14,B1,present_perfect_already_yet,dialogue,GR2–GR3,167-168,"Обсудить в диалоге, что уже сделано и что ещё предстоит",reference
+spot9-giu1-9,1,Grammar in Use,9,15,14,B1,present_mixed,gap,GR1–GR3,166-168,Восстановить глагольные формы в письме о выпускном,reference
+spot9-giu1-10,1,Grammar in Use,10,15,14,A2,exclamations,analyse,GR3–GR4,168-169,Выделить слова в начале восклицаний,reference
+spot9-giu1-11,1,Grammar in Use,11,15,14,A2,exclamations,build,GR3–GR4,168-169,Выразить эмоции с помощью восклицаний,reference
+spot9-giu1-12,1,Grammar in Use,12,15,14,B1,present_mixed,dialogue,GR1–GR3,166-168,Рассказать о школьных новостях с разными указателями времени,reference
+spot9-giu2-1,2,Grammar in Use,1,30,29,B1,infinitive_or_ing,analyse,GR5–GR7,170-172,Сгруппировать глаголы и найти примеры управления в тексте,reference
+spot9-giu2-2,2,Grammar in Use,2,30,29,B1,infinitive_or_ing,build,GR5–GR7,170-172,Пересказать факты из текста с заданными конструкциями,reference
+spot9-giu2-3,2,Grammar in Use,3,30,29,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Подобрать формы глаголов для анкеты о семье,reference
+spot9-giu2-4,2,Grammar in Use,4,30,29,B2,infinitive_change_meaning,gap,GR6–GR7,171-172,"Сопоставить значения remember, try, stop и go on",reference
+spot9-giu2-5,2,Grammar in Use,5,31,30,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Дополнить бытовые диалоги вторым глаголом,reference
+spot9-giu2-6,2,Grammar in Use,6,31,30,B1,infinitive_or_ing,build,GR5–GR7,170-172,Составить личные примеры по двум наборам опор,reference
+spot9-giu2-7,2,Grammar in Use,7,31,30,B1,infinitive_or_ing,build,GR5–GR7,170-172,Закончить высказывания о домашней жизни,reference
+spot9-giu2-8,2,Grammar in Use,8,31,30,B1,perception_verbs,match,GR6,171,Отличить восприятие всего события от наблюдения за процессом,reference
+spot9-giu2-9,2,Grammar in Use,9,31,30,B1,perception_verbs,gap,GR5–GR6,170-171,Выбрать форму глагола после глаголов восприятия и make,reference
+spot9-giu2-10,2,Grammar in Use,10,31,30,B1,too_enough,rewrite,GR7,172,Переформулировать высказывания о возможности действия,reference
+spot9-giu3-1,3,Grammar in Use,1,46,45,B1,past_mixed,analyse,GR7–GR9,172-174,Определить значения прошедших времён в коротких историях,reference
+spot9-giu3-2,3,Grammar in Use,2,46,45,B1,past_mixed,choice,GR7–GR9,172-174,Выбрать время в контексте и объяснить выбор,reference
+spot9-giu3-3,3,Grammar in Use,3,46,45,A2,past_simple_continuous,gap,GR7–GR8,172-173,Восстановить диалог о совпадении с последующей аудиопроверкой,reference
+spot9-giu3-4,3,Grammar in Use,4,47,46,B1,past_perfect_contrast,gap,GR8–GR9,173-174,Отделить процесс от завершённого действия до события в прошлом,reference
+spot9-giu3-5,3,Grammar in Use,5,47,46,A2,past_time_markers,build,GR7–GR9,172-174,Написать о себе с опорой на указатели времени,reference
+spot9-giu3-6,3,Grammar in Use,6,47,46,B1,used_to,gap,GR9,174,Выбрать форму для прошлых привычек и проверить допустимость would,reference
+spot9-giu3-7,3,Grammar in Use,7,47,46,B1,used_to,listen,GR9,174,Распознать детские привычки двух собеседников по аудиозаписи,reference
+spot9-giu3-8,3,Grammar in Use,8,47,46,B1,used_to,dialogue,GR9,174,Сравнить воспоминания о детстве,reference
+spot9-giu3-9,3,Grammar in Use,9,47,46,B1,past_mixed,gap,GR7–GR9,172-174,Подобрать глаголы и времена для истории о необычной встрече,reference
+spot9-giu3-10,3,Grammar in Use,10,47,46,B1,past_mixed,write,GR7–GR9,172-174,Написать письмо о странном происшествии в прошлом,reference
+spot9-giu4-1,4,Grammar in Use,1,62,61,B1,future_forms,analyse,62,61,Разобрать способы выражения будущего и найти их в письме,reference
+spot9-giu4-2,4,Grammar in Use,2,62,61,A2,will_going_to,gap,GR9–GR10,174-175,Различить спонтанное решение и намерение,reference
+spot9-giu4-3,4,Grammar in Use,3,62,61,B1,future_forms,choice,62,61,Сравнить способы описания предстоящих событий,reference
+spot9-giu4-4,4,Grammar in Use,4,63,62,B1,future_forms,listen,GR9–GR10,174-175,Распознать в записи планы и надежды и сопоставить их со своими,reference
+spot9-giu4-5,4,Grammar in Use,5,63,62,B1,future_process_or_result,gap,GR10,175,Различить действие в процессе и завершение к сроку,reference
+spot9-giu4-6,4,Grammar in Use,6,63,62,B1,future_process_or_result,dialogue,GR10,175,Обсудить планы на выходные и результаты к сроку,reference
+spot9-giu4-7,4,Grammar in Use,7,63,62,B1,future_time_clauses,gap,GR10,175,Различить придаточные времени и косвенный вопрос о будущем,reference
+spot9-giu4-8,4,Grammar in Use,8,63,62,B1,future_time_clauses,build,GR10,175,Завершить предложения о будущих действиях,reference
+spot9-giu4-9,4,Grammar in Use,9,63,62,B1,purpose_clauses,choice,GR10,175,Выбрать союз для цели или предосторожности,reference
+spot9-giu4-10,4,Grammar in Use,10,63,62,B1,result_clauses,gap,GR10–GR11,175-176,Вставить so или such перед описанием результата,reference
+spot9-giu5-1,5,Grammar in Use,1,78,77,B1,comparisons,choice,GR11,176,Узнать формы сравнения в музыкальной викторине,reference
+spot9-giu5-2,5,Grammar in Use,2,78,77,A2,comparisons,analyse,GR11,176,Заполнить таблицу сравнительных и превосходных форм,reference
+spot9-giu5-3,5,Grammar in Use,3,78,77,B1,comparisons,gap,GR11,176,Образовать степени сравнения с нужными служебными словами,reference
+spot9-giu5-4,5,Grammar in Use,4,79,78,B1,comparisons,analyse,GR11,176,Сравнить способы выражения сходства и изменения признака,reference
+spot9-giu5-5,5,Grammar in Use,5,79,78,B1,comparisons,gap,GR11,176,Восстановить сравнительные формы в диалогах,reference
+spot9-giu5-6,5,Grammar in Use,6,79,78,A2,comparisons,dialogue,GR11,176,Сравнить знакомых по заданным качествам,reference
+spot9-giu5-7,5,Grammar in Use,7,79,78,B2,gradable_adjectives,choice,79,78,Сопоставить градуируемые и предельные признаки с усилителями,reference
+spot9-giu5-8,5,Grammar in Use,8,79,78,B1,comparisons,write,GR11,176,Подготовить викторину об исполнителях со степенями сравнения,reference
+spot9-giu6-1,6,Grammar in Use,1,94,93,B1,passive_voice,analyse,GR12–GR13,177-178,Найти пассивные конструкции в описании башни и заполнить таблицу,reference
+spot9-giu6-2,6,Grammar in Use,2,94,93,B1,passive_voice,rewrite,GR12–GR13,177-178,"Перестроить предложения в пассив и решить, когда указать деятеля",reference
+spot9-giu6-3,6,Grammar in Use,3,95,94,B1,passive_voice,gap,GR12–GR13,177-178,Восстановить пассивные формы в викторине с аудиопроверкой,reference
+spot9-giu6-4,6,Grammar in Use,4,95,94,B1,passive_voice,rewrite,GR12–GR13,177-178,Развернуть краткие объявления в полные предложения,reference
+spot9-giu6-5,6,Grammar in Use,5,95,94,B1,causative_have,analyse,GR13,178,Различить самостоятельное действие и заказ услуги,reference
+spot9-giu6-6,6,Grammar in Use,6,95,94,B1,causative_have,rewrite,GR13,178,Передать выполнение работы другим человеком,reference
+spot9-giu6-7,6,Grammar in Use,7,95,94,B1,passive_voice,build,GR12–GR13,177-178,Описать этапы ремонта по временным подсказкам,reference
+spot9-giu6-8,6,Grammar in Use,8,95,94,B1,question_words_ever,gap,95,94,Подобрать слово с окончанием -ever по значению,reference
+spot9-giu6-9,6,Grammar in Use,9,95,94,B1,passive_voice,write,GR12–GR13,177-178,Подготовить собственную викторину о памятниках,reference
+spot9-giu7-1,7,Grammar in Use,1,110,109,B1,conditional_types,match,110,109,Сопоставить четыре типа условий со значениями и заполнить таблицу,reference
+spot9-giu7-2,7,Grammar in Use,2,110,109,B1,if_unless,analyse,GR14–GR15,179-180,Сравнить формулировки с if и unless,reference
+spot9-giu7-3,7,Grammar in Use,3,110,109,B1,if_unless,match,GR14–GR15,179-180,Соединить условие со следствием и выбрать союз,reference
+spot9-giu7-4,7,Grammar in Use,4,110,109,B1,conditional_types,gap,110,109,Определить тип условия и раскрыть скобки,reference
+spot9-giu7-5,7,Grammar in Use,5,111,110,B2,conditional_types,gap,GR14–GR15,179-180,Определить реальность ситуации и подходящую форму глагола,reference
+spot9-giu7-6,7,Grammar in Use,6,111,110,B1,conditional_types,build,110,109,Ответить на вопросы о реальных и воображаемых условиях,reference
+spot9-giu7-7,7,Grammar in Use,7,111,110,B1,second_conditional,dialogue,GR14–GR15,179-180,Обсудить возможное поведение в воображаемой ситуации,reference
+spot9-giu7-8,7,Grammar in Use,8,111,110,B1,conditional_types,build,110,109,Придумать следствие для каждого условия,reference
+spot9-giu7-9,7,Grammar in Use,9,111,110,B2,wishes,analyse,GR15,180,Сопоставить сожаления о настоящем и прошлом,reference
+spot9-giu7-10,7,Grammar in Use,10,111,110,B2,wishes,build,GR15,180,Выразить желания персонажа с опорой на иллюстрации,reference
+spot9-giu7-11,7,Grammar in Use,11,111,110,B2,wishes,rewrite,GR15,180,Переформулировать сожаления с I wish и If only,reference
+spot9-giu7-12,7,Grammar in Use,12,111,110,B2,wishes,write,GR15,180,Составить личные высказывания о желаниях и сожалениях,reference
+spot9-giu8-1,8,Grammar in Use,1,126,125,B1,reported_statements,analyse,GR17–GR18,182-183,"Различить прямую и косвенную речь, восстановить таблицу",reference
+spot9-giu8-2,8,Grammar in Use,2,126,125,B1,reported_statements,choice,GR17–GR18,182-183,Восстановить исходные реплики по пересказу,reference
+spot9-giu8-3,8,Grammar in Use,3,126,125,A2,say_tell,gap,GR17,182,Выбрать глагол сообщения и пересказать фразы,reference
+spot9-giu8-4,8,Grammar in Use,4,126,125,B1,reported_requests,dialogue,GR19,184,Дать команды и передать их в косвенной речи,reference
+spot9-giu8-5,8,Grammar in Use,5,127,126,B1,reported_statements,rewrite,GR17–GR18,182-183,Передать полученное сообщение третьему лицу,reference
+spot9-giu8-6,8,Grammar in Use,6,127,126,B1,reported_questions,rewrite,GR19,184,Применить порядок слов косвенного вопроса к беседе с врачом,reference
+spot9-giu8-7,8,Grammar in Use,7,127,126,B2,reporting_verbs,rewrite,GR18–GR20,183-185,Выбрать конструкцию после глагола сообщения,reference
+spot9-giu8-8,8,Grammar in Use,8,127,126,A2,indefinite_pronouns,gap,GR20–GR21,185-186,Вставить неопределённые местоимения и производные слова,reference
+spot9-giu8-9,8,Grammar in Use,9,127,126,B1,reported_statements,write,GR17–GR19,182-184,Написать пересказ беседы о несчастном случае,reference
+spot9-gc1-1,1,Grammar Check,1,138,136,B1,present_mixed,choice,GR1–GR3,166-168,Выбрать настоящее время по контексту,reference
+spot9-gc1-2,1,Grammar Check,2,138,136,B1,present_mixed,gap,GR1–GR3,166-168,Поставить глаголы в форму настоящего времени в диалогах,reference
+spot9-gc1-3,1,Grammar Check,3,138,136,A1,present_simple_questions,dialogue,GR1,166,Спросить о распорядке дня и ответить,reference
+spot9-gc1-4,1,Grammar Check,4,138,136,B1,present_mixed,gap,GR1–GR3,166-168,Восстановить времена в письме о празднике,reference
+spot9-gc1-5,1,Grammar Check,5,138,136,B1,present_perfect_duration_result,dialogue,GR2–GR3,167-168,Сопоставить длительность занятия и достигнутый результат по таблице,reference
+spot9-gc1-6,1,Grammar Check,6,139,137,A1,frequency_adverbs,build,GR1,166,Описать привычки с наречиями частотности,reference
+spot9-gc1-7,1,Grammar Check,7,139,137,A2,frequency_adverbs,dialogue,GR1,166,Задать вопросы о частоте действий и заполнить анкету,reference
+spot9-gc1-8,1,Grammar Check,8,139,137,B1,relative_clauses,gap,GR4–GR5,169-170,Вставить относительные местоимения в текст о фестивале,reference
+spot9-gc1-9,1,Grammar Check,9,139,137,B1,relative_clauses,rewrite,GR4–GR5,169-170,Объединить предложения и определить вид придаточного,reference
+spot9-gc2-1,2,Grammar Check,1,140,138,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Выбрать форму второго глагола после разных конструкций,reference
+spot9-gc2-2,2,Grammar Check,2,140,138,B1,infinitive_or_ing,choice,GR5–GR7,170-172,"Различить инфинитив с to, без to и форму на -ing",reference
+spot9-gc2-3,2,Grammar Check,3,140,138,B1,infinitive_or_ing,build,GR5–GR7,170-172,По опорам составить рассказ о работе ветеринара,reference
+spot9-gc2-4,2,Grammar Check,4,140,138,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Восстановить глагольные формы в советах о домашних делах,reference
+spot9-gc2-5,2,Grammar Check,5,140,138,B1,infinitive_or_ing,match,GR5–GR7,170-172,Соединить части предложений по модели управления глагола,reference
+spot9-gc2-6,2,Grammar Check,6,141,139,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Дополнить вопросы о жилье и рассказать о своих предпочтениях,reference
+spot9-gc2-7,2,Grammar Check,7,141,139,B1,infinitive_or_ing,gap,GR5–GR7,170-172,Подобрать формы глаголов в письме о поездке,reference
+spot9-gc2-8,2,Grammar Check,8,141,139,A2,too_enough,build,GR7,172,"Описать по картинкам, чего слишком много или достаточно",reference
+spot9-gc2-9,2,Grammar Check,9,141,139,A2,too_enough,build,GR7,172,Описать недостатки дома с too и enough,reference
+spot9-gc3-1,3,Grammar Check,1,142,140,A2,past_simple_continuous,gap,GR7–GR8,172-173,Отличить фоновое действие от события в рассказе,reference
+spot9-gc3-2,3,Grammar Check,2,142,140,B1,past_perfect_contrast,choice,GR8–GR9,173-174,Различить результат и длительность до момента в прошлом,reference
+spot9-gc3-3,3,Grammar Check,3,142,140,B1,past_mixed,match,GR7–GR9,172-174,Соединить части высказываний и поставить глаголы в прошедшее время,reference
+spot9-gc3-4,3,Grammar Check,4,142,140,B1,past_mixed,gap,GR7–GR9,172-174,Определить порядок событий и формы прошедшего времени,reference
+spot9-gc3-5,3,Grammar Check,5,142,140,B1,past_mixed,correct,GR7–GR9,172-174,Исправить ошибки в формах прошедшего времени,reference
+spot9-gc3-6,3,Grammar Check,6,143,141,B1,past_mixed,gap,GR7–GR9,172-174,Заполнить пропуски в письме о сне,reference
+spot9-gc3-7,3,Grammar Check,7,143,141,B1,past_mixed,write,GR7–GR9,172-174,Построить рассказ по опорным словам и связкам,reference
+spot9-gc3-8,3,Grammar Check,8,143,141,B1,used_to,rewrite,GR9,174,Сопоставить прошлые и нынешние привычки с used to,reference
+spot9-gc3-9,3,Grammar Check,9,143,141,B1,used_to,gap,GR9,174,Сравнить used to и would на примере перемен в жизни,reference
+spot9-gc4-1,4,Grammar Check,1,144,142,B1,future_forms,gap,GR9–GR10,174-175,"Различить планы, расписания и решения по иллюстрациям",reference
+spot9-gc4-2,4,Grammar Check,2,144,142,B1,future_forms,choice,GR9–GR10,174-175,Выбрать форму будущего в коротких ситуациях,reference
+spot9-gc4-3,4,Grammar Check,3,144,142,B2,future_mixed,gap,62,61,Восстановить будущие времена в письме о проекте,reference
+spot9-gc4-4,4,Grammar Check,4,144,142,B2,future_duration_result,gap,62,61,Описать процесс и результат к указанному часу по таблице,reference
+spot9-gc4-5,4,Grammar Check,5,145,143,B2,future_duration_result,gap,62,61,"Различить Future Continuous, Perfect и Perfect Continuous в диалогах",reference
+spot9-gc4-6,4,Grammar Check,6,145,143,B1,future_time_clauses,build,GR10,175,Связать два будущих события союзом времени,reference
+spot9-gc4-7,4,Grammar Check,7,145,143,B1,future_time_clauses,choice,GR10,175,Выбрать союз и время глагола в придаточном,reference
+spot9-gc4-8,4,Grammar Check,8,145,143,B1,purpose_clauses,choice,GR10,175,Сопоставить конструкции цели и меры предосторожности,reference
+spot9-gc4-9,4,Grammar Check,9,145,143,B2,result_clauses,rewrite,GR10–GR11,175-176,Передать следствие с помощью so или such,reference
+spot9-gc5-1,5,Grammar Check,1,146,144,B1,comparisons,gap,GR11,176,Образовать степени сравнения в описании художницы,reference
+spot9-gc5-2,5,Grammar Check,2,146,144,B1,comparisons,choice,GR11,176,Выбрать конструкцию сравнения и усилитель,reference
+spot9-gc5-3,5,Grammar Check,3,146,144,A2,comparisons,build,GR11,176,Сравнить трёх людей по таблице качеств,reference
+spot9-gc5-4,5,Grammar Check,4,146,144,B1,comparisons,correct,GR11,176,Найти лишнее слово в сравнительной конструкции,reference
+spot9-gc5-5,5,Grammar Check,5,146,144,B1,comparisons,gap,GR11,176,Изменить прилагательные и наречия в диалогах,reference
+spot9-gc5-6,5,Grammar Check,6,147,145,A2,comparisons,build,GR11,176,Сравнить известных людей по предложенным признакам,reference
+spot9-gc5-7,5,Grammar Check,7,147,145,B2,gradable_adjectives,choice,79,78,Подобрать усилитель к обычному или предельному признаку,reference
+spot9-gc5-8,5,Grammar Check,8,147,145,B2,gradable_adjectives,write,79,78,Составить короткую рецензию с наречиями степени,reference
+spot9-gc5-9,5,Grammar Check,9,147,145,B1,preferences,gap,GR12,177,Выразить предпочтение через prefer и would rather в интервью,reference
+spot9-gc5-10,5,Grammar Check,10,147,145,B1,preferences,dialogue,GR12,177,Обсудить альтернативы и выразить предпочтения,reference
+spot9-gc6-1,6,Grammar Check,1,148,146,B1,passive_voice,gap,GR12–GR13,177-178,Восстановить формы страдательного залога в диалогах,reference
+spot9-gc6-2,6,Grammar Check,2,148,146,B1,passive_voice,gap,GR12–GR13,177-178,Построить пассивные конструкции в разных временах,reference
+spot9-gc6-3,6,Grammar Check,3,148,146,B1,passive_voice,build,GR12–GR13,177-178,Описать памятник по фактам в страдательном залоге,reference
+spot9-gc6-4,6,Grammar Check,4,148,146,B1,causative_have,build,GR13,178,"Описать по картинкам, что сделано по заказу",reference
+spot9-gc6-5,6,Grammar Check,5,149,147,B2,causative_have,rewrite,GR13,178,Переформулировать ситуации с have something done,reference
+spot9-gc6-6,6,Grammar Check,6,149,147,B1,question_words_ever,choice,95,94,"Различить формы whoever, whichever, whatever и другие слова с -ever",reference
+spot9-gc6-7,6,Grammar Check,7,149,147,B1,reflexive_pronouns,gap,GR14,179,Определить возвратное или усилительное значение местоимений,reference
+spot9-gc6-8,6,Grammar Check,8,149,147,B1,reflexive_pronouns,dialogue,GR13–GR14,178-179,"Спросить, сделал ли человек что-то сам или заказал услугу",reference
+spot9-gc7-1,7,Grammar Check,1,150,148,B1,conditional_types,build,110,109,Построить условия и различить их типы,reference
+spot9-gc7-2,7,Grammar Check,2,150,148,B2,conditional_types,rewrite,GR14–GR15,179-180,Преобразовать ситуации в условные предложения по иллюстрациям,reference
+spot9-gc7-3,7,Grammar Check,3,150,148,B1,if_unless,gap,GR14–GR15,179-180,Выбрать if или unless по смыслу,reference
+spot9-gc7-4,7,Grammar Check,4,150,148,B2,third_conditional,build,GR14–GR15,179-180,Восстановить цепочку нереальных событий в прошлом,reference
+spot9-gc7-5,7,Grammar Check,5,151,149,B1,conditional_types,choice,GR14–GR15,179-180,Выбрать форму глагола по типу условия в диалоге,reference
+spot9-gc7-6,7,Grammar Check,6,151,149,B2,wishes,gap,GR15,180,Выразить желание или сожаление в разных временах,reference
+spot9-gc7-7,7,Grammar Check,7,151,149,B2,wishes,rewrite,GR15,180,Передать сожаление через I wish,reference
+spot9-gc7-8,7,Grammar Check,8,151,149,B2,wishes,build,GR15,180,Сформулировать желание персонажа и определить время,reference
+spot9-gc7-9,7,Grammar Check,9,151,149,B1,modals,choice,GR15–GR16,180-181,Выбрать модальный глагол и объяснить выбор,reference
+spot9-gc8-1,8,Grammar Check,1,152,150,B1,reported_statements,rewrite,GR17–GR18,182-183,Передать рассказы участников в косвенной речи,reference
+spot9-gc8-2,8,Grammar Check,2,152,150,A2,say_tell,gap,GR17,182,Выбрать say или tell и форму глагола,reference
+spot9-gc8-3,8,Grammar Check,3,152,150,B1,reported_statements,choice,GR17–GR18,182-183,Согласовать времена и восстановить прямую речь,reference
+spot9-gc8-4,8,Grammar Check,4,152,150,B1,reported_requests,rewrite,GR19,184,Передать просьбы и команды в косвенной речи,reference
+spot9-gc8-5,8,Grammar Check,5,153,151,B1,reported_questions,rewrite,GR19,184,Преобразовать прямые вопросы в косвенные,reference
+spot9-gc8-6,8,Grammar Check,6,153,151,B1,reported_questions,rewrite,GR19,184,Пересказать вопросы из интервью о спорте,reference
+spot9-gc8-7,8,Grammar Check,7,153,151,B2,reporting_verbs,rewrite,GR18–GR20,183-185,Выбрать вводный глагол по цели высказывания,reference
+spot9-gc8-8,8,Grammar Check,8,153,151,A2,indefinite_pronouns,choice,GR20–GR21,185-186,Различить неопределённые местоимения и наречия,reference
+spot9-gc8-9,8,Grammar Check,9,153,151,B1,question_tags,match,GR21–GR22,186-187,Подобрать окончания разделительных вопросов,reference
+spot9-gc8-10,8,Grammar Check,10,153,151,B1,question_tags,correct,GR21–GR22,186-187,Исправить ошибки в разделительных вопросах,reference
