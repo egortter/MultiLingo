@@ -1,0 +1,90 @@
+diff --git a/web_demo/static/listening.html b/web_demo/static/listening.html
+--- a/web_demo/static/listening.html
++++ b/web_demo/static/listening.html
+@@ -8,9 +8,9 @@
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/listening.css">
+-  <link rel="stylesheet" href="src/practice-picker.css">
++  <link rel="stylesheet" href="src/practice-picker.css?v=listen6">
+   <script defer src="src/header.js"></script>
+   <script defer src="src/api.js"></script>
+-  <script defer src="src/practice-picker.js"></script>
+-  <script defer src="src/listening.js"></script>
++  <script defer src="src/practice-picker.js?v=listen6"></script>
++  <script defer src="src/listening.js?v=listen6"></script>
+ </head>
+ <body data-page="listening">
+diff --git a/web_demo/static/src/listening.js b/web_demo/static/src/listening.js
+--- a/web_demo/static/src/listening.js
++++ b/web_demo/static/src/listening.js
+@@ -490,4 +490,5 @@
+       } catch { /* Drafts are optional. */ }
+       picker = createPracticePicker({
++        inlineTypes: true,
+         items: catalog, describe, select: navigate, randomItem: randomSet, hasHistory: !!history,
+         onBrowse() { track.pause(); stopLine(); timers.get(task).pause(); },
+diff --git a/tests/practice-picker-ui.test.cjs b/tests/practice-picker-ui.test.cjs
+--- a/tests/practice-picker-ui.test.cjs
++++ b/tests/practice-picker-ui.test.cjs
+@@ -95,7 +95,7 @@
+     errors.push("Unexpected request " + method + " " + url);
+     return new Response(null, { status: 500 });
+   };
+-  const scripts = [...doc.querySelectorAll("script[src]")].map(node => node.getAttribute("src"));
++  const scripts = [...doc.querySelectorAll("script[src]")].map(node => node.getAttribute("src").split("?")[0]);
+   assert.ok(scripts.indexOf("src/practice-picker.js") >= 0);
+   assert.ok(scripts.indexOf("src/practice-picker.js") < scripts.indexOf("src/" + name + ".js"));
+   for (const script of ["api", "practice-picker", name, "selection"]) {
+@@ -479,19 +479,46 @@
+ test("Listening сочетает фильтр типа задания с поиском и завершённостью", async t => {
+   const ui = await page(t, "listening");
+   ui.open();
+-  const group = ui.get("practice-group");
++  assert.equal(ui.get("practice-group"), null);
++  const group = ui.get("practice-types");
++  assert.equal(group.getAttribute("role"), "radiogroup");
+   assert.equal(group.hidden, false);
+-  assert.equal(group.options.length, 3);
+-  group.selectedIndex = 1;
+-  group.dispatchEvent(new ui.w.Event("change"));
++  const types = [...group.querySelectorAll('input[type="radio"]')];
++  assert.equal(types.length, 3);
++  assert.ok(types[0].checked);
++  types[1].click();
+   assert.deepEqual(ui.ids(), ["1-101", "1-202"]);
+   ui.filter("todo");
+   assert.deepEqual(ui.ids(), ["1-202"]);
+   ui.search("303");
+   assert.deepEqual(ui.ids(), []);
+-  group.selectedIndex = 2;
+-  group.dispatchEvent(new ui.w.Event("change"));
++  types[2].click();
+   assert.deepEqual(ui.ids(), ["2-303"]);
++});
++
++test("Listening показывает все 27 заданий и сбрасывает тип при повторном открытии", async t => {
++  const previous = { listening: { "3-9-4910": { score: 4, total: 7 } } };
++  const ui = await page(t, "listening", { sets: bank, previous });
++  ui.open();
++  const labels = [...ui.get("practice-types").querySelectorAll("label")];
++  assert.deepEqual(labels.map(el => el.textContent), ["All types", "1 · Matching", "2 · Dialogue", "3–9 · Questions"]);
++  for (let i = 0; i < 3; i++) {
++    labels[i + 1].click();
++    assert.deepEqual(ui.ids(), listeningSets.map(set => set[i]).sort());
++  }
++  assert.deepEqual([...ui.get("practice-filters").querySelectorAll("span")].map(el => el.textContent), ["9", "8", "1"]);
++  ui.search("vintage");
++  assert.deepEqual(ui.ids(), ["3-9-4956"]);
++  ui.filter("done");
++  assert.deepEqual(ui.ids(), []);
++  ui.search("4910");
++  assert.deepEqual(ui.ids(), ["3-9-4910"]);
++  ui.dialog.close();
++  ui.open();
++  assert.ok(labels[0].querySelector("input").checked);
++  assert.equal(ui.get("practice-search").value, "");
++  assert.equal(ui.rows().length, 27);
++  assert.equal(ui.calls.some(([method]) => method === "POST"), false);
+ });
+
+ test("Speaking не засчитывает нераспознанную запись, но засчитывает расшифровку при сбое оценки", async t => {

@@ -51,6 +51,10 @@
 
 В основной ветке пока нет шаблона персонального урока. Для установленной версии до обновления меню патч [personal-picker.patch](../ops/personal-picker.patch) подключает общий компонент в `web_demo/static/lesson.html` и `src/lesson.js`. Его нужно проверить через `git apply --check` в отдельной копии выпуска до замены этих двух файлов. В новом серверном наложении изменения уже есть. Повторно применять патч к нему не нужно. Общие файлы `practice-picker.js` и `practice-picker.css` используются также в Listening и Speaking.
 
+В Listening выбор типа расположен под поиском. При ширине экрана до 520 пикселей кнопки занимают два ряда. Выбор типа сужает список и счётчики по статусу. При повторном открытии видны все типы.
+
+Файлы Listening и тесты аудирования пока живут в отдельной ветке. В сборке с файлами этой ветки (`89f4c6e`) и общим компонентом этой версии выполните `git apply --check ops/listening-picker.patch`, затем `git apply ops/listening-picker.patch`. Для проверки запустите `node --test tests/practice-picker-ui.test.cjs tests/audio-progress-ui.test.cjs` с jsdom. Переменная `MULTILINGO_STATIC` задаёт путь к собранной папке `web_demo/static`. Серверное обновление уже включает изменения шаблона и скрипта Listening.
+
 Для проверки запустите в `web_demo` команду `python -B -m unittest -q test_textbooks test_textbook_sources`. Из корня репозитория запустите `node --test tests/textbook*.test.cjs tests/personal-picker.test.cjs` с установленным jsdom. Для проверки с собранными шаблонами персонального урока задайте `MULTILINGO_PERSONAL_STATIC` с путём к каталогу `web_demo/static` проверяемого выпуска.
 
 ## Когда полезен поиск

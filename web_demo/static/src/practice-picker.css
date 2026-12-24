@@ -140,6 +140,15 @@ html:has(#practice-library[open]) { overflow: hidden; }
   #practice-types span { padding-inline: 5px; font-size: 13px; }
 }
 
+/* Listening keeps the numbered task types below a full-width search field. */
+.listening .practice-query { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+.listening #practice-types span { min-height: 40px; padding-inline: 8px; }
+@media (max-width: 520px) {
+  .listening .practice-query { gap: 8px; margin-bottom: 8px; }
+  .listening #practice-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .listening #practice-types span { font-size: 13px; padding-inline: 4px; }
+}
+
 #practice-filters { gap: 5px; background: var(--buddy-soft); padding: 4px; border-radius: 20px; }
 #practice-filters button {
   flex: auto; padding: 7px 5px; border-radius: 18px;
