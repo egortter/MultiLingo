@@ -33,7 +33,7 @@ function showHeader(page) {
           <span>Progress</span>
         </a>
         <a class="profile" href="start.html" ${current("start")} aria-label="Profile">
-          <img src="assets/avatar.svg" alt="" width="36" height="36">
+          <img src="assets/avatars/mochi.webp" alt="" width="36" height="36">
           <span>Profile</span>
         </a>
         <a id="signin" class="sign-in" href="auth.html">Sign in</a>
@@ -58,11 +58,20 @@ async function setupAccount() {
     return;
   }
   if (session.mode === "anonymous") return goToPage("auth.html#login");
-  if (session.mode === "guest" && document.body.dataset.page === "start") {
-    const note = document.querySelector("#questions #status");
-    if (note) note.textContent = "Use made-up details for this demo. Guest profiles are temporary.";
+  const onProfile = document.body.dataset.page === "start";
+  if (session.mode === "guest") {
+    if (onProfile) {
+      const note = document.querySelector("#questions #status");
+      if (note) note.textContent = "Use made-up details for this demo. Guest profiles are temporary.";
+    } else {
+      try { showProfileAvatar((await api("/api/me")).avatar); }
+      catch { /* Гостевая страница доступна и без портрета. */ }
+    }
+    return;
   }
   if (session.mode !== "signed") return;
+  // В профиле ответ /auth/session может прийти уже после смены аватара.
+  if (!onProfile) showProfileAvatar(session.avatar);
 
   document.querySelector("#signin").hidden = true;
   document.querySelector(".progress-link").hidden = false;

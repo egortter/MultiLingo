@@ -73,6 +73,7 @@ nav a { color: #4a4a49; }
 nav a:hover, .profile:hover { background: #f5f5f1; }
 nav a[aria-current], .profile[aria-current] { color: var(--ink); background: var(--yellow); font-weight: 660; }
 .profile { padding: 5px 11px 5px 5px; gap: 10px; }
+.profile img:first-child { border-radius: 50%; background: white; padding: 2px; object-fit: contain; }
 .profile .icon { width: 17px; height: 17px; margin-left: -5px; }
 .back { width: fit-content; gap: 8px; margin-bottom: 20px; font-weight: 550; color: var(--muted); }
 .back:hover { color: var(--ink); }

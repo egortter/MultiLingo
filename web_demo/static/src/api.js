@@ -66,12 +66,27 @@ async function api(path, { method = "GET", body } = {}) {
   }
 }
 
+// Только имена из каталога могут попасть в адрес картинки.
+const avatarLevels = {
+  mochi: "A1", sprout: "A1", maple: "A1", glow: "A2",
+  misty: "B1", ember: "B2", nova: "C1", halo: "C2",
+};
+
+function avatarPath(id) {
+  return "assets/avatars/" + (Object.hasOwn(avatarLevels, id) ? id : "mochi") + ".webp";
+}
+
+function showProfileAvatar(id) {
+  const image = document.querySelector("#site-header .profile img");
+  if (image) image.src = avatarPath(id);
+}
+
 // Только отсутствие маршрута означает, что запущен прежний учебный пример.
 async function getSession() {
   try {
     const session = await api("/api/auth/session");
     if (session?.authenticated !== true) throw new Error("Invalid session");
-    return { mode: "signed" };
+    return { mode: "signed", avatar: session.avatar };
   } catch (error) {
     if (error.status === 401) return { mode: "anonymous" };
     if (error.status === 404 || error.status === 405) return { mode: "guest" };

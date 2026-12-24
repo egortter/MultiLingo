@@ -7,6 +7,7 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/placement.css">
+  <link rel="stylesheet" href="src/avatars.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="start">
@@ -14,23 +15,25 @@
   <main class="wrap narrow">
     <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
     <section class="paper intro">
-      <div class="lesson-band">
+      <div class="lesson-band profile-banner">
         <div>
-          <p class="eyebrow" lang="en">Welcome to Multilingo</p>
-          <h1>Tell us about yourself</h1>
+          <h1>Your profile</h1>
+          <p id="avatar-count"></p>
+          <div id="avatar-meter" aria-hidden="true"></div>
         </div>
-        <img src="assets/backpack.svg" alt="">
+        <div class="portrait">
+          <img id="avatar-preview" src="assets/avatars/mochi.webp" alt="Mochi" width="116" height="116">
+        </div>
       </div>
       <form class="sheet" id="questions" method="post" autocomplete="off">
-        <fieldset class="chips">
-          <legend>Why are you learning English?</legend>
-          <div class="options">
-            <label><input type="radio" name="goal" value="travel"><span>Travel</span></label>
-            <label><input type="radio" name="goal" value="study"><span>Study</span></label>
-            <label><input type="radio" name="goal" value="friends"><span>Making friends</span></label>
-            <label><input type="radio" name="goal" value="work"><span>Work</span></label>
-          </div>
+        <fieldset id="avatars" disabled>
+          <legend>Choose your avatar</legend>
+          <div id="avatar-options"></div>
         </fieldset>
+        <div class="avatar-actions">
+          <p id="avatar-note" role="status"></p>
+          <button type="button" class="primary" id="save-avatar" hidden>Save avatar</button>
+        </div>
         <fieldset class="chips" id="english-level">
           <legend>What’s your English level?</legend>
           <div class="options">
@@ -52,6 +55,15 @@
             <span>Take the test</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
           </button>
         </div>
+        <fieldset class="chips">
+          <legend>Why are you learning English?</legend>
+          <div class="options">
+            <label><input type="radio" name="goal" value="travel"><span>Travel</span></label>
+            <label><input type="radio" name="goal" value="study"><span>Study</span></label>
+            <label><input type="radio" name="goal" value="friends"><span>Making friends</span></label>
+            <label><input type="radio" name="goal" value="work"><span>Work</span></label>
+          </div>
+        </fieldset>
         <fieldset class="chips">
           <legend>How often would you like to study?</legend>
           <div class="options">
@@ -129,6 +141,7 @@
         </div>
         <img src="assets/compass.svg" alt="" width="124" height="102">
       </div>
+      <p id="test-unlock" hidden></p>
       <h3 class="test-score">Correct answers <span id="test-score"></span></h3>
       <ul id="test-breakdown"></ul>
       <p class="test-rule">You need 60% in each stage to move up. This grammar test estimates levels from A1 to C1.</p>

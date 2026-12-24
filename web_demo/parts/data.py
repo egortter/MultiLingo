@@ -19,6 +19,11 @@ def get_profile(user_id):
     return {**profile, **avatars.visible(choice, profile.get("english_level"))}
 
 
+def get_avatar(user_id, level):
+    with lock:
+        return avatars.visible(profiles.get(user_id, {}).get("avatar"), level)
+
+
 def save_profile(user_id, profile):
     with lock:
         updated = {**profiles.get(user_id, {}), **profile}

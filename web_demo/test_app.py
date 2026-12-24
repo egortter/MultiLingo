@@ -99,6 +99,11 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(len(game["letters"]), 5)
 
     def test_static_files(self):
+        from parts.avatars import MIN_LEVEL
+        for avatar in MIN_LEVEL:
+            response = self.student.get(f"/assets/avatars/{avatar}.webp")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.content[8:12], b"WEBP")
         for page in ("index", "lesson", "start", "vocabulary", "speaking", "games"):
             response = self.student.get("/" + page + ".html")
             self.assertEqual(response.status_code, 200)

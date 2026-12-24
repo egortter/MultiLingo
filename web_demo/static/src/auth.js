@@ -78,7 +78,7 @@ toggle.onclick = () => visible(password.type === "password");
 async function enterCourse() {
   const profile = await api("/api/me");
   if (!profile || Array.isArray(profile) || typeof profile !== "object") throw new Error("Profile unavailable");
-  goToPage(Object.keys(profile).length ? "index.html" : "start.html");
+  goToPage(Object.keys(profile).some(key => key !== "avatar") ? "index.html" : "start.html");
 }
 
 async function checkAccess() {

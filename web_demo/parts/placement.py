@@ -81,4 +81,4 @@ def install(app, current_user, data, cookie):
                 db.execute("INSERT INTO users (id) VALUES (?)", (user_id,))
                 level, by_level = bind(lambda: db)(user_id, answers)
             data.save_profile(user_id, {"english_level": level})
-        return {"level": level, "by_level": by_level, "mistakes": mistakes}
+        return {"level": level, "by_level": by_level, "mistakes": mistakes, **data.get_avatar(user_id, level)}

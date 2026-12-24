@@ -53,6 +53,7 @@ def check_placement(call, profile):
         assert [m["id"] for m in result["mistakes"]] == [e["id"] for e in answers if e["answer"] is None]
         assert all(m["selected"] is None and m["explanation"] for m in result["mistakes"])
         visible = {} if level in ("A1", "A2") else {"avatar": "misty"}
+        assert result.get("avatar") == visible.get("avatar")
         assert call("GET", "/api/me", 200).json() == {**profile, "english_level": level, **visible}
         assert call("GET", "/api/auth/session", 200).json() == {"authenticated": True, **visible}
         if level == "A2":
