@@ -1,0 +1,288 @@
+id,source,unit,exercise,pdf_page,estimated_level,skill_id,label,key_pdf_page,status
+esol-01-1,ESOL,Beginning 1,1,12,A1,greetings,Дополнить реплики при встрече,,reference
+esol-01-2,ESOL,Beginning 1,2,13,A1,greetings,Сопоставить приветствия и картинки,,reference
+esol-01-3,ESOL,Beginning 1,3,14,A1,greetings,Вписать недостающие реплики,,reference
+esol-02-1,ESOL,Beginning 2,1,17,A1,alphabet,Упорядочить заглавные буквы,,reference
+esol-02-2,ESOL,Beginning 2,2,18,A1,alphabet,Упорядочить строчные буквы,,reference
+esol-02-3,ESOL,Beginning 2,3,19,A1,alphabet,Найти заглавную и строчную букву в паре,,reference
+esol-02-4,ESOL,Beginning 2,4,19,A1,alphabet,Расположить имена по алфавиту,,reference
+esol-03-1,ESOL,Beginning 3,1,22,A1,cardinal_numbers,Расставить числа по порядку,,reference
+esol-03-2,ESOL,Beginning 3,2,23,A1,cardinal_numbers,Упорядочить числа прописью,,reference
+esol-03-3,ESOL,Beginning 3,3,24,A1,cardinal_numbers,Сопоставить числа и названия,,reference
+esol-03-4,ESOL,Beginning 3,4,24,A1,cardinal_numbers,Найти пары чисел и слов на карточках,,reference
+esol-04-1,ESOL,Beginning 4,1,27,A1,be_present,Вписать нужную форму be,,reference
+esol-04-2,ESOL,Beginning 4,2,27,A1,subject_pronouns,Подобрать личное местоимение к картинке,,reference
+esol-04-3,ESOL,Beginning 4,3,28,A1,be_present,Дополнить предложение с местоимением и be,,reference
+esol-04-4,ESOL,Beginning 4,4,29,A1,be_present,Выбрать форму be для каждого местоимения,,reference
+esol-05-1,ESOL,Beginning 5,1,31,A1,be_questions,Закончить вопрос с be,,reference
+esol-05-2,ESOL,Beginning 5,2,31,A1,be_questions,Подобрать ответ к вопросу с be,,reference
+esol-05-3,ESOL,Beginning 5,3,32,A2,be_questions,Ответить на отрицательный вопрос с be,,reference
+esol-05-4,ESOL,Beginning 5,4,33,A1,be_present,Дополнить фразы формами be,,reference
+esol-06-1,ESOL,Beginning 6,1,35,A1,have_present,Дополнить предложение формой have,,reference
+esol-06-2,ESOL,Beginning 6,2,35,A1,have_negative,Выбрать отрицание с have,,reference
+esol-06-3,ESOL,Beginning 6,3,36,A1,have_present,Выбрать форму have из списка,,reference
+esol-06-4,ESOL,Beginning 6,4,37,A1,have_negative,Вставить have или do в нужной форме,,reference
+esol-07-1,ESOL,Beginning 7,1,39,A1,have_questions,Найти ответы на вопросы с have,,reference
+esol-07-2,ESOL,Beginning 7,2,40,A1,colours,Сопоставить цвета и картинки,,reference
+esol-07-3,ESOL,Beginning 7,3,41,A2,be_have,Восстановить в рассказе глаголы и цвета,,reference
+esol-07-4,ESOL,Beginning 7,4,41,A2,be_have,Вписать формы be и have в текст,,reference
+esol-08-1,ESOL,Beginning 8,1,44,A1,dates_times,Сопоставить запись с часами или календарём,,reference
+esol-08-2,ESOL,Beginning 8,2,45,A1,dates_times,Упорядочить дни недели и месяцы,,reference
+esol-08-3,ESOL,Beginning 8,3,46,A1,dates_times,Ответить на вопросы о дате и времени,,reference
+esol-08-4,ESOL,Beginning 8,4,47,A1,dates_times,Разделить обозначения времени по категориям,,reference
+esol-09-1,ESOL,Beginning 9,1,49,A1,daily_routine,Подобрать действия к картинкам,,reference
+esol-09-2,ESOL,Beginning 9,2,49,A1,daily_routine,Ответить на вопросы о распорядке дня,,reference
+esol-09-3,ESOL,Beginning 9,3,50,A2,daily_routine,Восстановить порядок событий по тексту,,reference
+esol-09-4,ESOL,Beginning 9,4,51,A1,daily_routine,Сопоставить вопросы и ответы о распорядке,,reference
+esol-10-1,ESOL,Beginning 10,1,53,A1,weather,Найти слово по картинке с погодой,,reference
+esol-10-2,ESOL,Beginning 10,2,53,A1,weather,Дополнить диалог о погоде,,reference
+esol-10-3,ESOL,Beginning 10,3,54,A1,weather,Восстановить вопросы и ответы о погоде,,reference
+esol-10-4,ESOL,Beginning 10,4,55,A1,weather,Закончить разговор о погоде,,reference
+esol-11-1,ESOL,High Beginning 1,1,60,A1,greetings,Поздороваться с незнакомым человеком,,reference
+esol-11-2,ESOL,High Beginning 1,2,61,A1,greetings,Восстановить диалог с другом,,reference
+esol-11-3,ESOL,High Beginning 1,3,62,A1,greetings,Сопоставить слова по теме встречи с картинками,,reference
+esol-11-4,ESOL,High Beginning 1,4,62,A1,greetings,Вписать выражения приветствия в реплики,,reference
+esol-12-1,ESOL,High Beginning 2,1,65,A1,ordinal_numbers,Найти словесную запись порядкового числа,,reference
+esol-12-2,ESOL,High Beginning 2,2,65,A1,ordinal_numbers,Расставить порядковые числительные по порядку,,reference
+esol-12-3,ESOL,High Beginning 2,3,65,A1,ordinal_numbers,Записать порядковые числа словами,,reference
+esol-13-1,ESOL,High Beginning 3,1,68,A1,alphabet,Различить гласные и согласные,,reference
+esol-13-2,ESOL,High Beginning 3,2,69,A1,articles_a_an,Выбрать a или an перед существительным,,reference
+esol-13-3,ESOL,High Beginning 3,3,70,A1,alphabet,Восстановить порядок букв,,reference
+esol-13-4,ESOL,High Beginning 3,4,70,A1,alphabet,Повторить сортировку по алфавиту,,reference
+esol-14-1,ESOL,High Beginning 4,1,73,A1,possessives,Заполнить пропуски притяжательными местоимениями,,reference
+esol-14-2,ESOL,High Beginning 4,2,74,A1,be_questions,Выбрать ответ к вопросу с be,,reference
+esol-14-3,ESOL,High Beginning 4,3,75,A1,be_contractions,Сократить be с местоимением,,reference
+esol-14-4,ESOL,High Beginning 4,4,75,A1,be_present,Согласовать be с местоимением,,reference
+esol-15-1,ESOL,High Beginning 5,1,78,A1,be_questions,Собрать вопрос из утвердительной фразы,,reference
+esol-15-2,ESOL,High Beginning 5,2,79,A1,be_questions,Выбрать форму be для вопроса,,reference
+esol-15-3,ESOL,High Beginning 5,3,80,A1,be_questions,Составить короткие ответы с be обоих типов,,reference
+esol-15-4,ESOL,High Beginning 5,4,81,A1,be_present,Подставить местоимение или форму be,,reference
+esol-16-1,ESOL,High Beginning 6,1,83,A1,have_questions,Ответить на вопросы с do и does о наличии,,reference
+esol-16-2,ESOL,High Beginning 6,2,84,A1,have_present,Вписать have или has в рассказ,,reference
+esol-16-3,ESOL,High Beginning 6,3,85,A1,adjectives,Найти прилагательные в предложениях,,reference
+esol-16-4,ESOL,High Beginning 6,4,85,A2,be_have,Выбрать форму be или have в контексте,,reference
+esol-17-1,ESOL,High Beginning 7,1,88,A1,have_present,Соотнести местоимения с have или has,,reference
+esol-17-2,ESOL,High Beginning 7,2,89,A1,have_negative,Образовать отрицание с have,,reference
+esol-17-3,ESOL,High Beginning 7,3,90,A1,have_present,Найти нужную форму have,,reference
+esol-18-1,ESOL,High Beginning 8,1,92,A1,demonstratives,Выбрать this или that,,reference
+esol-18-2,ESOL,High Beginning 8,2,93,A1,demonstratives,Выбрать these или those,,reference
+esol-18-3,ESOL,High Beginning 8,3,94,A2,dates_times,Найти календарные термины по определениям,,reference
+esol-18-4,ESOL,High Beginning 8,4,94,A1,dates_times,Сопоставить выражения времени,,reference
+esol-19-1,ESOL,High Beginning 9,1,98,A1,prepositions_place,"Разместить предметы по указаниям с in, on, under",,reference
+esol-19-2,ESOL,High Beginning 9,2,99,A1,dates_times,Вписать названия частей дня,,reference
+esol-19-3,ESOL,High Beginning 9,3,99,A1,dates_times,Сопоставить вопросы о дате и времени с ответами,,reference
+esol-19-4,ESOL,High Beginning 9,4,100,A1,daily_routine,Подобрать ответы о распорядке дня,,reference
+esol-20-1,ESOL,High Beginning 10,1,102,A2,articles,Выбрать артикль или его отсутствие по контексту,,reference
+esol-20-2,ESOL,High Beginning 10,2,103,A2,articles,Вписать артикли в рассказ,,reference
+esol-20-3,ESOL,High Beginning 10,3,104,A1,plurals,Образовать множественное число,,reference
+esol-20-4,ESOL,High Beginning 10,4,104,A1,weather,Восстановить диалог о погоде,,reference
+esol-21-1,ESOL,Intermediate 1,1,110,A2,pronouns_context,Подобрать местоимения к участникам рассказа,,reference
+esol-21-2,ESOL,Intermediate 1,2,111,A2,pronouns_context,Самостоятельно вставить местоимения в текст,,reference
+esol-21-3,ESOL,Intermediate 1,3,112,A1,adjectives,Найти признаки предмета в предложениях,,reference
+esol-21-4,ESOL,Intermediate 1,4,112,A1,greetings,Дополнить диалог при встрече,,reference
+esol-22-1,ESOL,Intermediate 2,1,115,A2,present_continuous,Потренировать форму Present Continuous,,reference
+esol-22-2,ESOL,Intermediate 2,2,116,A2,intensifiers,Подобрать усилительные наречия,,reference
+esol-22-3,ESOL,Intermediate 2,3,117,A1,present_simple,Поставить глаголы в Present Simple,,reference
+esol-22-4,ESOL,Intermediate 2,4,117,A1,be_present,Выбрать форму be,,reference
+esol-23-1,ESOL,Intermediate 3,1,120,A2,past_simple,Потренировать прошедшее время,,reference
+esol-23-2,ESOL,Intermediate 3,2,121,A2,going_to,Собрать предложения и вопросы о планах,,reference
+esol-23-3,ESOL,Intermediate 3,3,122,A2,present_continuous_future,Описать договорённости в Present Continuous,,reference
+esol-23-4,ESOL,Intermediate 3,4,123,A2,be_tenses,Дополнить фразы формами be в разных временах,,reference
+esol-24-1,ESOL,Intermediate 4,1,125,A2,negatives,Образовать отрицательные предложения,,reference
+esol-24-2,ESOL,Intermediate 4,2,126,A2,word_order_questions,Собрать вопросы в правильном порядке,,reference
+esol-24-3,ESOL,Intermediate 4,3,127,A1,have_present,Выбрать форму have в предложении,,reference
+esol-24-4,ESOL,Intermediate 4,4,127,A1,have_negative,Различить утверждения и отрицания с have,,reference
+esol-25-1,ESOL,Intermediate 5,1,130,unknown,verb_patterns,Собрать глагольную конструкцию по ссылке,,reference
+esol-25-2,ESOL,Intermediate 5,2,131,unknown,verb_patterns,Уточнить содержание второго блока по ссылке,,reference
+esol-25-3,ESOL,Intermediate 5,3,132,unknown,verb_patterns,Уточнить содержание третьего блока по ссылке,,reference
+esol-26-1,ESOL,Intermediate 6,1,134,A2,articles,"Выбрать между a, an, the и отсутствием артикля",,reference
+esol-26-2,ESOL,Intermediate 6,2,135,A2,articles,Восстановить артикли в связном тексте,,reference
+esol-26-3,ESOL,Intermediate 6,3,136,A1,prepositions_place,Понять расположение предметов по предлогам,,reference
+esol-27-1,ESOL,Intermediate 7,1,139,A2,much_many,Выбрать much или many с учётом исчисляемости,,reference
+esol-27-2,ESOL,Intermediate 7,2,140,A2,few_little,Вписать a little или a few в рассказ,,reference
+esol-27-3,ESOL,Intermediate 7,3,141,A1,adjectives,Выделить прилагательные,,reference
+esol-27-4,ESOL,Intermediate 7,4,141,A1,plurals,Написать существительные во множественном числе,,reference
+esol-28-1,ESOL,Intermediate 8,1,144,A2,some_any,Заполнить диалог словами some и any,,reference
+esol-28-2,ESOL,Intermediate 8,2,145,A2,indefinite_pronouns,"Различить something, anything и nothing",,reference
+esol-28-3,ESOL,Intermediate 8,3,146,A1,demonstratives,Подобрать this или that по контексту,,reference
+esol-28-4,ESOL,Intermediate 8,4,147,A1,demonstratives,Подобрать these или those по контексту,,reference
+esol-29-1,ESOL,Intermediate 9,1,151,A2,prepositions_time,Подобрать предлоги времени,,reference
+esol-29-2,ESOL,Intermediate 9,2,152,A1,dates_times,Отнести обозначения времени к категориям,,reference
+esol-29-3,ESOL,Intermediate 9,3,153,A1,dates_times,Подобрать и вписать календарные слова,,reference
+esol-29-4,ESOL,Intermediate 9,4,154,A1,dates_times,Ответить на вопросы о времени,,reference
+esol-30-1,ESOL,Intermediate 10,1,156,A2,comparisons,Образовать сравнительную степень прилагательного,,reference
+esol-30-2,ESOL,Intermediate 10,2,157,A2,comparisons,Различить обычную и сравнительную формы,,reference
+esol-30-3,ESOL,Intermediate 10,3,158,A1,weather,Восстановить пропуски в диалогах о погоде,,reference
+worksheets-1-2,Borhan,1,1.2,10,B1,mixed_tenses,Выбрать время по словам-маркерам,,reference
+worksheets-1-3,Borhan,1,1.3,11,B1,mixed_tenses,Написать рассказ о своей жизни в разных временах,,reference
+worksheets-1-4,Borhan,1,1.4,12,A2,verb_questions,Составить вопросы и опросить одногруппников,,reference
+worksheets-1-5,Borhan,1,1.5,13,B1,mixed_tenses,Объяснить выбор времени в таблице,,reference
+worksheets-1-6,Borhan,1,1.6,14,B1,mixed_tenses,Найти подлежащее и объяснить время глагола,,reference
+worksheets-1-7,Borhan,1,1.7,15,B1,mixed_tenses,Проанализировать времена в рассказе,,reference
+worksheets-1-8,Borhan,1,1.8,16,B1,mixed_tenses,Заполнить пропуски и ответить полными фразами,,reference
+worksheets-1-10,Borhan,1,1.10,20,B2,reading_tenses,Связать выбор времени с содержанием статьи,,reference
+worksheets-1-11,Borhan,1,1.11,21,A2,irregular_verbs,Восстановить начальные формы неправильных глаголов,,reference
+worksheets-1-12,Borhan,1,1.12,22,B1,mixed_tenses,Исправить ошибки в базовых временах,,reference
+worksheets-1-14,Borhan,1,1.14,24,A2,past_simple,Описать жизнь до переезда,,reference
+worksheets-2-2,Borhan,2,2.2,28,B1,present_perfect_past_simple,Образовать формы Past Simple и Present Perfect,,reference
+worksheets-2-3,Borhan,2,2.3,29,A2,present_perfect_forms,Заполнить пропуски в Present Perfect,,reference
+worksheets-2-4,Borhan,2,2.4,30,B1,present_perfect_for_since,Дополнить предложения с since,,reference
+worksheets-2-5,Borhan,2,2.5,31,A2,present_perfect_duration,Записать вопросы о длительности с how long,,reference
+worksheets-2-6,Borhan,2,2.6,32,A2,past_participle,Заполнить таблицу трёх форм глагола,,reference
+worksheets-2-7,Borhan,2,2.7,33,B1,present_perfect_present_simple,Преобразовать описание настоящего с учётом прошлого,,reference
+worksheets-2-9,Borhan,2,2.9,35,B1,present_perfect_forms,Повторить третью форму глагола и Present Perfect,,reference
+worksheets-2-11,Borhan,2,2.11,37,A2,past_participle,Вписать вторую и третью формы глагола,,reference
+worksheets-2-12,Borhan,2,2.12,38,A2,present_perfect_forms,Образовать Present Perfect по заданной схеме,,reference
+worksheets-2-13,Borhan,2,2.13,39,B2,reading_tenses,Проанализировать грамматику текста и написать отклик,,reference
+worksheets-2-14,Borhan,2,2.14,40,B1,present_perfect_forms,Проверить образование Present Perfect и форм глаголов,,reference
+worksheets-2-15,Borhan,2,2.15,42,B1,present_perfect_past_simple,Выбрать время в рассказе о переезде,,reference
+worksheets-2-16,Borhan,2,2.16,43,B1,present_perfect_past_simple,Написать два абзаца с разными временными планами,,reference
+worksheets-2-17,Borhan,2,2.17,44,B1,present_perfect_already_yet,Ответить на вопросы с ever и yet по образцу с already,,reference
+worksheets-2-18,Borhan,2,2.18,45,B1,present_perfect_usage,Объяснить назначение Present Perfect в контексте,,reference
+worksheets-2-19,Borhan,2,2.19,46,B1,present_perfect_past_simple,Сопоставить события и их последствия,,reference
+worksheets-2-20,Borhan,2,2.20,47,B1,present_perfect_usage,Вписать глаголы и обосновать выбор формы,,reference
+worksheets-2-21,Borhan,2,2.21,48,A2,present_perfect_ever,Спросить собеседника о жизненном опыте,,reference
+worksheets-2-22,Borhan,2,2.22,49,B1,mixed_tenses,Восстановить формы глаголов в рассказе,,reference
+worksheets-2-23,Borhan,2,2.23,50,B1,mixed_tenses,Написать о дружбе с опорой на вопросы,,reference
+worksheets-2-25,Borhan,2,2.25,52,B1,present_perfect_simple_continuous,Сопоставить простую и длительную формы Present Perfect,,reference
+worksheets-2-26,Borhan,2,2.26,53,B1,present_perfect_continuous,Определить применимость Present Perfect Continuous,,reference
+worksheets-2-27,Borhan,2,2.27,54,B1,reading_tenses,Найти глаголы в истории и объяснить формы,,reference
+worksheets-2-28,Borhan,2,2.28,55,B1,mixed_tenses,Выбрать форму глагола из пяти возможных времён,,reference
+worksheets-2-29,Borhan,2,2.29,56,B1,present_perfect_usage,Сформулировать правила выбора времени,,reference
+worksheets-2-30,Borhan,2,2.30,57,B1,mixed_tenses,Описать достижения знакомого человека,,reference
+worksheets-2-32,Borhan,2,2.32,60,B1,present_perfect_simple_continuous,Отработать времена и формы глаголов по частям,,reference
+worksheets-2-33,Borhan,2,2.33,61,B1,mixed_tenses,Исправить ошибки в описании друга,,reference
+worksheets-2-34,Borhan,2,2.34,62,B1,present_perfect_errors,Проверить время и наречия в утверждениях и вопросах,,reference
+worksheets-2-35,Borhan,2,2.35,63,B1,mixed_tenses,Выполнить проверку выбора времени в предложениях,,reference
+worksheets-2-37,Borhan,2,2.37,67,B2,reading_grammar,Ответить на вопросы к статье и найти грамматические конструкции,,reference
+worksheets-3-2,Borhan,3,3.2,73,B1,gerund_subject,Использовать герундий в роли подлежащего,,reference
+worksheets-3-3,Borhan,3,3.3,74,B1,gerund_questions,Записать и разобрать вопросы с герундием,,reference
+worksheets-3-4,Borhan,3,3.4,75,B1,gerund_usage,Найти герундий в примерах к правилам,,reference
+worksheets-3-5,Borhan,3,3.5,76,B1,dependent_prepositions,Подобрать предлоги к заданным словам,,reference
+worksheets-3-6,Borhan,3,3.6,77,B1,gerund_prepositions,Дополнить предложения предлогами и герундием,,reference
+worksheets-3-7,Borhan,3,3.7,78,B1,gerund_questions,Ответить письменно с герундием,,reference
+worksheets-3-8,Borhan,3,3.8,79,B1,gerund_verbs,Дополнить глаголы сочетаниями с герундием,,reference
+worksheets-3-9,Borhan,3,3.9,80,A2,go_gerund,Ответить о себе с устойчивыми выражениями с go,,reference
+worksheets-3-10,Borhan,3,3.10,81,B1,gerund_usage,Дополнить разные конструкции с герундием,,reference
+worksheets-3-11,Borhan,3,3.11,82,B1,gerund_usage,Определить функцию герундия в первой подборке,,reference
+worksheets-3-12,Borhan,3,3.12,83,B1,gerund_usage,Определить функцию герундия во второй подборке,,reference
+worksheets-3-13,Borhan,3,3.13,84,B1,gerund_questions,Опросить одногруппников с опорой на герундий,,reference
+worksheets-3-14,Borhan,3,3.14,85,B1,gerund_questions,Обсудить личный опыт с герундием,,reference
+worksheets-3-15,Borhan,3,3.15,86,B1,gerund_questions,Ответить на дополнительные вопросы с герундием,,reference
+worksheets-3-17,Borhan,3,3.17,88,A2,it_is_infinitive,Дополнить конструкции с it is инфинитивом,,reference
+worksheets-3-18,Borhan,3,3.18,89,B1,infinitive_usage,Закончить фразы с инфинитивом после глагола или прилагательного,,reference
+worksheets-3-19,Borhan,3,3.19,90,B1,infinitive_object,Построить сочетание дополнения с инфинитивом,,reference
+worksheets-3-20,Borhan,3,3.20,91,A2,infinitive_purpose,Выразить цель с помощью инфинитива,,reference
+worksheets-3-21,Borhan,3,3.21,92,B1,infinitive_usage,Дополнить фразу и объяснить употребление инфинитива,,reference
+worksheets-3-22,Borhan,3,3.22,93,B1,infinitive_questions,Написать ответы с инфинитивом,,reference
+worksheets-3-23,Borhan,3,3.23,94,B1,infinitive_questions,Ответить на дополнительные вопросы с инфинитивом,,reference
+worksheets-3-24,Borhan,3,3.24,95,B1,infinitive_usage,Найти и классифицировать инфинитивы,,reference
+worksheets-3-25,Borhan,3,3.25,96,B1,gerund_infinitive,Дополнить примеры с герундиями и инфинитивами,,reference
+worksheets-3-26,Borhan,3,3.26,97,B1,gerund_infinitive,Объяснить конструкции с самопроверкой,,reference
+worksheets-3-27,Borhan,3,3.27,99,B1,gerund_infinitive,Написать ответы с подходящей неличной формой,,reference
+worksheets-3-28,Borhan,3,3.28,100,B2,reading_grammar,Прочитать внешнюю статью и написать отклик,,reference
+worksheets-3-29,Borhan,3,3.29,101,B1,gerund_infinitive,Определить форму и объяснить выбор,,reference
+worksheets-3-30,Borhan,3,3.30,102,B1,gerund_infinitive,Обсудить вопросы в группе с нужными формами,,reference
+worksheets-3-31,Borhan,3,3.31,103,B2,gerund_infinitive,Провести интервью и подготовить связный текст,,reference
+worksheets-3-32,Borhan,3,3.32,105,B1,gerund_infinitive,Разобрать вторую подборку герундиев и инфинитивов,,reference
+worksheets-3-33,Borhan,3,3.33,107,B1,gerund_infinitive,Исправить неверные формы в предложениях,,reference
+worksheets-3-34,Borhan,3,3.34,108,B1,used_to_be_used_to,Различить прежнюю привычку и состояние привычности,,reference
+worksheets-3-35,Borhan,3,3.35,109,B1,gerund_infinitive,Написать ответы с учётом времени и неличной формы,,reference
+worksheets-3-36,Borhan,3,3.36,110,B2,reading_grammar,Разобрать статью о двуязычии и ответить на вопросы,,reference
+worksheets-3-37,Borhan,3,3.37,112,B2,reading_grammar,Записать мысли до чтения и проанализировать статью,,reference
+worksheets-4-1,Borhan,4,4.1,114,B1,modals_obligation,Обсудить обязательства и ожидания по ситуациям,,reference
+worksheets-4-2,Borhan,4,4.2,117,A2,must_have_to,Различить личную необходимость и требование,,reference
+worksheets-4-4,Borhan,4,4.4,119,A2,can_could_may,Сформулировать полные ответы с модальными глаголами,,reference
+worksheets-4-8,Borhan,4,4.8,123,B1,should_had_better,Дать совет или предостережение в диалоге,,reference
+worksheets-4-9,Borhan,4,4.9,124,A2,modals_meaning,Найти модальные глаголы и определить значения,,reference
+worksheets-4-11,Borhan,4,4.11,126,B1,modals_negatives,Ответить на вопросы отрицательными формами,,reference
+worksheets-4-12,Borhan,4,4.12,127,B1,modals_negatives,Различить значения модальных отрицаний,,reference
+worksheets-4-14,Borhan,4,4.14,129,B1,modals_meaning,Найти модальную конструкцию и объяснить смысл,,reference
+worksheets-4-15,Borhan,4,4.15,130,B1,modals_possibility,Различить уверенные и возможные планы,,reference
+worksheets-4-16,Borhan,4,4.16,131,B1,must_deduction,Сделать вывод по признакам с помощью must,,reference
+worksheets-4-17,Borhan,4,4.17,132,B1,polite_requests,Выразить просьбу вежливее с модальным глаголом,,reference
+worksheets-4-18,Borhan,4,4.18,134,B1,modals_meaning,Определить значение модального глагола в первой подборке,,reference
+worksheets-4-20,Borhan,4,4.20,136,B1,modals_meaning,Определить значение модального глагола во второй подборке,,reference
+worksheets-4-22,Borhan,4,4.22,140,B1,modals_meaning,Определить значение модального глагола в третьей подборке,,reference
+worksheets-4-24,Borhan,4,4.24,142,B1,modals_errors,Исправить ошибки в употреблении модальных глаголов,,reference
+worksheets-4-26,Borhan,4,4.26,146,B2,reading_grammar,Разобрать риторические приёмы и грамматику речи,,reference
+advanced-u1-discussion,Al Haider,Unit 1,Discussion,9,B1,discussion_beaches,Обсудить поездки на побережье и ответы однокурсников,,reference
+advanced-c1-1,Al Haider,Chapter 1,1,10,B1,clause_identification,Разграничить главные и придаточные части,112,reference
+advanced-c1-2,Al Haider,Chapter 1,2,11,B1,sentence_fragments,Отличить полные предложения от фрагментов,112,reference
+advanced-c1-3,Al Haider,Chapter 1,3,11,B2,listening_ocean_currents,Понять объяснение океанических течений на слух,112,reference
+advanced-c1-4,Al Haider,Chapter 1,4,12,B2,reading_ocean_currents,Извлечь сведения о течениях из учебного текста,113,reference
+advanced-c1-5,Al Haider,Chapter 1,5,13,B2,sentence_fragments,Исправить незаконченные предложения в пересказе,,reference
+advanced-c1-verbs,Al Haider,Chapter 1,Irregular verbs 1,14,A2,irregular_verbs,Восстановить формы неправильных глаголов первой группы,,reference
+advanced-c2-1,Al Haider,Chapter 2,1,14,B2,listening_tsunamis,Выделить ключевые сведения о цунами на слух,113,reference
+advanced-c2-2,Al Haider,Chapter 2,2,15,B2,reading_tsunamis,Проверить понимание текста о цунами,113,reference
+advanced-c2-3,Al Haider,Chapter 2,3,17,A2,simple_sentences,Составить простые предложения по моделям,,reference
+advanced-c2-4,Al Haider,Chapter 2,4,18,B1,coordinating_conjunctions,Соединить предложения сочинительными союзами,113,reference
+advanced-c2-5,Al Haider,Chapter 2,5,19,B2,conjunctive_adverbs,Подобрать связующие наречия между предложениями,,reference
+advanced-c2-6,Al Haider,Chapter 2,6,21,B2,sentence_types,Перестроить фразы по заданной синтаксической модели,,reference
+advanced-c2-7,Al Haider,Chapter 2,7,21,B2,sentence_types,Определить типы предложений в тексте о цунами,114,reference
+advanced-c2-8,Al Haider,Chapter 2,8,24,B2,sentence_boundaries,Исправить границы предложений и пунктуацию,114,reference
+advanced-c2-verbs,Al Haider,Chapter 2,Irregular verbs 2,24,A2,irregular_verbs,Заполнить таблицу форм глаголов групп 1–2,,reference
+advanced-c3-1,Al Haider,Chapter 3,1,25,B1,discussion_drought,Обсудить засуху и ограничения расхода воды,,reference
+advanced-c3-2,Al Haider,Chapter 3,2,25,B2,listening_glaciers,Понять рассказ о создании ледника на слух,114,reference
+advanced-c3-3,Al Haider,Chapter 3,3,26,B2,reading_glaciers,Извлечь информацию из текста о ледниках,114,reference
+advanced-c3-4,Al Haider,Chapter 3,4,28,B2,relative_clause_types,Различить определительные и пояснительные придаточные,115,reference
+advanced-c3-5,Al Haider,Chapter 3,5,30,B1,relative_pronouns,Определить роль относительного местоимения,115,reference
+advanced-c3-6,Al Haider,Chapter 3,6,31,B1,relative_pronoun_omission,Найти предложения с допустимым пропуском местоимения,115,reference
+advanced-c3-7,Al Haider,Chapter 3,7,33,B2,reduced_relative_clauses,Выбрать способ сокращения определительных придаточных,115,reference
+advanced-c3-8,Al Haider,Chapter 3,8,34,B2,relative_subject_agreement,Согласовать сказуемое с определяемым существительным,116,reference
+advanced-c3-9,Al Haider,Chapter 3,9,35,B2,relative_clause_editing,Устранить повторы и исправить место придаточного,,reference
+advanced-c3-verbs,Al Haider,Chapter 3,Irregular verbs 3,35,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–3,,reference
+advanced-u1-1,Al Haider,Unit 1 review,1,36,B2,sentence_editing,Исправить построение предложений в пересказе о цунами,,reference
+advanced-u1-2,Al Haider,Unit 1 review,2,37,B2,academic_summary,Написать пересказ о волнах с разными типами предложений,,reference
+advanced-u1-3,Al Haider,Unit 1 review,3,37,B2,grammar_reference_cards,Составить карточки по типам предложений и придаточным,,reference
+advanced-u2-discussion,Al Haider,Unit 2,Discussion,38,B2,discussion_social_issues,Обсудить способы привлечения внимания к общественным проблемам,,reference
+advanced-c4-1,Al Haider,Chapter 4,1,38,C1,reading_street_art,Проанализировать аргументацию статьи об уличном искусстве,116,reference
+advanced-c4-2,Al Haider,Chapter 4,2,40,B2,listening_street_art,Понять выступление об уличном искусстве,116,reference
+advanced-c4-3,Al Haider,Chapter 4,3,42,B1,passive_transitivity,Найти предложения с возможным преобразованием в пассив,116,reference
+advanced-c4-4,Al Haider,Chapter 4,4,43,B2,passive_tenses,Образовать пассив с сохранением времени глагола,117,reference
+advanced-c4-5,Al Haider,Chapter 4,5,44,B2,passive_to_active,Преобразовать пассивные конструкции в активные,117,reference
+advanced-c4-verbs,Al Haider,Chapter 4,Irregular verbs 4,45,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–4,,reference
+advanced-c5-1,Al Haider,Chapter 5,1,46,B2,listening_activism,Сделать заметки по выступлению художницы,,reference
+advanced-c5-2,Al Haider,Chapter 5,2,46,B2,passive_voice,Найти пассивные конструкции в историческом тексте,,reference
+advanced-c5-3,Al Haider,Chapter 5,3,47,B2,reading_history,Проверить понимание текста об арабской весне,117,reference
+advanced-c5-4,Al Haider,Chapter 5,4,49,B1,introductory_commas,Обособить вводные элементы в начале предложения,117,reference
+advanced-c5-5,Al Haider,Chapter 5,5,49,B1,series_commas,Расставить запятые в перечислениях,118,reference
+advanced-c5-6,Al Haider,Chapter 5,6,50,B1,compound_punctuation,Объединить две независимые части союзом с запятой,118,reference
+advanced-c5-7,Al Haider,Chapter 5,7,51,B2,parenthetical_commas,Выделить вставные элементы запятыми,118,reference
+advanced-c5-8,Al Haider,Chapter 5,8,52,B1,letter_punctuation,Исправить пунктуацию в письме,118,reference
+advanced-c5-9,Al Haider,Chapter 5,9,52,B2,comma_editing,Отредактировать запятые в нескольких абзацах,119,reference
+advanced-c5-10,Al Haider,Chapter 5,10,53,B2,comma_functions,Определить назначение запятых в историческом тексте,119,reference
+advanced-c5-verbs,Al Haider,Chapter 5,Irregular verbs 5,55,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–5,,reference
+advanced-u2-11,Al Haider,Unit 2 review,11,56,B2,passive_punctuation_editing,Исправить залог и пунктуацию в пересказе,,reference
+advanced-u2-12,Al Haider,Unit 2 review,12,57,C1,research_presentation,Подготовить исследование и выступление о художнике,,reference
+advanced-u2-13,Al Haider,Unit 2 review,13,58,B2,grammar_reference_cards,Подготовить карточки о пассиве и запятых,,reference
+advanced-c6-1,Al Haider,Chapter 6,1,59,B1,discussion_food,Рассказать о пищевых привычках и сравнить ответы,,reference
+advanced-c6-2,Al Haider,Chapter 6,2,59,B2,listening_food_science,Выделить сведения о ГМО в научно-популярном видео,119,reference
+advanced-c6-3,Al Haider,Chapter 6,3,60,B2,reading_food_science,Извлечь информацию из текста о сортах моркови,120,reference
+advanced-c6-4,Al Haider,Chapter 6,4,64,B2,time_reference,Установить время действия по контексту,120,reference
+advanced-c6-5,Al Haider,Chapter 6,5,66,B2,tense_consistency,Устранить необоснованные смены времени в абзаце,,reference
+advanced-c6-verbs,Al Haider,Chapter 6,Irregular verbs 6,66,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–6,,reference
+advanced-c7-1,Al Haider,Chapter 7,1,68,B1,discussion_sugar,Обсудить потребление сахара,,reference
+advanced-c7-2,Al Haider,Chapter 7,2,68,B2,listening_sugar,Понять влияние сахара на мозг по видеоматериалу,120,reference
+advanced-c7-3,Al Haider,Chapter 7,3,69,B2,reading_sugar,Проверить понимание текста о сахаре и подсластителях,121,reference
+advanced-c7-4,Al Haider,Chapter 7,4,73,C1,connotation,Различить оценочные оттенки близких по смыслу слов,121,reference
+advanced-c7-5,Al Haider,Chapter 7,5,75,C1,formal_register,Переписать разговорные выражения в официальном стиле,,reference
+advanced-c7-6,Al Haider,Chapter 7,6,75,C1,avoiding_cliches,Заменить речевые штампы собственными формулировками,,reference
+advanced-c7-7,Al Haider,Chapter 7,7,76,C1,lexical_precision,Конкретизировать слишком общие описания,,reference
+advanced-c7-8,Al Haider,Chapter 7,8,77,B2,synonyms,Подобрать синонимы с опорой на контекст,,reference
+advanced-c7-9,Al Haider,Chapter 7,9,77,C1,synonym_nuances,Показать оттенки значения синонимов в своих примерах,,reference
+advanced-c7-10,Al Haider,Chapter 7,10,78,B1,antonyms,Исправить смысл предложений подбором антонимов,122,reference
+advanced-c7-11,Al Haider,Chapter 7,11,79,B2,contextual_synonyms,Выбрать подходящие синонимы в отрывках статьи,122,reference
+advanced-c7-12,Al Haider,Chapter 7,12,79,C1,academic_paraphrase,Перефразировать научные утверждения без потери смысла,,reference
+advanced-c7-verbs,Al Haider,Chapter 7,Irregular verbs 7,80,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–7,,reference
+advanced-c8-1,Al Haider,Chapter 8,1,82,B1,discussion_sleep,Обсудить особенности сна и ответы однокурсников,,reference
+advanced-c8-2,Al Haider,Chapter 8,2,83,B2,listening_sleep,Выделить сведения о продолжительности сна на слух,122,reference
+advanced-c8-3,Al Haider,Chapter 8,3,83,B2,reading_sleep,Извлечь данные из учебного текста о сне,122,reference
+advanced-c8-4,Al Haider,Chapter 8,4,87,B1,articles,Выбрать артикль или его отсутствие,123,reference
+advanced-c8-5,Al Haider,Chapter 8,5,88,B2,article_editing,Исправить пропуски и ошибки в артиклях,,reference
+advanced-c8-6,Al Haider,Chapter 8,6,88,B1,countability,Разделить существительные по исчисляемости,123,reference
+advanced-c8-7,Al Haider,Chapter 8,7,89,B2,articles_countability,Исправить артикли и формы числа в пересказе,,reference
+advanced-c8-verbs,Al Haider,Chapter 8,Irregular verbs 8,90,B1,irregular_verbs,Заполнить таблицу форм глаголов групп 1–8,,reference
+advanced-u3-1,Al Haider,Unit 3 review,1,91,B2,academic_editing,"Проверить времена, лексику и артикли в тексте об углеводах",,reference
+advanced-u3-2,Al Haider,Unit 3 review,2,92,C1,research_summary,Изложить результаты исследования по теме здоровья,,reference
+advanced-u3-3,Al Haider,Unit 3 review,3,93,B2,grammar_reference_cards,"Составить карточки по временам, выбору слов и артиклям",,reference
