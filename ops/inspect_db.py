@@ -9,8 +9,8 @@ TABLES = {
     "users": "Ученики", "sessions": "Сеансы",
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
     "cards": "Слова", "relatives": "Связанные слова",
+    "daily_stats": "Занятия по дням", "user_streaks": "Серии занятий",
 }
-HIDDEN = {("users", "email"), ("users", "login"), ("sessions", "token_hash")}
 
 
 def configure(db, live):
@@ -19,8 +19,6 @@ def configure(db, live):
             return sqlite3.SQLITE_DENY
         if action == sqlite3.SQLITE_FUNCTION and arg2 == "load_extension":
             return sqlite3.SQLITE_DENY
-        if live and action == sqlite3.SQLITE_READ and (arg1, arg2) in HIDDEN:
-            return sqlite3.SQLITE_IGNORE
         return sqlite3.SQLITE_OK
 
     db.execute("PRAGMA trusted_schema = OFF")
@@ -34,7 +32,7 @@ def configure(db, live):
 def schema(db):
     return dict(db.execute("""
         SELECT name, sql FROM sqlite_schema
-        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name
+        WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name
     """))
 
 
@@ -63,20 +61,29 @@ def show(db, sql):
         db.set_progress_handler(None, 0)
 
 
+def quoted_table(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
 def menu(db, sample=False):
     names = schema(db)
-    for i, (name, description) in enumerate(TABLES.items(), 1):
-        if name in names:
-            count = db.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
-            print(f"  {i}   {name:15} {description:14} {count:>6}")
-    first = next((name for name in TABLES if name in names), None)
-    if first:
-        print(f"\nНомер или имя таблицы — посмотреть строки.  .schema {first} — структура")
-        print(f"Один запрос в строку, например SELECT * FROM {first} LIMIT 5")
+    # Сохраняем номера знакомых таблиц, остальные идут по имени из sqlite_schema.
+    order = dict.fromkeys([*TABLES, *names])
+    choices = {str(i): name for i, name in enumerate(order, 1) if name in names}
+    print("      Таблица         Содержимое      Строк")
+    for number, name in choices.items():
+        count = db.execute(f"SELECT count(*) FROM {quoted_table(name)}").fetchone()[0]
+        label = TABLES.get(name, "")
+        print(f" {number:>2}   {cell(name):15} {label:15} {count:>6}")
+    if choices:
+        first = next(iter(choices.values()))
+        print(f"\nНомер или имя таблицы — посмотреть строки.  .schema {cell(first)} — структура")
+        print(f"Один запрос в строку, например SELECT * FROM {cell(quoted_table(first))} LIMIT 5")
     print(".tables — список таблиц    .quit — выход")
     if not sample:
         print(".demo — пустая копия для записи    .live — исходный файл")
     print()
+    return choices
 
 
 def main(path):
@@ -94,11 +101,10 @@ def main(path):
             configure(live, True)
             for sql in schema(live).values():
                 demo.execute(sql)
-            print("MultiLingo · файл только для чтения · видны хеши логинов и паролей, не показывайте экран посторонним")
+            print("MultiLingo · файл только для чтения · видны все поля, включая хеши. Не показывайте экран посторонним.")
             print(path)
         db = demo if live is None else live
-        print("      Таблица         Содержимое      Строк")
-        menu(db, live is None)
+        choices = menu(db, live is None)
         while True:
             try:
                 line = input("Чтение > " if db is live else "Пробная > ").strip()
@@ -113,18 +119,18 @@ def main(path):
                     db = demo if line == ".demo" else live
                     print("Исходный файл, только чтение." if db is live else
                           "Копия структуры в памяти. Можно писать. При выходе изменения исчезнут.")
+                    choices = menu(db)
                 elif line in (".tables", ".help", "?"):
-                    menu(db, live is None)
+                    choices = menu(db, live is None)
                 elif line.startswith(".schema"):
                     definitions = schema(db)
                     name = line[len(".schema"):].strip()
                     print(definitions.get(name, "Нет такой таблицы.") if name else
                           "\n".join(definitions.values()))
                 else:
-                    if line in [str(i) for i in range(1, len(TABLES) + 1)]:
-                        line = list(TABLES)[int(line) - 1]
-                    if line in TABLES:
-                        line = f'SELECT * FROM "{line}" LIMIT 21'
+                    line = choices.get(line, line)
+                    if line in choices.values():
+                        line = f"SELECT * FROM {quoted_table(line)} LIMIT 21"
                     show(db, line)
             except sqlite3.Error as error:
                 print("Ошибка SQL —", cell(error))
