@@ -10,7 +10,7 @@ import sys
 import time
 from threading import Lock
 
-from fastapi import Depends, HTTPException, Request, Response
+from fastapi import Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
@@ -98,6 +98,15 @@ def configured_accounts(app, guest_user, guest_data):
 
     def current_user(user: dict = Depends(current)):
         return user["id"]
+
+    @app.get("/api/v1/stats")
+    def statistics(user_id: int = Depends(current_user)):
+        from parts import textbook_progress
+        return textbook_progress.report(backend, user_id, app.state.textbook_bank)
+
+    @app.get("/api/v1/stats/daily")
+    def daily(days: int = Query(30, ge=1, le=365), user_id: int = Depends(current_user)):
+        return backend.stats_daily(days=days, user={"id": user_id})
 
     async def read_form(request: Request):
         # Валидатор FastAPI по умолчанию может повторить введённый пароль в ошибке.

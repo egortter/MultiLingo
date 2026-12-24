@@ -1,0 +1,223 @@
+diff --git a/web_demo/static/index.html b/web_demo/static/index.html
+--- a/web_demo/static/index.html
++++ b/web_demo/static/index.html
+@@ -6,13 +6,12 @@
+   <title>My course · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+-  <link rel="stylesheet" href="src/course.css">
++  <link rel="stylesheet" href="src/course.css?v=course2">
+   <link rel="stylesheet" href="src/avatars.css">
+   <link rel="stylesheet" href="src/personal.css">
+   <script defer src="src/api.js"></script>
+   <script defer src="src/header.js"></script>
+-  <script defer src="src/home.js"></script>
+-  <script defer src="src/personal.js"></script>
++  <script defer src="src/personal.js?v=course2"></script>
+   <link rel="stylesheet" href="src/textbooks.css?v=source4">
+   <script defer src="src/textbooks.js?v=source4"></script>
+ </head>
+@@ -107,18 +106,6 @@
+
+       <section id="textbooks" hidden></section>
+     </div>
+-
+-    <details class="syllabus" id="extra-practice">
+-      <summary id="outline-title"><img class="icon" src="assets/icons/cards.svg" alt="">Extra practice</summary>
+-      <div class="outline-heading">
+-        <div class="completion">
+-          <span id="progress" role="status">Loading activities…</span>
+-          <progress id="meter" aria-label="Completed practice activities" hidden></progress>
+-        </div>
+-        <a id="start" hidden></a>
+-      </div>
+-      <div id="outline"></div>
+-    </details>
+   </main>
+ </body>
+ </html>
+diff --git a/web_demo/static/src/personal.js b/web_demo/static/src/personal.js
+--- a/web_demo/static/src/personal.js
++++ b/web_demo/static/src/personal.js
+@@ -1,25 +1,14 @@
+-// Список и состояние загружаются отдельно от общего курса.
+ // Заново зайдя на страницу, ученик продолжает тот же урок.
+ (() => {
+   const root = document.querySelector("#personal");
+   const part = name => document.getElementById("personal-" + name);
+   const route = "/api/my-lessons";
+   const details = part("details");
+-  const practice = document.querySelector("#extra-practice");
+   const retry = part("retry");
+   const refresh = part("refresh");
+   const start = part("open");
+   const errorLine = part("error");
+   let current, timer, busy = false, polling = false, refreshPending = false;
+-
+-  // Пока нет урока, можно заниматься по общему курсу. Не мешаем ручному выбору.
+-  let practiceChosen = false;
+-  practice.addEventListener("click", () => { practiceChosen = true; });
+-  function offerPractice(needed) {
+-    if (!practiceChosen && location.hash !== "#outline-title" && !practice.contains(document.activeElement)) {
+-      practice.open = needed;
+-    }
+-  }
+
+   function setText(el, value) {
+     if (el.textContent !== value) el.textContent = value;
+@@ -67,7 +56,6 @@
+       JSON.stringify(current?.words) !== JSON.stringify(item?.words);
+     const progressChanged = current?.solved !== item?.solved;
+     current = item;
+-    offerPractice(!item && !needsProfile);
+     part("library").hidden = !item;
+     start.hidden = !item;
+     part("profile").hidden = !needsProfile;
+@@ -134,14 +122,12 @@
+       const payload = await api(path, { method: action === "poll" ? "GET" : "POST" });
+       polling = false;
+       if (!payload.can_generate) {
+-        offerPractice(true);
+         root.hidden = true;
+         return;
+       }
+       polling = !payload.needs_profile && (payload.status === "generating" || payload.next_status === "generating");
+       show(payload);
+     } catch (error) {
+-      offerPractice(!current);
+       if (root.hidden && [404, 405].includes(error.status)) return;
+       root.hidden = false;
+       errorLine.textContent = error.message;
+diff --git a/web_demo/static/lesson.html b/web_demo/static/lesson.html
+--- a/web_demo/static/lesson.html
++++ b/web_demo/static/lesson.html
+@@ -6,7 +6,7 @@
+   <title>Task · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+-  <link rel="stylesheet" href="src/course.css">
++  <link rel="stylesheet" href="src/course.css?v=course2">
+   <link rel="stylesheet" href="src/personal.css">
+   <link rel="stylesheet" href="src/practice-picker.css?v=lessons2">
+   <script defer src="src/header.js"></script>
+@@ -14,7 +14,7 @@
+ <body data-page="index">
+   <header id="site-header"></header>
+   <main class="wrap narrow">
+-    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt=""><span>All activities</span></a>
++    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt=""><span>My course</span></a>
+     <section class="paper lesson">
+       <div class="lesson-band">
+         <div>
+diff --git a/web_demo/static/src/course.css b/web_demo/static/src/course.css
+--- a/web_demo/static/src/course.css
++++ b/web_demo/static/src/course.css
+@@ -1,13 +1,5 @@
+-/* Список заданий */
++/* Задания персонального урока */
+ .home { --home-inset: clamp(18px, 4vw, 40px); }
+-.syllabus {
+-  background: white;
+-  border: 1px solid var(--edge);
+-  box-shadow: var(--lift);
+-  padding-inline: var(--home-inset);
+-  border-radius: var(--radius);
+-}
+-.syllabus[open] { padding-bottom: 24px; }
+ .home summary {
+   display: flex;
+   align-items: center;
+@@ -36,70 +28,14 @@
+   transform: rotate(90deg);
+ }
+ .home details[open] > summary::after { transform: rotate(-90deg); }
+-.home summary:hover, .home #start:hover { color: var(--buddy-ink); }
++.home summary:hover { color: var(--buddy-ink); }
+ .home summary:focus-visible { outline-offset: -2px; }
+-.home #start { font-weight: 620; text-decoration: underline; text-underline-offset: 4px; }
+-.outline-heading { border-top: 1px solid var(--line); padding-top: 16px; }
+-.outline-heading, .completion, #outline h3, .lesson-actions {
++.lesson-actions {
+   display: flex;
+   align-items: center;
+   flex-wrap: wrap;
+   gap: 10px 18px;
+ }
+-.outline-heading, #outline h3 { justify-content: space-between; }
+-.completion { font-size: 15px; color: var(--muted); gap: 12px; }
+-#meter {
+-  appearance: none;
+-  border: none;
+-  border-radius: 12px;
+-  overflow: hidden;
+-  width: 140px;
+-  height: 9px;
+-  background: var(--line);
+-}
+-#meter::-webkit-progress-bar { background: var(--line); }
+-#meter::-webkit-progress-value { background: #318763; border-radius: 12px; }
+-#meter::-moz-progress-bar { background: #318763; border-radius: 12px; }
+-#outline {
+-  display: grid;
+-  grid-template-columns: repeat(2, minmax(0, 1fr));
+-  gap: 20px;
+-  margin-top: 18px;
+-}
+-#outline section {
+-  --accent: var(--buddy);
+-  border: 1px solid var(--line);
+-  background: white;
+-  border-radius: var(--radius);
+-  overflow: hidden;
+-}
+-#outline section:nth-child(2) { --accent: var(--mint); }
+-#outline section:nth-child(3) { --accent: var(--peach); }
+-#outline section:nth-child(4) { --accent: #dcecff; }
+-#outline h3 {
+-  background: var(--accent);
+-  font-size: 22px;
+-  padding: 16px 22px;
+-}
+-#outline small {
+-  background: #ffffffb3;
+-  color: var(--ink);
+-  font-weight: 580;
+-  padding: 4px 11px;
+-  border-radius: 20px;
+-}
+-#outline a {
+-  display: grid;
+-  grid-template-columns: auto 1fr auto;
+-  align-items: center;
+-  gap: 14px;
+-  padding: 12px 22px;
+-  font-weight: 550;
+-}
+-#outline a + a { border-top: 1px solid var(--line); }
+-#outline a:hover { background: var(--canvas); }
+-#outline a:focus-visible { outline-offset: -4px; }
+-#outline img { width: 18px; opacity: .63; }
+ .step {
+   display: grid;
+   place-items: center;
+@@ -111,8 +47,6 @@
+   background: var(--buddy-soft);
+ }
+ .solved .step { color: #216346; background: var(--mint); font-size: 18px; }
+-.resume .step { background: var(--yellow); }
+-#outline a.resume { font-weight: 700; }
+
+ /* Персонаж ученика рядом с темой упражнения */
+ .lesson .lesson-band:has(.personal-art) {
+@@ -187,11 +121,6 @@
+
+ @media (max-width: 700px) {
+   .home summary { font-size: 16px; min-height: 54px; }
+-  #outline { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+-  #outline h3 { padding: 13px 16px; font-size: 20px; }
+-  #outline a { gap: 10px; padding: 11px 16px; }
+-  .completion { flex: 1 1 100%; }
+-  #meter { flex: 1; width: auto; min-width: 0; }
+   #passage { font-size: 17px; padding: 14px; }
+   #answers select { padding: 12px 6px; font-size: 16px; }
+   .translations label { grid-template-columns: 1fr minmax(0, 1.8fr); gap: 8px; font-size: 16px; }

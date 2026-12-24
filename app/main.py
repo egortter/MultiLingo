@@ -25,7 +25,10 @@ from .schemas import (
     ProfilePatch,
     UserRegister,
 )
-from .tester import Tester
+if __package__ == "app":
+    from tester import Tester
+else:
+    from ..tester import Tester
 from .security import (
     create_access_token,
     decode_access_token,
@@ -403,6 +406,30 @@ def _activity_breakdown(connection: sqlite3.Connection, user_id: int) -> dict:
     }
 
 
+def _summary(rows, today):
+    # Дни упорядочены. Несколько разных занятий в один день дают один день в серии.
+    days = list(dict.fromkeys(row["day"] for row in rows))
+    best = current = 0
+    previous = None
+    for day in days:
+        stamp = date.fromisoformat(day)
+        current = current + 1 if previous and stamp - previous == timedelta(days=1) else 1
+        best = max(best, current)
+        previous = stamp
+    current = _effective_streak(current, days[-1] if days else None, today)
+    scored = sum(r["score_max_count"] for r in rows)
+    return {
+        "count": sum(r["attempts_count"] for r in rows),
+        "total_seconds": sum(r["total_seconds"] for r in rows),
+        "scored_count": scored,
+        "avg_score_percent": round(sum(r["score_sum"] for r in rows) / scored, 2) if scored else None,
+        "active_days": len(days),
+        "last_day": days[-1] if days else None,
+        "current_streak_days": current,
+        "best_streak_days": best,
+    }
+
+
 def _achievements(ctx: dict) -> list[dict]:
     """ctx — уже посчитанные агрегаты из /stats."""
     out = []
@@ -515,8 +542,13 @@ def _achievements(ctx: dict) -> list[dict]:
 
 @app.post("/api/v1/attempts", status_code=201)
 def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user)):
+    return record_attempt(payload, user, get_connection())
+
+
+def record_attempt(payload: AttemptCreate, user: dict, transaction):
+    """Use the caller's transaction when an attempt belongs to a longer operation."""
     now = datetime.now(timezone.utc)
-    with get_connection() as connection:
+    with transaction as connection:
         cursor = connection.execute(
             """INSERT INTO attempts
                (user_id, activity_type, score, max_score, duration_seconds)
@@ -1127,4 +1159,3 @@ def check_pair_answers(
             duration_seconds=payload.duration_seconds,
         ),
     )
-

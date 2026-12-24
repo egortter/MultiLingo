@@ -1,0 +1,98 @@
+diff --git a/web_demo/static/lesson.html b/web_demo/static/lesson.html
+--- a/web_demo/static/lesson.html
++++ b/web_demo/static/lesson.html
+@@ -8,6 +8,7 @@
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/course.css">
+   <link rel="stylesheet" href="src/personal.css">
++  <link rel="stylesheet" href="src/practice-picker.css?v=lessons2">
+   <script defer src="src/header.js"></script>
+ </head>
+ <body data-page="index">
+@@ -22,7 +23,7 @@
+         </div>
+         <img class="personal-art" src="assets/avatars/mochi.webp" width="100" height="100" alt="">
+       </div>
+-      <nav id="personal-steps" aria-label="Lesson activities" hidden></nav>
++      <div id="practice-picker" hidden></div>
+       <form class="sheet" id="exercise" method="post" autocomplete="off">
+         <fieldset disabled>
+           <legend>Loading task…</legend>
+@@ -51,6 +52,8 @@
+     </details>
+   </main>
+   <script src="src/api.js"></script>
+-  <script src="src/lesson.js"></script>
++  <script src="src/practice-picker.js?v=lessons2"></script>
++  <script src="src/personal-picker.js?v=lessons2"></script>
++  <script src="src/lesson.js?v=lessons2"></script>
+ </body>
+ </html>
+diff --git a/web_demo/static/src/lesson.js b/web_demo/static/src/lesson.js
+--- a/web_demo/static/src/lesson.js
++++ b/web_demo/static/src/lesson.js
+@@ -13,25 +13,7 @@
+ const attemptsPath = personalMode ? coursePath + "/attempts" : "/api/attempts";
+ const lessonLink = task => (personalMode ? "lesson.html?personal=" + personal + "&id=" : "lesson.html?id=")
+   + encodeURIComponent(task.exercise_id);
+-let tasks, lesson;
+-
+-function showPersonalSteps() {
+-  const steps = document.querySelector("#personal-steps");
+-  steps.hidden = false;
+-  steps.replaceChildren();
+-  tasks.forEach((task, i) => {
+-    const link = document.createElement("a");
+-    link.href = lessonLink(task);
+-    if (task === lesson) link.setAttribute("aria-current", "step");
+-    const label = (i + 1) + ". " + task.title + (task.solved ? " · Complete" : "");
+-    link.setAttribute("aria-label", label);
+-    link.title = label;
+-    link.className = task.solved ? "step-done" : "";
+-    link.textContent = task.solved ? "✓" : i + 1;
+-    steps.append(link);
+-  });
+-}
+-
++let tasks, lesson, personalPicker;
+ const studyTimer = createStudyTimer();
+
+ // В учебном примере можно посмотреть последний обмен данными под заданием.
+@@ -130,7 +112,11 @@
+     if (personalMode) {
+       const eyebrow = document.querySelector(".eyebrow");
+       eyebrow.textContent = payload.topic + " · " + payload.level + " · " + eyebrow.textContent;
+-      showPersonalSteps();
++      personalPicker = createPersonalPicker({
++        tasks, lesson, timer: studyTimer,
++        select: task => location.assign(lessonLink(task)),
++        canResume: () => !button.hidden && !button.disabled
++      });
+     }
+     document.querySelector("h1").textContent = lesson.title;
+     document.title = lesson.title + " · Multilingo";
+@@ -173,7 +159,7 @@
+   form.classList.add("answered");
+   button.hidden = true;
+   skipLink.hidden = true;
+-  if (personalMode) showPersonalSteps();
++  personalPicker?.update();
+   nextLink.href = next ? lessonLink(next) : back.getAttribute("href");
+   nextLink.querySelector("span").textContent = next ? "Next" : (personalMode ? "My course" : "Back to course");
+   nextLink.hidden = false;
+@@ -237,6 +223,7 @@
+     }
+     body.ai_check = true;
+   }
++  personalPicker?.lock(true);
+   const seconds = studyTimer.pause();
+   if (seconds) body.duration_seconds = seconds;
+   const caption = button.textContent;
+@@ -257,6 +244,7 @@
+     feedback.textContent = error.message;
+     if (!personalMode) trace("POST /api/attempts", body, { error: error.message });
+   } finally {
++    personalPicker?.lock(false);
+     button.textContent = caption;
+     if (!button.hidden) {
+       studyTimer.start();

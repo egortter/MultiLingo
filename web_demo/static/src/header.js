@@ -4,6 +4,7 @@ const sections = [
   ["speaking", "Speaking", "audio-lines"],
   ["vocabulary", "Словарь", "book-open"],
   ["games", "Игры", "gamepad-2"],
+  ["stats", "Progress", "cards"],
 ];
 
 function showHeader(page) {
