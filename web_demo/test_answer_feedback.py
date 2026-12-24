@@ -80,11 +80,33 @@ class AnswerFeedback(unittest.TestCase):
     def test_no_grammar_ticket_for_a_pass_or_other_exercises(self):
         for exercise, answer in [(105, "We were waiting for the train when it started to snow."),
                                  (107, "If it rains tomorrow, we'll stay at home."),
-                                 (104, "bussiness"), (106, "c"), (110, "London")]:
+                                 (104, "bussiness"), (106, "c"), (110, "Our destination is London.")]:
             response = self.client.post("/api/attempts", json={"exercise_id": exercise, "answer": answer})
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("explanation_ticket", response.json())
         self.gateway.assert_not_called()
+
+    def test_no_attempt_for_unverified_translations(self):
+        body = {"exercise_id": 110, "answer": "The destination for our trip is London."}
+        url = "/api/attempts"
+        self.assertEqual(self.client.post(url, json=body).status_code, 409)
+        body["ai_check"] = True
+        self.assertEqual(self.client.post(url, json=dict(body, answer="Лондон")).status_code, 422)
+        with answer_feedback._slots, answer_feedback._slots:
+            self.assertEqual(self.client.post(url, json=body).status_code, 503)
+        self.gateway.assert_not_called()
+        self.gateway.side_effect = [answer_feedback.lesson_generation.Unavailable(), "Bad JSON",
+                                    '{"verdict":"unsure","hint":""}',
+                                    '{"verdict":"meaning_error","hint":"Check the city."}']
+        for _ in range(3):
+            response = self.client.post(url, json=body)
+            self.assertEqual(response.status_code, 503)
+            self.assertIn("Try again", response.json()["detail"])
+        self.assertEqual(self.client.get("/api/me/progress").json()["attempts"], 0)
+        result = self.client.post(url, json=dict(body, answer="We're heading to Paris.")).json()
+        self.assertNotIn("explanation_ticket", result)
+        self.assertIn("Check the city.", result["feedback"])
+        self.assertEqual(result["progress"], {"attempts": 1, "correct": 0, "solved": 0})
 
     def test_personal_writing_uses_only_the_question_and_counts_threshold(self):
         task = lesson_tasks.normalize(json.loads(SAMPLE.read_text(encoding="utf-8")))["exercises"][-1]

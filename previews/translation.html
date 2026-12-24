@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Translate a sentence · MultiLingo</title>
+  <style>
+    /* COURSE_STYLES */
+    .preview-title { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:22px; }
+    .preview-title b { font-size:22px; letter-spacing:-.04em; }
+    .preview-title small { font-size:14px; }
+    #counter { margin-bottom:22px; }
+    #skip { color:#5546a2; background:transparent; font-weight:580; padding:10px 0; }
+    .lesson-actions button:disabled { opacity:.62; cursor:wait; }
+    #exercise .feedback { margin-bottom:0; }
+    .notice { margin:16px 8px; font-size:14px; line-height:1.55; color:var(--muted); }
+    #retry { color:#5546a2; text-decoration:underline; }
+    @media(max-width:480px) { .preview-title small { font-size:12px; } main { padding-top:19px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap narrow">
+    <header class="preview-title"><b>MultiLingo</b><small lang="ru">Предпросмотр урока</small></header>
+    <section class="paper lesson">
+      <div class="lesson-band">
+        <div><p class="eyebrow"></p><h1>Translate a sentence</h1></div>
+        <img src="{{flight}}" alt="">
+      </div>
+      <form class="sheet" id="exercise" autocomplete="off">
+        <fieldset>
+          <legend>Translate this sentence into English.</legend>
+          <p id="passage" lang="ru"></p>
+          <div id="answers">
+            <input id="answer" type="text" name="answer" maxlength="1000" required autofocus
+                   placeholder="Write your answer in English" aria-label="Write your answer in English"
+                   aria-describedby="passage counter" autocorrect="off" spellcheck="false">
+          </div>
+          <p id="counter">You can use your own words. Keep the same meaning.</p>
+          <div class="lesson-actions">
+            <button type="submit" class="primary">Check answer</button>
+            <button type="button" id="skip">Next sentence</button>
+          </div>
+        </fieldset>
+        <p class="feedback" role="status"></p>
+        <a id="retry" lang="ru" href="{{origin}}/" hidden>Открыть упражнение на этом Mac</a>
+      </form>
+    </section>
+    <p class="notice" lang="ru">Если перевод отличается от образца, его проверит GigaChat. Не вводите личные данные. В этом окне попытки не влияют на прогресс курса.</p>
+  </main>
+  <script>
+    const tasks = {{tasks}};
+    let index = 0;
+    const form = document.querySelector("#exercise");
+    const fields = form.querySelector("fieldset");
+    const input = form.querySelector("#answer");
+    const send = form.querySelector("button");
+    const feedback = form.querySelector(".feedback");
+    const retry = form.querySelector("#retry");
+    function clearFeedback() {
+      retry.hidden = true;
+      feedback.textContent = "";
+      feedback.classList.remove("correct");
+    }
+    function show() {
+      clearFeedback();
+      document.querySelector(".eyebrow").textContent = tasks[index].label;
+      document.querySelector("#passage").textContent = tasks[index].source;
+      input.value = "";
+      input.focus();
+    }
+    document.querySelector("#skip").onclick = () => {
+      index = (index + 1) % tasks.length;
+      show();
+    };
+    input.oninput = clearFeedback;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (fields.disabled) return;
+      clearFeedback();
+      const answer = input.value.trim();
+      if (!answer) {
+        feedback.textContent = "Enter an answer.";
+        input.focus();
+        return;
+      }
+      fields.disabled = true;
+      send.textContent = "Checking…";
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      try {
+        const response = await fetch("{{origin}}/check", {
+          method: "POST", cache: "no-store", credentials: "omit", redirect: "error", signal: controller.signal,
+          headers: {"Content-Type": "application/json", "X-Preview": "{{key}}"},
+          body: JSON.stringify({number: tasks[index].number, answer})
+        });
+        const result = await response.json();
+        if (response.status === 403) retry.hidden = false;
+        feedback.textContent = response.ok ? result.feedback :
+          (typeof result.detail === "string" ? result.detail : "Check your answer and try again.");
+        feedback.classList.toggle("correct", response.ok && result.correct === true);
+      } catch {
+        feedback.textContent = "Couldn’t reach the checker. Your answer is still here.";
+        retry.hidden = location.protocol === "file:";
+      } finally {
+        clearTimeout(timer);
+        fields.disabled = false;
+        send.textContent = "Check answer";
+      }
+    };
+    show();
+  </script>
+</body>
+</html>

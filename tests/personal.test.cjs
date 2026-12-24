@@ -208,6 +208,42 @@ test("Личное задание на исправление предложен
   assert.equal($("#next").hidden, true);
 });
 
+test("Личный перевод сохраняет ответ при сбое, показывает подсказку и засчитывается после правки", async t => {
+  const { $, w, reply } = page(t, "?personal=8&id=2");
+  const task = { exercise_id: 2, title: "Translate a sentence", section_label: "Writing",
+    kind: "text", translation: true, question: "Translate this sentence into English.",
+    passage: "Я играю в видеоигры каждый вечер после школы." };
+  await reply("GET", "/8", { ...lesson, exercises: [exercises[0], task, exercises[2]] });
+  await reply("POST", "/8/start", {});
+  assert.equal($("#passage").lang, "ru");
+  assert.equal($("#passage").textContent, task.passage);
+  assert.match($("#counter").textContent, /own words/);
+  const input = $("#answers input");
+  const button = $("#exercise button");
+  const payload = { exercise_id: 2, answer: "I play video games every evening.", ai_check: true };
+  input.value = payload.answer;
+  button.click();
+  button.click();
+  assert.ok(button.disabled && $("fieldset").disabled);
+  await reply("POST", "/8/attempts", { detail: "Try again shortly." }, payload, 503);
+  assert.equal(input.value, payload.answer);
+  assert.equal($(".feedback").textContent, "Try again shortly.");
+  assert.equal($("#progress").textContent, "Completed 1 of 3");
+  assert.ok(!button.disabled && !$("fieldset").disabled && $("#next").hidden);
+  button.click();
+  const feedback = "You left out 'after school'.";
+  await reply("POST", "/8/attempts", { correct: false, feedback }, payload);
+  assert.equal($(".feedback").textContent, feedback);
+  assert.equal($("#next").hidden, true);
+  input.value = "Every evening after school, I play video games.";
+  input.dispatchEvent(new w.Event("input", { bubbles: true }));
+  assert.equal($(".feedback").textContent, "");
+  button.click();
+  await reply("POST", "/8/attempts", { correct: true, feedback: "Correct!" }, { ...payload, answer: input.value });
+  assert.equal($("#progress").textContent, "Completed 2 of 3");
+  assert.equal($("#next").search, "?personal=8&id=3");
+});
+
 test("Личное письмо всегда отправляется на проверку, сбой не завершает урок", async t => {
   const { $, w, reply } = page(t, "?personal=8&id=3");
   await reply("GET", "/8", { ...lesson, exercises: exercises.map(task => ({ ...task, solved: task.exercise_id < 3 })) });
