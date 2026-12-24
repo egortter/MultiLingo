@@ -12,10 +12,11 @@ from fastapi import Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from parts import textbook_progress
+from parts.textbook_sources import source_link
 
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-PUBLIC = ("id", "topic", "question", "choices", "rule", "example", "source")
+PUBLIC = ("id", "title", "intro", "topic", "activity", "question", "choices", "rule", "example", "source")
 HERE = Path(__file__).parent
 
 
@@ -23,6 +24,8 @@ class Next(BaseModel):
     model_config = ConfigDict(extra="forbid")
     level: Level
     review: bool = Field(default=False, strict=True)
+    id: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    replace_attempt: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
 
 class Answer(BaseModel):
@@ -115,7 +118,7 @@ class Practice:
             with self.lock, self.guest as db:
                 yield db
 
-    def state(self, uid, level=None, request=None):
+    def state(self, uid, level=None, request=None, exercise=None):
         profile = self.data.get_profile(uid) or {}
         default = profile.get("english_level")
         if default not in LEVELS:
@@ -131,6 +134,11 @@ class Practice:
                 WHERE user_id = ? AND level = ? ORDER BY sequence DESC
             """, (uid, level)).fetchall()
             history = [e for e in history if e["task"] in tasks]
+            pending = next((e for e in history if e["choice"] is None), None)
+            answered = {e["task"]: e for e in history if e["choice"] is not None}
+            finished = set(answered)
+            if pending and pending["review"]:
+                finished.add(pending["task"])
             completed = sum(e["choice"] is not None or e["review"] == 1 for e in history)
             mistakes = sum(e["correct"] == 0 for e in history)
             response = dict(level=level, profile_level=default, total=len(tasks),
@@ -156,18 +164,41 @@ class Practice:
                     else:
                         response["completed"] += 1
                         response["mistakes"] += int(not correct)
+                finished.add(task["id"])
                 response.update(review=bool(event["review"]),
                                 result=dict(correct=correct, answer=task["answer"], why=task["why"]))
             else:
                 review = isinstance(request, Next) and request.review
                 if review and completed < len(tasks):
                     raise HTTPException(409, "Finish the new questions before reviewing mistakes.")
-                task, event = choose(tasks, history, profile, uid, review)
-                if task is None:
-                    return response
+                selected = request.id if isinstance(request, Next) else exercise
+                if selected:
+                    if selected not in tasks or review:
+                        raise HTTPException(422, "Choose an exercise from this level.")
+                    task = tasks[selected]
+                    event = pending if pending and pending["task"] == selected else None
+                    if selected in answered:
+                        if request:
+                            raise HTTPException(409, "This exercise has already been checked.")
+                        past = answered[selected]
+                        response.update(choice=past["choice"], result=dict(
+                            correct=bool(past["correct"]), answer=task["answer"], why=task["why"]))
+                    elif pending and not event:
+                        if request is None:
+                            response["replace_attempt"] = pending["attempt"]
+                        elif pending["review"] or request.replace_attempt != pending["attempt"]:
+                            raise HTTPException(409, "Your open exercise changed. Refresh the lesson.")
+                        else:
+                            # Only abandon an ungraded assignment the caller actually saw.
+                            # BEGIN IMMEDIATE covers both removal and the new assignment.
+                            db.execute("""DELETE FROM textbook_practice WHERE user_id=? AND level=?
+                                          AND task=? AND attempt=? AND choice IS NULL AND review=0""",
+                                       (uid, level, pending["task"], pending["attempt"]))
+                else:
+                    task, event = choose(tasks, history, profile, uid, review)
                 if event is not None:
                     review = bool(event["review"])
-                elif isinstance(request, Next):
+                elif isinstance(request, Next) and task:
                     attempt = secrets.token_urlsafe(18)
                     # Keep one row per task. On review retain its outstanding error
                     # and use a new sequence so other mistakes come first next time.
@@ -181,7 +212,15 @@ class Practice:
                     """, (uid, level, task["id"], attempt, int(review), 0 if review else None))
                     event = {"attempt": attempt}
                 response.update(review=review, assigned=event is not None)
+            response["exercises"] = [
+                dict(id=t["id"], title=t["title"], topic=t["topic"], source=t["source"],
+                     activity=t["activity"], done=t["id"] in finished)
+                for t in tasks.values()
+            ]
+            if task is None:
+                return response
             response["task"] = {key: task[key] for key in PUBLIC}
+            response["task"]["link"] = source_link(task)
             if event is not None:
                 response["task"]["attempt"] = event["attempt"]
             return response
@@ -192,9 +231,10 @@ def install(app, current_user, data):
     app.state.textbook_bank = practice.bank
 
     @app.get("/api/textbooks")
-    def preview(response: Response, level: Optional[Level] = None, uid: int = Depends(current_user)):
+    def preview(response: Response, level: Optional[Level] = None, exercise: Optional[str] = None,
+                uid: int = Depends(current_user)):
         response.headers["Cache-Control"] = "private, no-store"
-        return practice.state(uid, level)
+        return practice.state(uid, level, exercise=exercise)
 
     @app.post("/api/textbooks/next")
     def start(body: Next, uid: int = Depends(current_user)):

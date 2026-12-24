@@ -129,6 +129,52 @@ class TextbookTests(unittest.TestCase):
         self.profiles[2] = {}
         self.assertEqual(self.preview(user=OTHER)["level"], "A1")
 
+    def test_menu_preview_switch_and_read_only_history(self):
+        def preview(key):
+            return self.client.get(URL, headers=USER, params={"level": "B1", "exercise": key}).json()
+
+        def select(key, replace=None, status=200):
+            result = self.client.post(URL + "/next", headers=USER, json={
+                "level": "B1", "id": key, "replace_attempt": replace})
+            self.assertEqual(result.status_code, status, result.text)
+            return result.json()
+
+        first = self.preview()
+        menu = first["exercises"]
+        self.assertEqual(len(menu), first["total"])
+        self.assertTrue(all(not t["done"] and not {"answer", "choice", "why", "attempt"} & t.keys()
+                            for t in menu))
+        a, b, c = [row["id"] for row in menu[:3]]
+        self.assertEqual(preview(a)["task"]["id"], a)
+        self.assertEqual(self.preview(), first)
+        select("c1-01", status=422)
+        initial = select(a)
+        self.assertEqual(select(a), initial)
+        other = preview(b)
+        stale = other["replace_attempt"]
+        self.assertEqual(stale, initial["task"]["attempt"])
+        self.assertEqual(self.preview(), initial)
+        select(b, status=409)
+        chosen = select(b, stale)
+        select(c, stale, status=409)
+        self.assertEqual(self.preview(), chosen)
+        self.answer(initial, status=409)
+        checked = self.answer(chosen, correct=False)
+        self.assertEqual(checked["completed"], 1)
+        self.assertEqual([x["id"] for x in checked["exercises"] if x["done"]], [b])
+        select(b, status=409)
+        ongoing = select(c)
+        past = preview(b)
+        self.assertNotIn("attempt", past["task"])
+        self.assertEqual(past["result"], checked["result"])
+        self.assertNotEqual(past["result"]["answer"], past["choice"])
+        self.assertEqual(self.preview(), ongoing)
+        self.assertIsNone(self.client.get(URL, params={"level": "B1", "exercise": b},
+                                          headers=OTHER).json()["result"])
+        with self.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM textbook_attempts").fetchone()[0], 1)
+
     def test_all_levels_without_repeats_or_answer_leaks(self):
         for level in ("A1", "A2", "B1", "B2", "C1", "C2"):
             with self.subTest(level=level):

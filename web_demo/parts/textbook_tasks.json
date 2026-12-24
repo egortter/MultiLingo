@@ -16,7 +16,9 @@
     "why": "My brother можно заменить на he. С he говорим has.",
     "reference": "esol-06-1",
     "source": "Beginning ESOL · PDF p. 35, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "My brother’s guitar",
+    "intro": "Как сказать по-английски, что у твоего брата есть гитара?"
   },
   {
     "id": "a1-02",
@@ -35,7 +37,9 @@
     "why": "Бен и Майя играют друзей. They означает «они», а them — «их» или «им».",
     "reference": "esol-04-2",
     "source": "Beginning ESOL · PDF p. 27, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Two friends on screen",
+    "intro": "Представь двух актёров. Во второй фразе замени оба имени одним словом."
   },
   {
     "id": "a1-03",
@@ -54,7 +58,9 @@
     "why": "Сразу после пропуска идёт orange. Оно начинается с гласного звука, поэтому говорим an orange star.",
     "reference": "esol-13-2",
     "source": "Beginning ESOL · PDF p. 69, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A star in the sky",
+    "intro": "Ты заметил в небе яркую точку. Подбери артикль, чтобы описать её цвет."
   },
   {
     "id": "a1-04",
@@ -73,7 +79,9 @@
     "why": "После three нужно множественное число. К слову box добавляем -es. Получается boxes.",
     "reference": "esol-20-3",
     "source": "Beginning ESOL · PDF p. 104, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Find the key",
+    "intro": "Ключ спрятан в одной из коробок. Как изменится слово «коробка», когда их несколько?"
   },
   {
     "id": "a1-05",
@@ -92,7 +100,9 @@
     "why": "My dad and I — это we. С we нужна форма are, даже если прямо перед пропуском стоит I.",
     "reference": "esol-04-1",
     "source": "Beginning ESOL · PDF p. 27, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "On the same team",
+    "intro": "Представь себя и папу как одну команду. Какая форма глагола подойдёт для вас обоих?"
   },
   {
     "id": "a1-06",
@@ -111,7 +121,9 @@
     "why": "Картин несколько, и они вдалеке. Для «те» нужно those. These обычно указывает на то, что рядом.",
     "reference": "esol-18-2",
     "source": "Beginning ESOL · PDF p. 93, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Near or far?",
+    "intro": "Покажи другу свои картины в галерее. Обрати внимание, сколько их и как далеко они висят."
   },
   {
     "id": "a1-07",
@@ -130,7 +142,9 @@
     "why": "Слово inside означает «внутри». То же положение передаёт in the bag — «в сумке».",
     "reference": "esol-19-1",
     "source": "Beginning ESOL · PDF p. 98, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Where’s my passport?",
+    "intro": "В аэропорту тебя спрашивают, где паспорт. Уточни, где именно он лежит."
   },
   {
     "id": "a1-08",
@@ -149,7 +163,9 @@
     "why": "Сразу после первого урока идёт второй. Second — «второй», two — «два», twice — «дважды».",
     "reference": "esol-12-3",
     "source": "Beginning ESOL · PDF p. 65, ex. 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Today’s classes",
+    "intro": "Загляни в расписание и скажи, каким по счёту будет урок английского."
   },
   {
     "id": "a1-09",
@@ -168,7 +184,9 @@
     "why": "После пропуска нет слова scarf. В таком случае «твой» переводим как yours. Перед scarf было бы your.",
     "reference": "esol-14-1",
     "source": "Beginning ESOL · PDF p. 73, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Whose scarf is this?",
+    "intro": "На вешалке два шарфа. Скажи, чей красный, не повторяя слово «шарф»."
   },
   {
     "id": "a1-10",
@@ -187,7 +205,9 @@
     "why": "Our shop можно заменить на it. Получается doesn’t have, где have уже не меняется.",
     "reference": "esol-06-2",
     "source": "Beginning ESOL · PDF p. 35, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Contact our shop",
+    "intro": "Покупатель хочет позвонить в магазин. Объясни, почему лучше написать письмо."
   },
   {
     "id": "a1-11",
@@ -206,7 +226,9 @@
     "why": "С you в таком вопросе используем do. Получается What time do you get up?",
     "reference": "spot9-gc1-3",
     "source": "Spotlight 9 · p. 138, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Sunday mornings",
+    "intro": "Узнай, во сколько друг обычно встаёт по воскресеньям. Какой глагол поможет задать вопрос?"
   },
   {
     "id": "a1-12",
@@ -225,7 +247,9 @@
     "why": "Речь об одном фильме. Из The film is long получается вопрос Is the film long?",
     "reference": "esol-05-1",
     "source": "Beginning ESOL · PDF p. 31, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Time for a film?",
+    "intro": "До выхода всего час. Спроси, долгий ли фильм вы собираетесь посмотреть."
   },
   {
     "id": "a1-13",
@@ -244,7 +268,9 @@
     "why": "В 8:30 прошло полчаса с восьми. Half past eight — это половина девятого.",
     "reference": "esol-08-1",
     "source": "Beginning ESOL · PDF p. 44, ex. 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "What time is the bus?",
+    "intro": "На табло указано время отправления. Попробуй назвать его словами."
   },
   {
     "id": "a1-14",
@@ -263,7 +289,9 @@
     "why": "Вопрос начинается с Do. Your friends — это they. Вместе получается Yes, they do.",
     "reference": "esol-07-1",
     "source": "Beginning ESOL · PDF p. 39, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A pet at home",
+    "intro": "Тебя спрашивают о питомце друзей. Дай короткий ответ, не повторяя вопрос целиком."
   },
   {
     "id": "a1-15",
@@ -282,7 +310,9 @@
     "why": "Maya — это she. В play перед буквой y стоит гласная, поэтому просто добавляем -s. Получается plays.",
     "reference": "esol-22-3",
     "source": "Beginning ESOL · PDF p. 117, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Music on Fridays",
+    "intro": "Расскажи, что Майя делает в школе каждую пятницу. Подбери форму глагола для её привычки."
   },
   {
     "id": "a1-16",
@@ -301,7 +331,9 @@
     "why": "Чтобы сказать «оно очень горячее», нужно It is very hot. Короткая форма It is — It’s. Слово its означает «его» или «её».",
     "reference": "esol-14-3",
     "source": "Beginning ESOL · PDF p. 75, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A fact about the Sun",
+    "intro": "Добавь к рассказу о Солнце ещё один факт. Как сократить начало второй фразы?"
   },
   {
     "id": "a2-01",
@@ -320,7 +352,9 @@
     "why": "Listen и right now указывают на момент речи. Members — несколько музыкантов, поэтому are playing.",
     "reference": "esol-22-1",
     "source": "Beginning ESOL · PDF p. 115, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Listen to the band",
+    "intro": "Прислушайся к музыке. Расскажи, чем заняты музыканты в эту минуту."
   },
   {
     "id": "a2-02",
@@ -339,7 +373,9 @@
     "why": "Сравниваем фильм со всеми остальными. В easy меняем y на i и добавляем -est. Получается the easiest.",
     "reference": "spot9-giu5-2",
     "source": "Spotlight 9 · p. 78, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Choosing a film",
+    "intro": "В списке шесть фильмов. Как выделить один из них по тому, легко ли следить за сюжетом?"
   },
   {
     "id": "a2-03",
@@ -358,7 +394,9 @@
     "why": "Спрашиваем о количестве самой воды. Water здесь неисчисляемое, поэтому How much water?",
     "reference": "esol-27-1",
     "source": "Beginning ESOL · PDF p. 139, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Water for an experiment",
+    "intro": "Вы готовите опыт. Спроси, сколько воды понадобится для него."
   },
   {
     "id": "a2-04",
@@ -377,7 +415,9 @@
     "why": "Монеты можно пересчитать. С существительным во множественном числе coins подходит a few.",
     "reference": "esol-27-2",
     "source": "Beginning ESOL · PDF p. 140, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Coins for a map",
+    "intro": "Проверь, хватит ли денег на карту. Как описать небольшое количество монет?"
   },
   {
     "id": "a2-05",
@@ -396,7 +436,9 @@
     "why": "«Ходить плавать» по-английски go swimming. При добавлении -ing в swim удваивается m.",
     "reference": "worksheets-3-9",
     "source": "ESL Worksheets · §3.9, PDF p. 80",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Days at the lake",
+    "intro": "Расскажи о любимом занятии на озере. Как по-английски сказать, что вы туда ходите плавать?"
   },
   {
     "id": "a2-06",
@@ -415,7 +457,9 @@
     "why": "У draw три формы — draw, drew, drawn. После Have you ever нужна третья форма drawn.",
     "reference": "spot9-giu1-5",
     "source": "Spotlight 9 · p. 15, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Your first portrait",
+    "intro": "Поинтересуйся, доводилось ли собеседнику рисовать портрет друга."
   },
   {
     "id": "a2-07",
@@ -434,7 +478,9 @@
     "why": "Yesterday указывает на завершённый день. У catch форма Past Simple — caught.",
     "reference": "esol-23-1",
     "source": "Beginning ESOL · PDF p. 120, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The last train",
+    "intro": "Вспомни вчерашнюю поездку в Оксфорд. Подбери прошедшую форму глагола для рассказа о поезде."
   },
   {
     "id": "a2-08",
@@ -453,7 +499,9 @@
     "why": "Сначала ставим do, потом you и начальную форму keep. Получается Where do you keep your English books?",
     "reference": "esol-24-2",
     "source": "Beginning ESOL · PDF p. 126, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Where are the books?",
+    "intro": "Спроси одноклассника, куда он обычно убирает учебники. Проверь порядок слов в вопросе."
   },
   {
     "id": "a2-09",
@@ -472,7 +520,9 @@
     "why": "Между пропуском и me нет to. Подходит tell me — «скажи мне».",
     "reference": "spot9-giu8-3",
     "source": "Spotlight 9 · p. 126, ex. 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "A new friend’s name",
+    "intro": "Попроси собеседника назвать имя нового друга. Обрати внимание, к кому обращена просьба."
   },
   {
     "id": "a2-10",
@@ -491,7 +541,9 @@
     "why": "Встреча уже стоит в календаре. Для we нужна форма are, а у meet появляется окончание -ing. Вместе — are meeting.",
     "reference": "esol-23-3",
     "source": "Beginning ESOL · PDF p. 122, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Tomorrow’s meeting",
+    "intro": "Встреча уже стоит в календаре. Расскажи коллеге, о чём вы договорились на завтра."
   },
   {
     "id": "a2-11",
@@ -510,7 +562,9 @@
     "why": "Isn’t отрицает наличие хлеба. С неисчисляемым bread здесь говорим isn’t any bread.",
     "reference": "esol-28-1",
     "source": "Beginning ESOL · PDF p. 144, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The shopping list",
+    "intro": "Пора за покупками. Объясни, какого продукта дома совсем не осталось."
   },
   {
     "id": "a2-12",
@@ -529,7 +583,9 @@
     "why": "Empty значит «пустой». Внутри никого не было, поэтому подходит nobody.",
     "reference": "esol-28-2",
     "source": "Beginning ESOL · PDF p. 145, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "An empty cinema",
+    "intro": "За дверью кинозала тихо. Как описать, кого ты увидел внутри?"
   },
   {
     "id": "a2-13",
@@ -548,7 +604,9 @@
     "why": "Мы уже шли по мосту, когда шляпу сдуло в реку. Для we выбираем were walking.",
     "reference": "spot9-giu3-3",
     "source": "Spotlight 9 · p. 46, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A gust of wind",
+    "intro": "Ветер унёс шляпу в реку. Расскажи, что вы делали в этот момент."
   },
   {
     "id": "a2-14",
@@ -567,7 +625,9 @@
     "why": "Noon — это полдень, ровно двенадцать часов дня. Говорим at noon.",
     "reference": "esol-29-1",
     "source": "Beginning ESOL · PDF p. 151, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Library hours",
+    "intro": "Уточни, когда по субботам закрывается библиотека. Подбери предлог для точного времени."
   },
   {
     "id": "a2-15",
@@ -586,7 +646,9 @@
     "why": "Я копил деньги, чтобы купить микрофон. Цель выражаем через to buy.",
     "reference": "worksheets-3-20",
     "source": "ESL Worksheets · §3.20, PDF p. 91",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Saving for the band",
+    "intro": "Расскажи друзьям, зачем ты откладывал деньги. Свяжи действие с его целью."
   },
   {
     "id": "a2-16",
@@ -605,7 +667,9 @@
     "why": "После пропуска целая группа an amazing photo. Восклицание начинается с What. Без существительного можно сказать How amazing!",
     "reference": "spot9-giu1-10",
     "source": "Spotlight 9 · p. 15, ex. 10",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A stunning photo",
+    "intro": "Друг прислал снимок Луны. Как выразить восхищение одним восклицанием?"
   },
   {
     "id": "b1-01",
@@ -624,7 +688,9 @@
     "why": "I moved to Bristol называет событие в прошлом. От него идёт отсчёт, поэтому ставим since.",
     "reference": "spot9-giu1-7",
     "source": "Spotlight 9 · p. 15, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Joining the band",
+    "intro": "Расскажи, как давно ты играешь в группе. Точкой отсчёта станет переезд в другой город."
   },
   {
     "id": "b1-02",
@@ -643,7 +709,9 @@
     "why": "Сцены снимали прошлой зимой. Scenes во множественном числе, поэтому were. Третья форма глагола shoot — shot. Вместе получается were shot.",
     "reference": "spot9-giu6-1",
     "source": "Spotlight 9 · p. 94, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Behind the scenes",
+    "intro": "Напиши о месте съёмок фильма. Поставь в центр рассказа сами сцены, оставив съёмочную группу за кадром."
   },
   {
     "id": "b1-03",
@@ -662,7 +730,9 @@
     "why": "В сочетании interested in слово in — предлог. Поэтому к find добавляем -ing, а out оставляем на месте.",
     "reference": "worksheets-3-6",
     "source": "ESL Worksheets · §3.6, PDF p. 77",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A class experiment",
+    "intro": "Одноклассники хотят узнать, как растения обходятся без почвы. Вырази этот интерес через действие."
   },
   {
     "id": "b1-04",
@@ -681,7 +751,9 @@
     "why": "Войти нельзя, если не найдёшь ключ. В unless you find one уже заложено отрицание.",
     "reference": "spot9-giu7-2",
     "source": "Spotlight 9 · p. 110, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The castle gate",
+    "intro": "У замка есть одно условие для входа. Сформулируй то же правило как запрет с исключением."
   },
   {
     "id": "b1-05",
@@ -700,7 +772,9 @@
     "why": "Раньше я боялся глубокой воды, а теперь плаваю в море. Для прежнего состояния подходит used to be afraid.",
     "reference": "spot9-giu3-6",
     "source": "Spotlight 9 · p. 47, ex. 6",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Overcoming a fear",
+    "intro": "Сегодня ты спокойно плаваешь в море. Как рассказать о страхе, который остался в прошлом?"
   },
   {
     "id": "b1-06",
@@ -719,7 +793,9 @@
     "why": "После пропуска стоит a popular exhibition. Используем such a + прилагательное + существительное. С одним прилагательным было бы so popular.",
     "reference": "spot9-giu4-10",
     "source": "Spotlight 9 · p. 63, ex. 10",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A gallery open until midnight",
+    "intro": "Выставка вызвала ажиотаж. Подчеркни, насколько она была популярна и к чему это привело."
   },
   {
     "id": "b1-07",
@@ -738,7 +814,9 @@
     "why": "Внутри вопроса сначала ставим the last train, затем leaves. Форма с does нужна для прямого вопроса What time does the last train leave?",
     "reference": "spot9-giu8-6",
     "source": "Spotlight 9 · p. 127, ex. 6",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Asking at the station",
+    "intro": "Вежливо узнай время отправления последнего поезда. Проверь порядок слов после вводной просьбы."
   },
   {
     "id": "b1-08",
@@ -757,7 +835,9 @@
     "why": "You’ve означает you have. Когда просим подтвердить сказанное, к утверждению в Present Perfect добавляем haven’t you?",
     "reference": "spot9-gc8-9",
     "source": "Spotlight 9 · p. 153, ex. 9",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Checking with a classmate",
+    "intro": "Ты почти уверен, что одноклассник уже сдал сочинение. Добавь короткий вопрос для подтверждения."
   },
   {
     "id": "b1-09",
@@ -776,7 +856,9 @@
     "why": "Сейчас я живу далеко. If I lived описывает вымышленную ситуацию, поэтому результат звучит как I would visit them.",
     "reference": "spot9-giu7-7",
     "source": "Spotlight 9 · p. 111, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "If we were neighbours",
+    "intro": "Представь, что друзья живут за соседней дверью. Как изменилась бы ваша жизнь?"
   },
   {
     "id": "b1-10",
@@ -795,7 +877,9 @@
     "why": "В I’ll send уже есть will. После as soon as берём Present Simple. The meeting — одно событие, поэтому ends.",
     "reference": "spot9-giu4-7",
     "source": "Spotlight 9 · p. 63, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "After the meeting",
+    "intro": "Коллега ждёт отчёт. Пообещай отправить его сразу после встречи и укажи, когда именно это произойдёт."
   },
   {
     "id": "b1-11",
@@ -814,7 +898,9 @@
     "why": "Мы всё ещё ждём посылку. В конце отрицательной фразы ставим yet. Со still порядок был бы It still hasn’t arrived.",
     "reference": "spot9-giu1-8",
     "source": "Spotlight 9 · p. 15, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Waiting for a parcel",
+    "intro": "Срок доставки подходит, а посылки всё нет. Дай понять, что ты по-прежнему её ждёшь."
   },
   {
     "id": "b1-12",
@@ -833,7 +919,9 @@
     "why": "Фильм режиссёра получил приз зрительских симпатий. Whose film значит «чей фильм» или «фильм которого».",
     "reference": "spot9-gc1-8",
     "source": "Spotlight 9 · p. 139, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The winning film",
+    "intro": "Представь режиссёра через фильм, который принёс ему награду. Свяжи автора и его работу в одной фразе."
   },
   {
     "id": "b1-13",
@@ -852,7 +940,9 @@
     "why": "Ручку починили в мастерской. После had the handle нужна третья форма repair — repaired.",
     "reference": "spot9-giu6-5",
     "source": "Spotlight 9 · p. 95, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "At the repair shop",
+    "intro": "Перед вылетом у чемодана сломалась ручка. Расскажи, как тебе помогли в мастерской."
   },
   {
     "id": "b1-14",
@@ -871,7 +961,9 @@
     "why": "После avoid используем форму с -ing. Получается avoid playing — «стараюсь не играть».",
     "reference": "worksheets-3-8",
     "source": "ESL Worksheets · §3.8, PDF p. 79",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Keeping quiet at night",
+    "intro": "Сестра рано ложится спать. Объясни, чего ты стараешься избегать по вечерам и почему."
   },
   {
     "id": "b1-15",
@@ -890,7 +982,9 @@
     "why": "The children можно заменить на they. Сочетание by themselves подчёркивает, что дети сделали всё самостоятельно.",
     "reference": "spot9-gc6-7",
     "source": "Spotlight 9 · p. 149, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Costumes from scratch",
+    "intro": "Похвали детей за костюмы. Подчеркни, что они справились без посторонней помощи."
   },
   {
     "id": "b1-16",
@@ -909,7 +1003,9 @@
     "why": "We’d better — сокращение от we had better. Чтобы сказать «нам лучше выйти», добавляем начальную форму leave.",
     "reference": "worksheets-4-8",
     "source": "ESL Worksheets · §4.8, PDF p. 123",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Giving a warning",
+    "intro": "До старта пять минут. Посоветуй друзьям поторопиться и объясни, чем вы рискуете."
   },
   {
     "id": "b2-01",
@@ -928,7 +1024,9 @@
     "why": "Музыканты прервали выступление, чтобы поблагодарить публику. Stopped thanking означало бы, что они перестали её благодарить.",
     "reference": "spot9-giu2-4",
     "source": "Spotlight 9 · p. 30, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A pause in the concert",
+    "intro": "Музыканты прервали концерт ради обращения к публике. Передай цель этой паузы."
   },
   {
     "id": "b2-02",
@@ -947,7 +1045,9 @@
     "why": "Здесь усиливается вся группа a convincing performance. С ней получается such a convincing performance that…",
     "reference": "spot9-gc4-9",
     "source": "Spotlight 9 · p. 145, ex. 9",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A convincing performance",
+    "intro": "Как передать силу актёрской игры через впечатление, которое она произвела на зрителя?"
   },
   {
     "id": "b2-03",
@@ -966,7 +1066,9 @@
     "why": "Образцы собрали исследователи. Полная форма — the samples which were collected. У предложения уже есть сказуемое are.",
     "reference": "advanced-c3-7",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 33, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Samples from the seabed",
+    "intro": "Составь короткую подпись к образцам. Добавь сведения о месте и времени сбора в одно предложение."
   },
   {
     "id": "b2-04",
@@ -985,7 +1087,9 @@
     "why": "Матч уже закончился. Чтобы представить другой исход в прошлом, ставим would have won.",
     "reference": "spot9-gc7-4",
     "source": "Spotlight 9 · p. 150, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The last shot",
+    "intro": "Вернись к последнему броску в игре. Представь, как изменился бы итог матча при удачной защите."
   },
   {
     "id": "b2-05",
@@ -1004,7 +1108,9 @@
     "why": "К старту последнего бегуна трое уже завершат свои этапы. Для этого результата подходит will have finished.",
     "reference": "spot9-gc4-4",
     "source": "Spotlight 9 · p. 144, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The final relay leg",
+    "intro": "Мысленно перенесись к старту последнего бегуна. Что к этому моменту уже успеют сделать его товарищи?"
   },
   {
     "id": "b2-06",
@@ -1023,7 +1129,9 @@
     "why": "Реставраторы в тот момент чистили роспись. Mural обозначает предмет работы, поэтому нужна форма was being cleaned.",
     "reference": "advanced-c4-4",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 43, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "When the alarm rang",
+    "intro": "Во время реставрации сработала сигнализация. Опиши, что в эту минуту происходило с росписью."
   },
   {
     "id": "b2-07",
@@ -1042,7 +1150,9 @@
     "why": "Момент проверки сумки уже прошёл. В таком сожалении после wish используют Past Perfect — had checked.",
     "reference": "spot9-giu7-9",
     "source": "Spotlight 9 · p. 111, ex. 9",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A passport left behind",
+    "intro": "Паспорт остался дома. Как выразить сожаление о том, что стоило сделать до выхода?"
   },
   {
     "id": "b2-08",
@@ -1061,7 +1171,9 @@
     "why": "Advice — неисчисляемое слово. Два совета можно передать как two pieces of advice. Окончание множественного числа получает pieces.",
     "reference": "advanced-c8-7",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 89, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Advice from a tutor",
+    "intro": "Научный руководитель подсказал, как закончить работу. Передай, сколько советов ты получил."
   },
   {
     "id": "b2-09",
@@ -1080,7 +1192,9 @@
     "why": "После suggested здесь действие называется формой на -ing. Suggested having a picnic значит «предложила устроить пикник».",
     "reference": "spot9-giu8-7",
     "source": "Spotlight 9 · p. 127, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A picnic by the river",
+    "intro": "Компания выбирает место встречи. Перескажи, какое занятие предложила Лина."
   },
   {
     "id": "b2-10",
@@ -1099,7 +1213,9 @@
     "why": "Оборот между запятыми сообщает дополнительную информацию о принтере. Здесь нужен which, потому что речь о предмете.",
     "reference": "advanced-c3-4",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 28, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Trouble with a new printer",
+    "intro": "Опиши проблему с принтером. Попутно упомяни, когда его доставили."
   },
   {
     "id": "b2-11",
@@ -1118,7 +1234,9 @@
     "why": "Замки менял мастер. В had the locks changed между had и changed стоит то, с чем работал мастер.",
     "reference": "spot9-gc6-5",
     "source": "Spotlight 9 · p. 149, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Changing the locks",
+    "intro": "Замки заменил мастер. Перескажи историю от лица заказчика, сохранив смысл."
   },
   {
     "id": "b2-12",
@@ -1137,7 +1255,9 @@
     "why": "Критики ждали провала, а билеты раскупили. Nevertheless передаёт этот неожиданный поворот и значит «тем не менее».",
     "reference": "advanced-c2-5",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 19, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A surprise hit",
+    "intro": "Сопоставь прогнозы критиков с кассовым успехом фильма. Свяжи две мысли так, чтобы передать неожиданность."
   },
   {
     "id": "b2-13",
@@ -1156,7 +1276,9 @@
     "why": "Почти шесть часов ожидания прошли до прибытия лодки. Отсчёт ведётся от прошлого, поэтому выбираем had been waiting.",
     "reference": "advanced-c6-4",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 64, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Waiting for rescue",
+    "intro": "К вам наконец подошла спасательная лодка. Покажи, как долго вы ждали помощи к этому моменту."
   },
   {
     "id": "b2-14",
@@ -1175,7 +1297,9 @@
     "why": "Здесь who относится к the only one. Речь об одной пловчихе, поэтому ставим has qualified.",
     "reference": "advanced-c3-8",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 34, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "One swimmer stands out",
+    "intro": "Из всей команды только Майя вышла во все финалы. Определи, к кому относится глагол после местоимения."
   },
   {
     "id": "b2-15",
@@ -1194,7 +1318,9 @@
     "why": "Знакомство произошло десять лет назад, а today указывает на результат в настоящем. Поэтому после would ставим be без have.",
     "reference": "spot9-giu7-5",
     "source": "Spotlight 9 · p. 111, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The day we met",
+    "intro": "Одна встреча десять лет назад привела к дружбе. Какими были бы ваши отношения сегодня без неё?"
   },
   {
     "id": "b2-16",
@@ -1213,14 +1339,16 @@
     "why": "Preliminary означает «предварительный». Результаты могут измениться после дальнейшей проверки.",
     "reference": "advanced-c7-11",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 11",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Early results",
+    "intro": "В отчёте о первых результатах есть важная оговорка. Определи по контексту, насколько уверены авторы."
   },
   {
     "id": "c1-01",
     "level": "C1",
     "topic": "Reporting an earlier event",
     "interest": "arts",
-    "question": "The painting vanished in 1912. It is now believed ___ to a private collector shortly before the exhibition opened that year.",
+    "question": "The painting vanished in 1912. The work is now believed ___ to a private collector shortly before the exhibition opened that year.",
     "choices": [
       "to have been selling",
       "to have been sold",
@@ -1232,7 +1360,9 @@
     "why": "О продаже говорят сейчас, а продали картину в прошлом. Она была объектом продажи, поэтому нужны и перфект, и пассив — to have been sold.",
     "reference": "agi-25.3",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 25.3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The missing painting",
+    "intro": "Изложи сегодняшнюю версию исчезновения картины. Покажи, что предполагаемая сделка произошла ещё до выставки."
   },
   {
     "id": "c1-02",
@@ -1251,7 +1381,9 @@
     "why": "Вопрос о том, к кому из трёх сотрудников обратиться. В сочетании which of them предлог to относится к глаголу address.",
     "reference": "agi-26.1",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 26.1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Filing an appeal",
+    "intro": "В инструкции названы три сотрудника. В деловом письме уточни, кому из них направить обращение."
   },
   {
     "id": "c1-03",
@@ -1270,7 +1402,9 @@
     "why": "В исходной реплике Jasper’s указывает на родственную связь. Его заменяет притяжательное вопросительное слово whose.",
     "reference": "agi-27.3",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 27.3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Catching a missed name",
+    "intro": "Ты пропустил имя в разговоре о билетах. Как переспросить, чтобы услышать именно эту деталь?"
   },
   {
     "id": "c1-04",
@@ -1289,7 +1423,9 @@
     "why": "Revealed прямо передаёт смысл «выявил». Showed up звучит разговорно, а shone a spotlight on — образно.",
     "reference": "advanced-c7-5",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 75, ex. 5",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Writing a research abstract",
+    "intro": "Опиши ограничение метода в аннотации к статье. Выбери формулировку, подходящую для научного текста."
   },
   {
     "id": "c1-05",
@@ -1308,7 +1444,9 @@
     "why": "Условия всегда разные, и заранее предсказать их трудно. Нужна отрицательная приставка un- и существительное с окончанием -ability.",
     "reference": "exam-c1-3",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "A different game every time",
+    "intro": "Погода в игре меняется от похода к походу. Образуй от заданного глагола слово для этой особенности."
   },
   {
     "id": "c1-06",
@@ -1327,7 +1465,9 @@
     "why": "В исходной фразе стоит Past Simple. Для инверсии нужен did перед the audience, а за подлежащим — начальная форма realise.",
     "reference": "exam-c1-4",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The twist at the end",
+    "intro": "Зрители поняли, что рассказчик лгал, лишь на финальных титрах. Выдели момент догадки в начале фразы."
   },
   {
     "id": "c1-07",
@@ -1346,7 +1486,9 @@
     "why": "Widespread acclaim означает широкое признание. Far-fetched значит «надуманный», а wide-eyed — «с широко раскрытыми глазами».",
     "reference": "exam-c1-1",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "How critics reacted",
+    "intro": "Второй альбом квартета заметили на трёх континентах. Подбери естественное сочетание для музыкальной рецензии."
   },
   {
     "id": "c1-08",
@@ -1365,7 +1507,9 @@
     "why": "У explain содержание ставится сразу после глагола, а получатель вводится предлогом to. Модель show us something сюда не переносится.",
     "reference": "agi-29.2",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 29.2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Explaining a booking policy",
+    "intro": "Гид показал маршрут и объяснил условия отмены. Проверь, как во второй части фразы указать слушателей."
   },
   {
     "id": "c1-09",
@@ -1384,7 +1528,9 @@
     "why": "Was linked to сохраняет идею связи. Данные не позволяют утверждать, что сон улучшает память, но и отрицать связь нельзя.",
     "reference": "advanced-c7-12",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 12",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "What the evidence shows",
+    "intro": "Сократи вывод исследования о сне и памяти до одной фразы. Сохрани исходную степень уверенности авторов."
   },
   {
     "id": "c1-10",
@@ -1403,7 +1549,9 @@
     "why": "However hard the runners tried значит «как бы бегуны ни старались». После although здесь пришлось бы поменять порядок слов.",
     "reference": "exam-c1-2",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Chasing the leader",
+    "intro": "Бегунам не удалось сократить отставание. Построй фразу так, чтобы подчеркнуть, сколько сил они приложили."
   },
   {
     "id": "c1-11",
@@ -1422,7 +1570,9 @@
     "why": "В конструкции rid something of something сначала идёт то, что очищают, а затем то, от чего избавляются.",
     "reference": "agi-28.2",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 28.2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Clearing the air",
+    "intro": "Передай обещание хозяина квартиры о новом фильтре. Как связать в одной фразе помещение и источник неудобства?"
   },
   {
     "id": "c1-12",
@@ -1441,7 +1591,9 @@
     "why": "Restrained подчёркивает осознанную сдержанность. Drab означает «унылый», а uninspired — «лишённый выдумки».",
     "reference": "advanced-c7-4",
     "source": "Advanced Academic Grammar for ESL Students · PDF p. 73, ex. 4",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "The tone of a review",
+    "intro": "Куратор хочет похвалить выбор красок. Определи, какое слово передаст одобрение и не прозвучит как упрёк."
   },
   {
     "id": "c1-13",
@@ -1460,7 +1612,9 @@
     "why": "Жюри сочло выступление достойным места в программе. Объект performance получает характеристику worthy of a place.",
     "reference": "agi-28.3",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 28.3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The judges’ verdict",
+    "intro": "Передай решение жюри о последнем выступлении. Подбери форму слова, которая выражает оценку."
   },
   {
     "id": "c1-14",
@@ -1479,7 +1633,9 @@
     "why": "Письмо отправили вчера. Говорящий сожалеет, что клиенту отправили копию, поэтому использует отрицательный Past Perfect.",
     "reference": "exam-c1-4",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A private email",
+    "intro": "Коллега вчера добавил клиента в копию личного письма. Тактично скажи, что предпочёл бы другой исход."
   },
   {
     "id": "c1-15",
@@ -1498,7 +1654,9 @@
     "why": "Показания противоречили друг другу. Перед readings ставим прилагательное inconsistent, а не существительное или наречие.",
     "reference": "exam-c1-3",
     "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Conflicting readings",
+    "intro": "Приборы дали разные показания. Образуй от исходного слова подходящую форму для описания результатов."
   },
   {
     "id": "c1-16",
@@ -1517,7 +1675,9 @@
     "why": "It was widely rumoured передаёт смысл «ходили упорные слухи». Для informed и persuaded понадобилось бы указать, кого поставили в известность или убедили.",
     "reference": "agi-25.1",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 25.1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Two endings to one film",
+    "intro": "Вокруг фильма ходят слухи. Упомяни версию о двух финалах, сохранив дистанцию от неподтверждённых сведений."
   },
   {
     "id": "c2-01",
@@ -1536,7 +1696,9 @@
     "why": "Здесь little относится к степени осведомлённости композитора. Для Past Simple выносим did перед she и оставляем suspect в начальной форме.",
     "reference": "screen-1c-9",
     "source": "On Screen C2 · Unit 1c, p. 11, ex. 9",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "An unlikely hit",
+    "intro": "Композитор и представить себе не могла, какая мелодия её прославит. Передай удивление с помощью инверсии."
   },
   {
     "id": "c2-02",
@@ -1555,7 +1717,9 @@
     "why": "Stop short of doing something означает «остановиться в шаге от чего-либо». Критик почти назвала выставку провалом, но избежала прямой оценки.",
     "reference": "exam-c2-1",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "A critic holds back",
+    "intro": "Критик почти назвала выставку провалом. Подбери устойчивое выражение, которое передаст эту сдержанность."
   },
   {
     "id": "c2-03",
@@ -1574,7 +1738,9 @@
     "why": "Has been recommended сохраняет смысл рекомендации. Форма undergo после that выражает желаемое действие. О проведённой проверке ничего не сообщается.",
     "reference": "agi-25.2",
     "source": "Advanced Grammar in Use, 4th ed. · ex. 25.2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "An independent review",
+    "intro": "Передай рекомендацию комиссии в безличной форме. Сохрани разницу между предложенной мерой и уже принятым решением."
   },
   {
     "id": "c2-04",
@@ -1593,7 +1759,9 @@
     "why": "Compelling as the case may be выражает уступку. Аргументы убедительны, но для сделки этого недостаточно.",
     "reference": "exam-c2-2",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A case for a merger",
+    "intro": "Признай силу доводов в пользу слияния, сохранив оговорку совета директоров об оценке сделки."
   },
   {
     "id": "c2-05",
@@ -1612,7 +1780,9 @@
     "why": "Set off a chain of delays значит «запустить цепочку задержек». Set aside означает «отложить», а set upon — «напасть на».",
     "reference": "screen-grammar-3",
     "source": "On Screen C2 · p. 19, ex. 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "A chain of delays",
+    "intro": "Оркестр застрял в пути из-за сорванной пересадки. Выбери фразовый глагол, связывающий первое событие с целой цепочкой последствий."
   },
   {
     "id": "c2-06",
@@ -1631,7 +1801,9 @@
     "why": "Ambiguity означает «неоднозначность». Ambivalence — двойственное отношение, а ambidexterity — умение одинаково хорошо владеть обеими руками.",
     "reference": "exam-c2-3",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Two ways to read a text",
+    "intro": "Рецензенты заметили, что фрагменты диссертации допускают разные толкования. Вырази суть замечания одним существительным."
   },
   {
     "id": "c2-07",
@@ -1650,7 +1822,9 @@
     "why": "But for Noor’s intervention означает «если бы не вмешательство Нур». После but for нужна именная группа, а в главной части сохраняется длительный процесс.",
     "reference": "exam-c2-4",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A timely intervention",
+    "intro": "Вчера Нур вмешалась в ссору друзей. Переформулируй условие так, чтобы сохранить связь между её поступком и нынешней ситуацией."
   },
   {
     "id": "c2-08",
@@ -1669,7 +1843,9 @@
     "why": "Планировали разослать копии фильма, но план сорвался. Was to have been distributed передаёт несбывшееся намерение и пассивный залог.",
     "reference": "screen-check-4",
     "source": "On Screen C2 · p. 22, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A cancelled release",
+    "intro": "К середине мая фильм должен был попасть в кинотеатры, но план сорвался. Передай в одной фразе первоначальный замысел и его судьбу."
   },
   {
     "id": "c2-09",
@@ -1688,7 +1864,9 @@
     "why": "Keep your powder dry означает «приберечь силы до нужного момента». Издатель решил придержать главный трейлер.",
     "reference": "exam-c2-1",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Waiting for the right moment",
+    "intro": "Издатель придержал главный трейлер до более выгодного момента. Какая идиома описывает такую стратегию?"
   },
   {
     "id": "c2-10",
@@ -1707,7 +1885,9 @@
     "why": "Река уже вышла из берегов. Условную часть If the river had not burst сокращаем до Had the river not burst. Сочетание should the river burst относилось бы к возможному событию в будущем.",
     "reference": "exam-c2-4",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The race that never took place",
+    "intro": "Из-за разлива реки гонку отменили. Передай условие, при котором она состоялась бы, с помощью инверсии."
   },
   {
     "id": "c2-11",
@@ -1726,7 +1906,9 @@
     "why": "I’m seeing the landlord on Friday означает, что встреча уже назначена. В выражении see his point речь о понимании чужой мысли.",
     "reference": "screen-1c-3",
     "source": "On Screen C2 · Unit 1c, p. 10, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "One verb, two meanings",
+    "intro": "В одной реплике один и тот же глагол появляется дважды. Проследи, как его смысл меняется вместе с формой."
   },
   {
     "id": "c2-12",
@@ -1745,7 +1927,9 @@
     "why": "Intransigence — непреклонность, нежелание идти на уступки. Intransigents обозначает самих людей, а intransigently — наречие.",
     "reference": "exam-c2-3",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Standing up to a sponsor",
+    "intro": "Художница отказалась уступать спонсору. Образуй от прилагательного слово, которое назовёт черту её характера."
   },
   {
     "id": "c2-13",
@@ -1764,7 +1948,9 @@
     "why": "In so far as ограничивает сомнение частью выводов о более молодых участниках. Союз также пишут слитно — insofar as.",
     "reference": "exam-c2-2",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "The limits of a finding",
+    "intro": "Поправка на возраст изменила выводы исследования. Уточни, какой именно группы участников касаются сомнения."
   },
   {
     "id": "c2-14",
@@ -1783,7 +1969,9 @@
     "why": "A thinly veiled reference — едва завуалированный намёк. Это привычное сочетание для почти открытой отсылки к событию.",
     "reference": "exam-c2-1",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "A hint in the opening shot",
+    "intro": "В первом кадре режиссёр намекает на скандал. Подбери привычное сочетание для почти открытой отсылки."
   },
   {
     "id": "c2-15",
@@ -1802,7 +1990,9 @@
     "why": "В начале стоит весь оборот so convoluted. За ним идёт связка was и только потом подлежащее the lecturer’s explanation.",
     "reference": "exam-c2-4",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Losing the thread",
+    "intro": "Сложность объяснения сбила с толку даже коллег лектора. Усиль этот эффект, вынеся характеристику в начало фразы."
   },
   {
     "id": "c2-16",
@@ -1821,7 +2011,9 @@
     "why": "Have discretion to do something значит «иметь право решать по своему усмотрению». Disclosure обозначает раскрытие информации, а discrepancy — расхождение.",
     "reference": "exam-c2-1",
     "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "Who can waive a fee?",
+    "intro": "Размер сбора закреплён законом. Подбери точный термин, чтобы обозначить пределы полномочий аудитора."
   },
   {
     "id": "ml-01",
@@ -1840,7 +2032,9 @@
     "example": "When do the buses leave? — Когда уходят автобусы?",
     "why": "Занятие одно. Your English class можно заменить на it, поэтому спрашиваем does … start.",
     "source": "Spotlight 9 · p. 138, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The class timetable",
+    "intro": "Уточни у одноклассника время начала урока. Обрати внимание, о скольких занятиях идёт речь."
   },
   {
     "id": "ml-02",
@@ -1859,7 +2053,9 @@
     "example": "I rarely walk to school. — Я редко хожу в школу пешком.",
     "why": "Often — часто, rarely — редко, never — никогда. Перед глаголом draw ставим often.",
     "source": "Spotlight 9 · p. 139, ex. 6",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Drawing after school",
+    "intro": "Ты рисуешь несколько дней в неделю. Скажи одним словом, как часто это бывает."
   },
   {
     "id": "ml-03",
@@ -1878,7 +2074,9 @@
     "example": "This bag is light enough. — Эта сумка достаточно лёгкая.",
     "why": "Too small значит «слишком маленький». Для обратного смысла можно сказать big enough — «достаточно большой».",
     "source": "Spotlight 9 · p. 141, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Two screens, one desk",
+    "intro": "Второй монитор не помещается на столе. Объясни, что мешает поставить оба экрана рядом."
   },
   {
     "id": "ml-04",
@@ -1897,7 +2095,9 @@
     "example": "My street is longer than yours. — Моя улица длиннее твоей.",
     "why": "Сравниваем два маршрута. К короткому прилагательному short добавляем -er, а второй маршрут указываем после than.",
     "source": "Spotlight 9 · p. 146, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Choosing a trail",
+    "intro": "На карте отмечены две тропы. Сравни их длину и помоги друзьям выбрать маршрут."
   },
   {
     "id": "ml-05",
@@ -1916,7 +2116,9 @@
     "example": "I was reading when Sam called. — Я читал, когда позвонил Сэм.",
     "why": "Свет погас, когда партия уже шла. Чтобы описать процесс в прошлом, с we ставим were и добавляем к play окончание -ing.",
     "source": "Spotlight 9 · p. 142, ex. 1",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A game in the dark",
+    "intro": "Вдруг погас свет. Расскажи, чем вы с другом были заняты в тот момент."
   },
   {
     "id": "ml-06",
@@ -1935,7 +2137,9 @@
     "example": "You look tired. I’ll carry that. — Ты выглядишь уставшим. Давай я понесу.",
     "why": "Телефон ещё звонит, и говорящий только что решил взять трубку. I’ll answer it значит «Я отвечу».",
     "source": "Spotlight 9 · p. 62, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A ringing phone",
+    "intro": "Раздался звонок, и ты решил взять трубку. Как предложить свою помощь прямо сейчас?"
   },
   {
     "id": "ml-07",
@@ -1954,7 +2158,9 @@
     "example": "Ben said hello to me. — Бен поздоровался со мной.",
     "why": "Told us — «рассказала нам». После told можно сразу назвать того, кому Лена рассказала о школе.",
     "source": "Spotlight 9 · p. 152, ex. 2",
-    "activity": "vocabulary"
+    "activity": "vocabulary",
+    "title": "News from Lena",
+    "intro": "Перескажи вчерашний разговор о новой школе. Укажи, с кем Лена поделилась новостями."
   },
   {
     "id": "ml-08",
@@ -1973,7 +2179,9 @@
     "example": "I’ve already sent the photo. — Я уже отправил фото.",
     "why": "We haven’t found the exit yet — «Мы ещё не нашли выход». В этой фразе haven’t и yet вместе передают «ещё не».",
     "source": "Spotlight 9 · p. 15, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Lost in a museum",
+    "intro": "Вы ищете выход из музея. Как сообщить друзьям, что поиски пока продолжаются?"
   },
   {
     "id": "ml-09",
@@ -1992,7 +2200,9 @@
     "example": "The train hasn’t left yet. — Поезд ещё не ушёл.",
     "why": "Has unlocked обозначает результат, already подчёркивает, что действие уже произошло.",
     "source": "Spotlight 9 · p. 15, ex. 8",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A change on screen",
+    "intro": "Ещё мгновение назад карта в игре была заблокирована. Опиши, чего Лео удалось добиться."
   },
   {
     "id": "ml-10",
@@ -2011,7 +2221,9 @@
     "example": "I’ve lived here for two months. — Я живу здесь два месяца.",
     "why": "Since обозначает начало периода. Для его продолжительности подошло бы for, например for three months.",
     "source": "Spotlight 9 · p. 15, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Meeting Lisa",
+    "intro": "Ты помнишь месяц знакомства с Лизой. Используй его, чтобы сказать, как давно вы знакомы."
   },
   {
     "id": "ml-11",
@@ -2030,7 +2242,9 @@
     "example": "We decided to stay. — Мы решили остаться.",
     "why": "После decide используем инфинитив с to.",
     "source": "Spotlight 9 · p. 140, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Entering a contest",
+    "intro": "Класс обсудил участие в конкурсе. Как связать принятое решение с дальнейшим действием?"
   },
   {
     "id": "ml-12",
@@ -2049,7 +2263,9 @@
     "example": "The door was opened at six. — Дверь открыли в шесть.",
     "why": "Концерт транслировали. Для одного концерта в прошлом нужна форма was streamed.",
     "source": "Spotlight 9 · p. 148, ex. 2",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Live from the concert hall",
+    "intro": "Напиши короткую новость о пятничной трансляции. Начни с самого концерта."
   },
   {
     "id": "ml-13",
@@ -2068,7 +2284,9 @@
     "example": "If you don’t hurry, you’ll miss the bus. — Если не поторопишься, опоздаешь на автобус.",
     "why": "Unless здесь заменяет if … not. Если мы не уйдём сейчас, то опоздаем.",
     "source": "Spotlight 9 · p. 150, ex. 3",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Running late",
+    "intro": "Предупреди друзей, что времени мало. Вырази то же условие другой конструкцией."
   },
   {
     "id": "ml-14",
@@ -2087,7 +2305,9 @@
     "example": "He asked where Anna worked. — Он спросил, где работает Анна.",
     "why": "После where в косвенном вопросе сохраняется прямой порядок слов — I lived.",
     "source": "Spotlight 9 · p. 153, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Passing on a question",
+    "intro": "Перескажи вопрос о месте жительства. Обрати внимание на порядок слов и время глагола."
   },
   {
     "id": "ml-15",
@@ -2106,7 +2326,9 @@
     "example": "By six, I will have been reading for an hour. — К шести я буду читать уже час.",
     "why": "К полудню завтрашний поход будет длиться четыре часа и ещё не закончится. Будущее задаёт will, а длительность процесса до этого момента передаёт have been hiking.",
     "source": "Spotlight 9 · p. 145, ex. 5",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A long morning hike",
+    "intro": "Поход начнётся утром и продлится до двух. Как сказать, сколько времени вы будете в пути к полудню?"
   },
   {
     "id": "ml-16",
@@ -2125,7 +2347,9 @@
     "example": "If we had left earlier, we would have caught the train. — Если бы мы вышли раньше, то успели бы на поезд.",
     "why": "В результате нереального условия в прошлом используем would have и третью форму глагола. У win это won.",
     "source": "Spotlight 9 · p. 150, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "A different result",
+    "intro": "Команда проиграла вчерашний матч. Поразмышляй, как могла бы повлиять на результат более надёжная защита."
   },
   {
     "id": "ml-17",
@@ -2144,7 +2368,9 @@
     "example": "I wish I had taken a photo. — Жаль, что я не сделал фото.",
     "why": "Файл следовало сохранить ещё вчера. Для сожаления об упущенной возможности после I wish ставим Past Perfect — had saved.",
     "source": "Spotlight 9 · p. 151, ex. 7",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "The lost report",
+    "intro": "Ты закрыл ноутбук, забыв сохранить отчёт. Вырази сожаление о вчерашней оплошности."
   },
   {
     "id": "ml-18",
@@ -2163,6 +2389,8 @@
     "example": "We stopped to talk. — Мы остановились, чтобы поговорить.",
     "why": "Stop doing something означает прекратить действие. Stop to do something значит прерваться ради другого действия.",
     "source": "Spotlight 9 · p. 30, ex. 4",
-    "activity": "grammar"
+    "activity": "grammar",
+    "title": "Caught in a storm",
+    "intro": "Велосипедисты укрылись от грозы. Опиши, какое занятие им пришлось прервать."
   }
 ]

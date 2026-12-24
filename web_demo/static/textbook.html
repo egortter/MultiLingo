@@ -9,8 +9,10 @@
   <link rel="stylesheet" href="src/course.css">
   <script defer src="src/api.js"></script>
   <script defer src="src/header.js"></script>
-  <link rel="stylesheet" href="src/textbooks.css">
-  <script defer src="src/textbooks.js"></script>
+  <link rel="stylesheet" href="src/practice-picker.css?v=lessons2">
+  <link rel="stylesheet" href="src/textbooks.css?v=lessons2">
+  <script defer src="src/practice-picker.js?v=lessons2"></script>
+  <script defer src="src/textbooks.js?v=lessons2"></script>
 </head>
 <body data-page="index">
   <header id="site-header"></header>
@@ -24,19 +26,29 @@
       </a>
     </div>
     <section class="paper lesson" id="textbooks" aria-labelledby="tb-topic">
+      <div class="tb-level-row" hidden>
+        <span id="tb-my-level"></span>
+        <div id="tb-level" role="group" aria-label="Practice level"></div>
+      </div>
       <div class="lesson-band">
         <div>
-          <div class="tb-title-row">
-            <p class="eyebrow">Textbook practice</p>
-            <select id="tb-level" aria-label="Practice level" disabled hidden></select>
-          </div>
+          <p class="eyebrow">Textbook practice</p>
           <h1 id="tb-topic" aria-live="polite">Loading lesson…</h1>
-          <div class="tb-progress" hidden>
-            <progress aria-label="Exercises attempted at this level"></progress>
-            <span id="tb-count"></span>
-          </div>
+          <p id="tb-intro" lang="ru" hidden></p>
+          <p id="tb-source" hidden></p>
         </div>
         <span id="tb-illustration" aria-hidden="true"></span>
+      </div>
+      <div id="practice-picker" hidden></div>
+      <div id="tb-before" class="sheet" hidden>
+        <h2 lang="ru">Что нужно знать</h2>
+        <div class="tb-guide" lang="ru">
+          <p id="tb-rule"></p>
+          <p id="tb-example"></p>
+        </div>
+        <button type="button" class="primary" id="tb-begin">
+          <span>Start exercise</span><img class="icon" src="assets/icons/arrow-right.svg" alt="">
+        </button>
       </div>
       <form id="tb-exercise" class="sheet" method="post" autocomplete="off" hidden>
         <fieldset>
@@ -44,11 +56,7 @@
           <div class="tb-options"></div>
         </fieldset>
         <details lang="ru">
-          <summary>Разобрать на примере</summary>
-          <div class="tb-guide">
-            <p id="tb-rule"></p>
-            <p id="tb-example"></p>
-          </div>
+          <summary>Вспомнить правило и пример</summary>
         </details>
         <div class="tb-feedback" role="status" hidden>
           <strong></strong>
@@ -57,7 +65,6 @@
         <div class="tb-submit">
           <button type="submit" class="primary" id="tb-check" disabled>Check answer</button>
           <button type="button" class="primary" id="tb-next" hidden>Next question</button>
-          <small id="tb-source"></small>
         </div>
       </form>
       <div class="sheet" id="tb-finish" hidden>

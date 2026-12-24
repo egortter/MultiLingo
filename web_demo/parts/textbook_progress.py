@@ -29,7 +29,7 @@ def record(backend, db, uid, task, request, correct, review):
         activity_type=task["activity"], score=int(correct), max_score=1,
         duration_seconds=request.duration_seconds,
         observations=[dict(item_type="topic", key=f"textbook:{task['id']}",
-                           display=f"Textbook · {task['level']} · {task['topic']}",
+                           display=f"Textbook · {task['level']} · {task['title']}",
                            is_correct=correct)],
     )
     # One transaction covers the grade, the attempt, its source and all counters.

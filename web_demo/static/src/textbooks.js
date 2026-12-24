@@ -64,7 +64,8 @@
         const data = await api(path);
         error.hidden = true;
         find("#tb-badge").textContent = data.level;
-        find("#tb-topic").textContent = data.task?.topic || "Level complete!";
+        find("#tb-topic").textContent = data.task
+          ? (data.assigned ? "Continue · " : "Up next · ") + data.task.title : "Level complete!";
         progress(data);
         start.querySelector("span").textContent = !data.task
           ? data.mistakes ? "Review lesson" : "Choose level"
@@ -86,7 +87,11 @@
   }
 
   find("#tb-illustration").innerHTML = book;
-  const level = find("#tb-level");
+  const before = find("#tb-before");
+  const begin = find("#tb-begin");
+  const guide = find(".tb-guide");
+  const intro = find("#tb-intro");
+  const source = find("#tb-source");
   const review = find("#tb-review");
   const finish = find("#tb-finish");
   const choices = find(".tb-options");
@@ -94,58 +99,140 @@
   const next = find("#tb-next");
   const feedback = find(".tb-feedback");
   const errorBox = find(".tb-error");
-  // Use the same visibility and inactivity rules as personal lessons.
   const timer = typeof createStudyTimer === "function" ? createStudyTimer() : null;
   const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
-  let state, reviewing = false, inFlight = 0;
+  let state, picker, busy = false;
+  const levelButtons = levels.map(value => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = value;
+    button.onclick = () => {
+      if (value !== state.level) load("preview", { level: value });
+    };
+    find("#tb-level").append(button);
+    return button;
+  });
 
-  function showLesson() {
-    const { task, completed, total, mistakes, profile_level } = state;
-    level.replaceChildren(...levels.map(value =>
-      new Option(value === profile_level ? value + " · My level" : value, value)));
-    level.value = state.level;
-    level.hidden = false;
-    const topic = task ? task.topic : total ? "Level complete!" : "No exercises yet";
-    find("#tb-topic").textContent = reviewing ? "Review · " + topic : topic;
-    progress(state);
-    form.hidden = !task;
-    finish.hidden = !!task;
-    if (task) return;
-    review.hidden = !mistakes || completed < total;
-    review.textContent = "Review mistakes (" + mistakes + ")";
-    finish.querySelector("p").textContent = !total ? "Choose another level to practise." :
-      mistakes ? "You’ve answered every question. Revisit the ones you missed." :
-      "You’ve mastered this set. Choose another level or return to your course.";
-    finish.querySelector("a").className = review.hidden ? "primary" : "tb-link";
-    (review.hidden ? level : review).focus({ preventScroll: true });
+  function showSource(task) {
+    source.replaceChildren();
+    source.hidden = !task;
+    if (!task) return;
+    const { link, source: citation } = task;
+    // A publisher's listing may be a newer edition with different page numbers.
+    if (!link || !link.url.startsWith("https://")) {
+      source.textContent = citation;
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = link.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (link.kind === "publisher") {
+      source.append(citation.replace("Spotlight 9", "Spotlight 9 (2010)") + " · ");
+      a.textContent = "Publisher (2023) ↗";
+    } else {
+      a.textContent = citation + " ↗";
+    }
+    a.title = link.kind === "page" ? "Open source page in a new tab" : "Open book information in a new tab";
+    source.append(a);
   }
 
-  function showQuestion() {
-    const { task } = state;
-    find("legend").textContent = task.question;
+  function showPicker() {
+    const { exercises, task, level } = state;
+    const host = find("#practice-picker");
+    host.hidden = !exercises.length;
+    if (host.hidden) return;
+    const items = exercises.map((item, index) => ({ ...item, number: index + 1 }));
+    const current = items.find(item => item.id === task?.id) || null;
+    picker = createPracticePicker({
+      items, compact: true, hasHistory: true, libraryTitle: "Textbook practice · " + level,
+      describe(item) {
+        const group = item.activity === "grammar" ? "Grammar" : "Vocabulary";
+        return {
+          title: item.title, keywords: item.topic,
+          group, info: item.number + " · " + item.source,
+          done: item.done, status: item.done ? "Completed" : "To do"
+        };
+      },
+      allowRandom: item => items.some(other => other !== item && !other.done),
+      select(item) { load("preview", { level, exercise: item.id }); },
+      onBrowse() { timer?.pause(); },
+      onClose() {
+        if (!busy && !form.hidden && !state.result && errorBox.hidden) timer?.start();
+      }
+    });
+    picker.update(current);
+  }
+
+  function showLesson(action) {
+    const { task, completed, total, mistakes, profile_level, level, result } = state;
+    const preview = task && action === "preview" && !result;
+    const past = result && action === "preview";
+    find(".tb-level-row").hidden = false;
+    find("#tb-my-level").textContent = "My level · " + profile_level;
+    levelButtons.forEach((button, i) => button.setAttribute("aria-pressed", levels[i] === level));
+    const label = task?.activity === "vocabulary" ? "Vocabulary" : "Grammar";
+    find(".eyebrow").textContent = ["Textbook practice", level, task && label, state.review && "Review"]
+      .filter(Boolean).join(" · ");
+    find("#tb-topic").textContent = task ? task.title : total ? "Level complete!" : "No exercises yet";
+    if (action === "preview" && !past) {
+      choices.replaceChildren();
+      feedback.hidden = true;
+    }
+    intro.hidden = !task;
+    intro.textContent = task?.intro || "";
+    showSource(task);
+    showPicker();
+    before.hidden = !preview;
+    form.hidden = !task || !!preview;
+    finish.hidden = !!task;
+    if (!task) {
+      review.hidden = !mistakes || completed < total;
+      review.textContent = "Review mistakes (" + mistakes + ")";
+      finish.querySelector("p").textContent = !total ? "Choose another level to practise." :
+        mistakes ? "You’ve answered every question. Revisit the ones you missed." :
+        "You’ve mastered this set. Choose another level or return to your course.";
+      finish.querySelector("a").className = review.hidden ? "primary" : "tb-link";
+      return;
+    }
     find("#tb-rule").textContent = task.rule;
     find("#tb-example").textContent = task.example;
-    find("#tb-source").textContent = "Based on " + task.source;
+    if (preview) {
+      before.insertBefore(guide, begin);
+      begin.querySelector("span").textContent = state.assigned ? "Continue exercise" : "Start exercise";
+      return;
+    }
+    find("details").append(guide);
+    if (!result || past) showQuestion(past);
+    if (result) showResult(past);
+  }
+
+  function showQuestion(past) {
+    const { task } = state;
+    find("legend").textContent = task.question;
     choices.replaceChildren(...task.choices.map((answer, i) => {
-      const label = document.createElement("label");
+      const row = document.createElement("label");
       const radio = document.createElement("input");
       radio.name = "tb-answer";
       radio.type = "radio";
       radio.value = i;
+      radio.checked = !!past && state.choice === i;
       const text = document.createElement("span");
       text.textContent = answer;
-      label.append(radio, text);
-      return label;
+      row.append(radio, text);
+      return row;
     }));
     find("details").open = false;
     feedback.hidden = next.hidden = check.disabled = true;
-    check.hidden = form.hidden = false;
+    check.hidden = false;
     timer?.reset();
-    timer?.start();
-    find("legend").focus({ preventScroll: true });
+    if (!past) {
+      timer?.start();
+      find("legend").focus({ preventScroll: true });
+    }
   }
 
-  function showResult() {
+  function showResult(past) {
     const { result, mistakes, completed, total, task } = state;
     for (const [i, label] of Array.from(choices.children).entries()) {
       label.classList.toggle("tb-right", i === result.answer);
@@ -158,81 +245,84 @@
     find(".tb-feedback p").textContent = result.why;
     check.hidden = true;
     feedback.hidden = next.hidden = false;
-    if (reviewing) {
+    if (past) {
+      next.textContent = completed === total ? "Back to summary" : "Continue lesson";
+    } else if (state.review) {
       next.textContent = !mistakes ? "Finish review" :
         !result.correct && mistakes === 1 ? "Try again" : "Next mistake";
     } else {
-      next.textContent = completed === total ? "Finish lesson" : "Next question";
+      next.textContent = completed === total ? "Finish lesson" : "Next exercise";
     }
-    next.focus({ preventScroll: true });
-    find(".tb-submit").scrollIntoView?.({ block: "nearest" });
+    if (!past) find(".tb-submit").scrollIntoView?.({ block: "nearest" });
+  }
+
+  function lock(value) {
+    busy = value;
+    root.setAttribute("aria-busy", String(value));
+    picker?.lock(value);
+    for (const el of [...levelButtons, review, begin, next]) el.disabled = value;
+    find("fieldset").disabled = value || !!state?.result || !errorBox.hidden;
+    check.disabled = value || !find("input:checked") || !errorBox.hidden;
   }
 
   async function load(action, value) {
-    const ticket = ++inFlight;
+    if (busy) return;
     if (action !== "answer") timer?.pause();
-    root.setAttribute("aria-busy", "true");
     errorBox.hidden = true;
-    for (const el of [level, review, check, next, find("fieldset")]) el.disabled = true;
+    lock(true);
     try {
-      const payload = action === "preview"
-        ? await api(path + (value ? "?level=" + encodeURIComponent(value) : ""))
-        : await api(path + "/" + action, { method: "POST", body: value });
-      if (ticket !== inFlight) return;
-      if (action === "preview" && payload.task) {
-        return load("next", { level: payload.level, review: !!payload.review });
+      if (action === "preview") {
+        const query = new URLSearchParams(value).toString();
+        state = await api(path + (query ? "?" + query : ""));
+      } else {
+        state = await api(path + "/" + action, { method: "POST", body: value });
       }
-      state = payload;
-      reviewing = !!state.task && (action === "answer" ? reviewing : !!(state.review ?? value?.review));
       const url = new URL(location.href);
       if (state.level === state.profile_level) url.searchParams.delete("level");
       else url.searchParams.set("level", state.level);
       if (url.href !== location.href) history.replaceState(null, "", url);
-      showLesson();
-      if (action === "answer") {
-        showResult();
-      } else {
-        if (state.task) showQuestion();
-        if (root.getBoundingClientRect().top < 0) root.scrollIntoView?.({ block: "start" });
-      }
+      showLesson(action);
+      if (action !== "answer" && root.getBoundingClientRect().top < 0) root.scrollIntoView?.({ block: "start" });
     } catch (error) {
-      if (ticket !== inFlight || error.status === 401) return;
-      if (state) level.value = state.level;
-      else find("#tb-topic").textContent = "Lesson unavailable";
+      if (error.status === 401) return;
+      if (!state) find("#tb-topic").textContent = "Lesson unavailable";
       errorBox.hidden = false;
       find(".tb-error span").textContent = error.message || "Couldn’t load your lesson.";
       const retry = find(".tb-error button");
       const stale = error.status === 409;
       retry.textContent = stale ? "Refresh lesson" : "Try again";
       // After a timeout, retry the same attempt, choice and captured study time.
-      retry.onclick = () => stale ? load("preview", value?.level || state?.level) : load(action, value);
+      retry.onclick = () => stale ? load("preview", { level: value.level }) : load(action, value);
       errorBox.scrollIntoView?.({ block: "nearest" });
     } finally {
-      if (ticket === inFlight) {
-        root.removeAttribute("aria-busy");
-        level.disabled = review.disabled = next.disabled = false;
-        find("fieldset").disabled = !!state?.result || !errorBox.hidden;
-        check.disabled = !find("input:checked") || !errorBox.hidden;
-      }
+      lock(false);
+      if (errorBox.hidden && action === "answer") next.focus({ preventScroll: true });
     }
   }
 
-  level.onchange = () => load("preview", level.value);
+  begin.onclick = () => {
+    const { level, task, replace_attempt } = state;
+    if (state.review) return load("next", { level, review: true });
+    const body = { level, id: task.id };
+    if (replace_attempt) body.replace_attempt = replace_attempt;
+    load("next", body);
+  };
   review.onclick = () => load("next", { level: state.level, review: true });
   choices.onchange = () => { check.disabled = false; };
   form.onsubmit = event => {
     event.preventDefault();
     const selected = find("input:checked");
-    if (!selected || check.disabled || check.hidden) return;
+    if (!selected || check.disabled || check.hidden || busy) return;
     load("answer", {
       level: state.level, id: state.task.id, attempt: state.task.attempt,
       choice: Number(selected.value), duration_seconds: timer?.pause() ?? 0
     });
   };
   next.onclick = () => {
-    if (reviewing ? state.mistakes === 0 : state.completed === state.total) load("preview", state.level);
-    else load("next", { level: state.level, review: reviewing });
+    const { level, review, mistakes } = state;
+    if (review && mistakes) load("next", { level, review: true });
+    else load("preview", { level });
   };
   const initialLevel = new URLSearchParams(location.search).get("level");
-  load("preview", levels.includes(initialLevel) ? initialLevel : null);
+  load("preview", levels.includes(initialLevel) ? { level: initialLevel } : {});
 })();
