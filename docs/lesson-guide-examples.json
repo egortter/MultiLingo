@@ -103,5 +103,26 @@
       }
     ],
     "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/past-simple"
+  },
+  {
+    "status": "draft",
+    "skill_id": "present_perfect_already_yet",
+    "grammar_topic": "present_perfect",
+    "level": "B1",
+    "course_exercise_id": null,
+    "goal": "Сказать, что уже сделано и чего ещё не произошло к настоящему моменту.",
+    "rule": "В Present Perfect используем have или has и третью форму глагола. Для «уже» обычно ставим already между ними. Для «ещё не» используем haven’t или hasn’t и третью форму, а yet ставим в конце.",
+    "tip": "Сравни две вещи. Есть ли уже результат? В какой форме стоит глагол?",
+    "examples": [
+      {
+        "en": "I’ve already unlocked the first level.",
+        "ru": "Я уже открыл первый уровень."
+      },
+      {
+        "en": "I haven’t unlocked the second level yet.",
+        "ru": "Я ещё не открыл второй уровень."
+      }
+    ],
+    "reference": "https://dictionary.cambridge.org/us/grammar/british-grammar/present-perfect-i-have-worked"
   }
 ]
