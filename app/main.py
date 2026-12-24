@@ -502,9 +502,9 @@ def _achievements(ctx: dict) -> list[dict]:
     add("all_rounder", "Мастер на все руки", "Попробуй 5 разных типов активности",
         all_types_count >= 5, all_types_count, 5)
     add("all_types_day", "How did we get here?",
-        "Попробуй все типы активности за один день",
-        ctx["max_types_in_day"] >= len(ALLOWED_ACTIVITY_TYPES),
-        ctx["max_types_in_day"], len(ALLOWED_ACTIVITY_TYPES))
+        "Попробуй 10 разных типов активности за один день",
+        ctx["max_types_in_day"] >= 10,
+        ctx["max_types_in_day"], 10)
 
     # профиль
     add("profile_complete", "Полный профиль",
@@ -793,6 +793,7 @@ def stats(user: dict = Depends(get_current_user)):
             """
             SELECT COUNT(*) AS c FROM attempts a
             WHERE a.user_id = ?
+              AND a.activity_type NOT GLOB 'minigame_*'
               AND (
                 (a.score IS NOT NULL AND a.score = 0)
                 OR (

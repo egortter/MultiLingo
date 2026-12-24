@@ -1,5 +1,8 @@
 import random
-from db import get_conn
+if __package__:
+    from .db import get_conn
+else:
+    from db import get_conn
 
 # Алфавит для генерации лишних букв
 ALPHABET = "abcdefghijklmnopqrstuvwxyz"

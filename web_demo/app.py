@@ -4,12 +4,12 @@ from secrets import token_urlsafe
 from tempfile import SpooledTemporaryFile
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Query, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
-from parts import course, data, games, speaking, vocabulary, voice
+from parts import course, data, games, snake_check, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
 sessions = {}
@@ -168,6 +168,98 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     return {"text": text}
+
+
+from parts import game_progress
+
+game_progress.install(app, current_user, data, vocabulary)
+
+
+class SnakeCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    endless: bool = Field(default=False, strict=True)
+    round_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+    # За 30 минут при 320 мс на шаг получится не больше 5625 шагов.
+    moves: str = Field(min_length=1, max_length=6000, pattern=r"^[udlr]+$")
+
+
+def snake_words(user_id, demo, *, continuing=False):
+    try:
+        cards = [] if demo else vocabulary.get_words(user_id).get("cards", [])
+        return games.snake_round(cards, continuing=continuing, hidden=vocabulary.hidden_words(user_id))
+    except games.InsufficientWords:
+        raise HTTPException(409, "Add five short words to your dictionary to play.") from None
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
+
+
+@app.get("/api/games/snake")
+def snake(response: Response, user_id: int = Depends(current_user), demo: bool = False):
+    response.headers["Cache-Control"] = "no-store"
+    return snake_check.issue(user_id, snake_words(user_id, demo))
+
+
+@app.post("/api/games/snake/check")
+def check_snake(attempt: SnakeCheck, user_id: int = Depends(current_user)):
+    def following(demo):
+        return snake_words(user_id, demo, continuing=True)
+
+    try:
+        result = snake_check.check(user_id, attempt.round_id, attempt.moves,
+                                   following if attempt.endless else None,
+                                   save_activity=data.save_activity)
+    except ValueError:
+        raise HTTPException(422, "Invalid sequence of moves.") from None
+    if result is None:
+        raise HTTPException(410, "Start a new round.")
+    return result
+
+
+@app.get("/api/games/wordblast")
+def wordblast(response: Response, level: int = Query(1, ge=1, le=3),
+              user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        cards = vocabulary.get_words(user_id)["cards"]
+        return games.issue_wordblast(user_id, cards, level, hidden=vocabulary.hidden_words(user_id))
+    except games.InsufficientWords:
+        raise HTTPException(409, "Choose another level or add more words to your dictionary.") from None
+    except vocabulary.Unavailable:
+        raise
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Could not load a round. Try again.") from None
+
+
+class WordBlastCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    round_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+    letters: str = Field(pattern=r"^[a-z]{5}$")
+    first_letters: str | None = Field(default=None, pattern=r"^[a-z]{5}$")
+    duration_seconds: int = Field(strict=True, ge=0, le=3600)
+
+
+@app.post("/api/games/wordblast/check")
+def check_wordblast(attempt: WordBlastCheck, user_id: int = Depends(current_user)):
+    try:
+        saved = games.finish_wordblast(user_id, attempt.round_id, attempt.letters,
+                                       attempt.duration_seconds, data.save_activity,
+                                       first_letters=attempt.first_letters)
+    except ValueError:
+        raise HTTPException(422, "Check the missing letters.") from None
+    if not saved:
+        raise HTTPException(410, "Start a new round.")
+    return {"saved": True}
+
+
+@app.get("/api/games/crossword")
+def crossword(response: Response, user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    cards = vocabulary.get_words(user_id)["cards"]
+    try:
+        payload = games.crossword_round(cards, hidden=vocabulary.hidden_words(user_id))
+        return game_progress.crossword_round(user_id, payload)
+    except games.InsufficientWords:
+        raise HTTPException(409, "Save more words with definitions and translations to build a crossword.") from None
 
 
 @app.get("/api/games/round")

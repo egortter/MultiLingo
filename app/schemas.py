@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 ALLOWED_ACTIVITY_TYPES = frozenset({
     "speaking", "listening", "reading", "writing",
-    "vocabulary", "grammar", "minigame_snake", "minigame_wordblast", "minigame_fillword", "minigame_crossword"
+    "vocabulary", "grammar", "flashcards", "minigame_snake", "minigame_wordblast", "minigame_fillword", "minigame_crossword"
 })
 
 
