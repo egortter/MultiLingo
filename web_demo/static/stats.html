@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My progress · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/stats.css">
+  <script defer src="src/header.js"></script>
+</head>
+<body data-page="stats">
+  <header id="site-header"></header>
+  <main class="wrap stats">
+    <div class="stats-heading">
+      <div>
+        <h1>My progress</h1>
+        <p id="last-practice"></p>
+      </div>
+      <div id="sources" role="group" aria-label="Practice source" hidden>
+        <button data-source="all" aria-pressed="true">All practice</button>
+        <button data-source="personal" aria-pressed="false">Personal lessons</button>
+        <button data-source="textbook" aria-pressed="false">Textbook</button>
+      </div>
+    </div>
+    <p id="loading" role="status">Loading your progress…</p>
+    <div class="paper stats-notice" id="load-error" hidden>
+      <p role="alert">We couldn’t load your progress. Check your connection and try again.</p>
+      <button class="primary" id="retry">Try again</button>
+    </div>
+    <div id="report" hidden>
+      <div id="first-step" class="stats-notice" hidden>
+        <p>Finish your first exercise to start tracking your progress.</p>
+        <a class="primary" href="index.html">Go to my course <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+      </div>
+      <div id="types" role="group" aria-label="Activity type"></div>
+      <label class="type-picker">Activity
+        <select id="type-select"></select>
+      </label>
+      <section class="stats-overview" aria-labelledby="summary-title" aria-live="polite" aria-atomic="true">
+        <div class="streak">
+          <div>
+            <h2>Current streak</h2>
+            <strong id="current-streak"></strong>
+            <p>Personal best · <b id="best-streak"></b></p>
+          </div>
+          <svg viewBox="0 0 170 128" aria-hidden="true" fill="none" stroke="#20201f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5">
+            <g transform="rotate(-16 88 64)">
+              <path d="M56 59H13m38 12H3m55 12H26"/>
+              <path d="M62 64C29 55 25 24 30 23c5 0 16 11 37 10l12 5" fill="#fff"/>
+              <path d="M62 61c-12-2-22-9-24-16m24 7c-5-1-11-5-13-8"/>
+              <path d="M67 68c-9-16-2-38 17-44 25-8 43 2 48 19s-3 40-30 44l-9 1-15 9 2-15c-6-3-10-8-13-14Z" fill="#fff8d4"/>
+              <path d="M96 45v9m18-9v9" stroke-width="6"/>
+              <path d="M97 66q10 9 18-1"/>
+              <path d="M86 89q-12 8-20 1c-4-4 0-5 5-7-11-1-25-10-22-15 3-4 21 3 35-2q12-4 14 7 0 7-10 8" fill="#fff"/>
+            </g>
+            <path d="M142 60q2 13 13 14-11 1-13 14-2-13-13-14 11-1 13-14ZM48 88q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11Z" fill="#20201f"/>
+            <path d="M134 20l5-8m3 17 10-3m-38 75 4 5m-20 3-2 7"/>
+          </svg>
+        </div>
+        <div class="time-panel">
+          <h2 id="summary-title"></h2>
+          <dl>
+            <div><dt>Study time</dt><dd id="all-time"></dd></div>
+            <div><dt>Attempts</dt><dd id="all-attempts"></dd></div>
+            <div><dt>Accuracy</dt><dd id="all-accuracy"></dd></div>
+          </dl>
+          <p id="summary-note"></p>
+        </div>
+      </section>
+
+      <section class="paper" id="textbook-levels" aria-labelledby="textbook-heading" hidden>
+        <div class="stats-heading">
+          <h2 id="textbook-heading">Textbook questions</h2>
+          <strong id="textbook-count"></strong>
+        </div>
+        <p>Each question counts once across all activities. Choose a level to practise.</p>
+        <p id="textbook-legacy" hidden></p>
+        <div id="level-links"></div>
+      </section>
+
+      <div class="stats-grid">
+        <section class="paper" aria-labelledby="activity-title">
+          <div class="stats-heading">
+            <h2 id="activity-title">Daily activity</h2>
+            <div class="stats-switch" id="periods" role="group" aria-label="Date range">
+              <button data-period="7" aria-pressed="true">7 days</button>
+              <button data-period="30" aria-pressed="false">30 days</button>
+            </div>
+          </div>
+          <div class="stats-metrics" id="metrics" role="group" aria-label="Chart metric">
+            <button data-metric="attempts" aria-pressed="true">Attempts <b></b></button>
+            <button data-metric="time" aria-pressed="false">Study time <b></b></button>
+            <button data-metric="accuracy" aria-pressed="false">Accuracy <b></b></button>
+          </div>
+          <div id="chart" role="group" aria-label="Select a day" aria-describedby="day-hint"></div>
+          <div class="day-selection">
+            <button id="previous-day" aria-label="Previous day"><img class="icon" src="assets/icons/arrow-left.svg" alt=""></button>
+            <div id="day-detail" aria-live="polite" aria-atomic="true"></div>
+            <button id="next-day" aria-label="Next day"><img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+          </div>
+          <p id="day-hint">Select a day or use the arrow keys. Days start at midnight UTC.</p>
+        </section>
+
+        <section class="paper practice-details" aria-labelledby="details-title">
+          <h2 id="details-title">Practice details</h2>
+          <dl>
+            <div><dt>Time in 7 days</dt><dd id="week-time"></dd></div>
+            <div><dt>Time in 30 days</dt><dd id="month-time"></dd></div>
+            <div><dt>Active days</dt><dd id="active-days"></dd></div>
+            <div><dt>Scored attempts</dt><dd id="scored-count"></dd></div>
+            <div><dt>Profile level</dt><dd id="profile-level"></dd></div>
+          </dl>
+          <p id="practice-rule"></p>
+          <p>Earlier attempts may have no recorded time.</p>
+          <a class="test-link" href="start.html#level-test">Take the level test <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+        </section>
+      </div>
+
+      <section class="paper" id="breakdown" aria-labelledby="breakdown-title">
+        <h2 id="breakdown-title">Practice by activity</h2>
+        <p>All time · Select an activity to see its daily chart.</p>
+        <table aria-labelledby="breakdown-title">
+          <thead>
+            <tr><th scope="col">Activity</th><th scope="col">Attempts</th><th scope="col">Time</th><th scope="col">Accuracy</th></tr>
+          </thead>
+          <tbody id="activities"></tbody>
+        </table>
+        <p id="empty-activities" hidden>No activities yet.</p>
+      </section>
+
+      <section class="paper awards" id="awards" aria-labelledby="awards-title">
+        <div class="stats-heading">
+          <h2 id="awards-title">Achievements</h2>
+          <span id="earned"></span>
+        </div>
+        <p>Across all sources and activities · All time</p>
+        <ul id="achievements"></ul>
+        <button id="more-awards" aria-controls="achievements" aria-expanded="false">Show all achievements</button>
+      </section>
+    </div>
+  </main>
+  <script src="src/api.js"></script>
+  <script src="src/stats.js"></script>
+</body>
+</html>

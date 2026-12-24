@@ -1,6 +1,7 @@
 """Integration tests for the practice routes with a private temporary SQLite file."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -11,7 +12,7 @@ import unittest
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.testclient import TestClient
 
-from parts import textbooks
+from parts import textbook_progress, textbooks
 
 URL = "/api/textbooks"
 USER = {"X-Test-User": "1"}
@@ -26,6 +27,19 @@ class TextbookTests(unittest.TestCase):
         with self.connection() as db:
             db.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)")
             db.execute("INSERT INTO users VALUES (1), (2)")
+            db.execute("""
+                CREATE TABLE attempts (
+                    id INTEGER PRIMARY KEY, user_id INTEGER, activity_type TEXT,
+                    duration_seconds INTEGER, score INTEGER, max_score INTEGER,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(id, user_id)
+                )""")
+            db.execute("CREATE TABLE lesson_attempts (attempt_id INTEGER PRIMARY KEY, user_id INTEGER)")
+        self.backend = SimpleNamespace(
+            get_connection=self.connection, AttemptCreate=SimpleNamespace,
+            record_attempt=self.record_attempt, _summary=self.summary,
+            stats=lambda user: {"today": datetime.now(timezone.utc).date().isoformat(),
+                                "activities": {}, "overall": {}},
+        )
         self.bank = textbooks.load_bank()
         self.interest = next(iter(self.bank["B1"].values()))["interest"]
         self.profiles = {i: {"english_level": "B1", "interests": [self.interest]} for i in (1, 2)}
@@ -42,6 +56,21 @@ class TextbookTests(unittest.TestCase):
         finally:
             db.close()
 
+    @staticmethod
+    def record_attempt(payload, user, transaction):
+        with transaction as db:
+            cursor = db.execute("""
+                INSERT INTO attempts(user_id, activity_type, score, max_score, duration_seconds)
+                VALUES(?,?,?,?,?)
+            """, (user["id"], payload.activity_type, payload.score, payload.max_score,
+                  payload.duration_seconds))
+            return {"id": cursor.lastrowid}
+
+    @staticmethod
+    def summary(rows, today):
+        return dict(count=sum(r["attempts_count"] for r in rows),
+                    total_seconds=sum(r["total_seconds"] for r in rows))
+
     def worker(self):
         def current_user(x_test_user: int = Header(None)):
             with self.connection() as db:
@@ -50,7 +79,7 @@ class TextbookTests(unittest.TestCase):
             return x_test_user
 
         app = FastAPI()
-        data = SimpleNamespace(backend=SimpleNamespace(get_connection=self.connection),
+        data = SimpleNamespace(backend=self.backend,
                                get_profile=self.profiles.__getitem__)
         textbooks.install(app, current_user, data)
         client = TestClient(app)
@@ -154,6 +183,54 @@ class TextbookTests(unittest.TestCase):
             self.assertEqual(result["mistakes"], len(mistakes) - index - 1)
             self.assertEqual(result["completed"], total)
         self.assertIsNone(self.start(review=True)["task"])
+        report = textbook_progress.report(self.backend, 1, self.bank)["sources"]["textbook"]
+        self.assertEqual(report["overall"]["count"], total + 3)
+        self.assertEqual(report["legacy_completed"], 0)
+        level = next(row for row in report["levels"] if row["level"] == "B1")
+        self.assertEqual(level["completed"], total)
+        self.assertEqual(level["mistakes"], 0)
+
+    def test_progress_sources_history_and_retries(self):
+        state = self.start()
+        task = state["task"]
+        source = self.bank["B1"][task["id"]]
+        body = dict(level="B1", id=task["id"], attempt=task["attempt"],
+                    choice=source["answer"], duration_seconds=19)
+        for _ in range(2):
+            r = self.client.post(URL + "/answer", headers=USER, json=body)
+            self.assertEqual(r.status_code, 200)
+        with self.connection() as db:
+            db.execute("""INSERT INTO textbook_practice(user_id,level,task,attempt,review,choice,correct)
+                          VALUES(1,'A1',?,'old',0,1,1)""", (next(iter(self.bank["A1"])),))
+            db.execute("""INSERT INTO attempts(user_id,activity_type,score,max_score,duration_seconds)
+                          VALUES(1,'grammar',0,1,7)""")
+            db.execute("INSERT INTO lesson_attempts VALUES(last_insert_rowid(),1)")
+            db.execute("""INSERT INTO attempts(user_id,activity_type,score,max_score,duration_seconds)
+                          VALUES(1,'grammar',1,1,37)""")
+        sources = textbook_progress.report(self.backend, 1, self.bank)["sources"]
+        self.assertEqual(sources["personal"]["overall"], {"count": 1, "total_seconds": 7})
+        book = sources["textbook"]
+        self.assertEqual(book["overall"], {"count": 1, "total_seconds": 19})
+        self.assertEqual(book["activities"][source["activity"]], book["overall"])
+        self.assertEqual(book["daily"][0]["score_sum"], 100)
+        self.assertEqual(book["legacy_completed"], 1)
+        self.assertEqual(sum(r["completed"] for r in book["levels"]), 2)
+        for other in textbook_progress.report(self.backend, 2, self.bank)["sources"].values():
+            self.assertEqual(other["overall"]["count"], 0)
+            self.assertEqual(other["daily"], [])
+
+    def test_failed_progress_write_can_be_retried(self):
+        state = self.start()
+        with self.connection() as db:
+            db.execute("""CREATE TRIGGER reject_source BEFORE INSERT ON textbook_attempts
+                          BEGIN SELECT RAISE(ABORT, 'write failed'); END""")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.answer(state)
+        self.assertEqual(self.preview(), state)
+        with self.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 0)
+            db.execute("DROP TRIGGER reject_source")
+        self.assertEqual(self.answer(state)["completed"], 1)
 
     def test_user_isolation_and_validation(self):
         state = self.start()
@@ -164,7 +241,8 @@ class TextbookTests(unittest.TestCase):
             self.assertEqual(self.client.post(URL + "/next", headers=headers, json={"level":"B1"}).status_code, 401)
             self.assertEqual(self.client.post(URL + "/answer", headers=headers, json=body).status_code, 401)
         self.assertEqual(self.client.get(URL + "?level=Z9", headers=USER).status_code, 422)
-        for extra in ({"choice": True}, {"choice": -1}, {"choice": 3}, {"uid": 2}, {"attempt": ""}):
+        for extra in ({"choice": True}, {"choice": -1}, {"choice": 3}, {"uid": 2}, {"attempt": ""},
+                      {"duration_seconds": -1}, {"duration_seconds": True}, {"duration_seconds": 3601}):
             response = self.client.post(URL + "/answer", headers=USER, json={**body, **extra})
             self.assertEqual(response.status_code, 422)
         self.answer(state, user=OTHER, status=409)
@@ -194,6 +272,9 @@ class TextbookTests(unittest.TestCase):
         retry = self.client.post(URL + "/answer", headers=USER, json=bodies[winner])
         self.assertEqual(retry.json(), results[winner].json())
         self.assertEqual(self.preview()["completed"], 1)
+        with self.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM textbook_attempts").fetchone()[0], 1)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,8 @@ from typing import Literal, Optional
 from fastapi import Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from parts import textbook_progress
+
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 PUBLIC = ("id", "topic", "question", "choices", "rule", "example", "source")
@@ -29,6 +31,7 @@ class Answer(BaseModel):
     id: str = Field(min_length=1, max_length=64)
     attempt: str = Field(min_length=1, max_length=64)
     choice: int = Field(strict=True, ge=0, le=2)
+    duration_seconds: int = Field(default=0, strict=True, ge=0, le=3600)
 
 
 def load_bank():
@@ -38,6 +41,7 @@ def load_bank():
         question = " ".join(row["question"].casefold().split())
         if (row["id"] in ids or question in questions or row["level"] not in bank
                 or not all(row.get(k) for k in (*PUBLIC, "why", "interest", "reference"))
+                or row.get("activity") not in {"grammar", "vocabulary"}
                 or len(row["choices"]) != 3 or len(set(row["choices"])) != 3
                 or type(row["answer"]) is not int or row["answer"] not in range(3)):
             raise ValueError(f"Invalid textbook task {row['id']}")
@@ -99,6 +103,9 @@ class Practice:
             db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS textbook_one_pending
                           ON textbook_practice(user_id, level) WHERE choice IS NULL""")
 
+            if self.backend is not None:
+                textbook_progress.initialize(db)
+
     @contextmanager
     def connection(self):
         if self.backend is not None:
@@ -137,6 +144,9 @@ class Practice:
                 task = tasks[request.id]
                 correct = request.choice == task["answer"]
                 if event["choice"] is None:
+                    if self.backend is not None:
+                        textbook_progress.record(self.backend, db, uid, task, request,
+                                                 correct, event["review"])
                     db.execute("""
                         UPDATE textbook_practice SET choice=?, correct=?
                         WHERE user_id=? AND level=? AND task=? AND attempt=?
@@ -179,6 +189,7 @@ class Practice:
 
 def install(app, current_user, data):
     practice = Practice(data)
+    app.state.textbook_bank = practice.bank
 
     @app.get("/api/textbooks")
     def preview(response: Response, level: Optional[Level] = None, uid: int = Depends(current_user)):

@@ -15,7 +15,8 @@
     "example": "Nina has a bike. — У Нины есть велосипед.",
     "why": "My brother можно заменить на he. С he говорим has.",
     "reference": "esol-06-1",
-    "source": "Beginning ESOL · PDF p. 35, ex. 1"
+    "source": "Beginning ESOL · PDF p. 35, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-02",
@@ -33,7 +34,8 @@
     "example": "My sisters are here. They live nearby. — Мои сёстры здесь. Они живут рядом.",
     "why": "Бен и Майя играют друзей. They означает «они», а them — «их» или «им».",
     "reference": "esol-04-2",
-    "source": "Beginning ESOL · PDF p. 27, ex. 2"
+    "source": "Beginning ESOL · PDF p. 27, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a1-03",
@@ -51,7 +53,8 @@
     "example": "I see an old tree. — Я вижу старое дерево.",
     "why": "Сразу после пропуска идёт orange. Оно начинается с гласного звука, поэтому говорим an orange star.",
     "reference": "esol-13-2",
-    "source": "Beginning ESOL · PDF p. 69, ex. 2"
+    "source": "Beginning ESOL · PDF p. 69, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a1-04",
@@ -69,7 +72,8 @@
     "example": "Two buses stop here. — Здесь останавливаются два автобуса.",
     "why": "После three нужно множественное число. К слову box добавляем -es. Получается boxes.",
     "reference": "esol-20-3",
-    "source": "Beginning ESOL · PDF p. 104, ex. 3"
+    "source": "Beginning ESOL · PDF p. 104, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a1-05",
@@ -87,7 +91,8 @@
     "example": "My sister and I are at home. — Мы с сестрой дома.",
     "why": "My dad and I — это we. С we нужна форма are, даже если прямо перед пропуском стоит I.",
     "reference": "esol-04-1",
-    "source": "Beginning ESOL · PDF p. 27, ex. 1"
+    "source": "Beginning ESOL · PDF p. 27, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-06",
@@ -105,7 +110,8 @@
     "example": "Those are my shoes by the door. — Вон там у двери мои туфли.",
     "why": "Картин несколько, и они вдалеке. Для «те» нужно those. These обычно указывает на то, что рядом.",
     "reference": "esol-18-2",
-    "source": "Beginning ESOL · PDF p. 93, ex. 2"
+    "source": "Beginning ESOL · PDF p. 93, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a1-07",
@@ -123,7 +129,8 @@
     "example": "The cat is in the basket. — Кот в корзине.",
     "why": "Слово inside означает «внутри». То же положение передаёт in the bag — «в сумке».",
     "reference": "esol-19-1",
-    "source": "Beginning ESOL · PDF p. 98, ex. 1"
+    "source": "Beginning ESOL · PDF p. 98, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-08",
@@ -141,7 +148,8 @@
     "example": "April is the fourth month. — Апрель — четвёртый месяц.",
     "why": "Сразу после первого урока идёт второй. Second — «второй», two — «два», twice — «дважды».",
     "reference": "esol-12-3",
-    "source": "Beginning ESOL · PDF p. 65, ex. 3"
+    "source": "Beginning ESOL · PDF p. 65, ex. 3",
+    "activity": "vocabulary"
   },
   {
     "id": "a1-09",
@@ -159,7 +167,8 @@
     "example": "This is my cup. The cup is mine. — Это моя чашка. Чашка моя.",
     "why": "После пропуска нет слова scarf. В таком случае «твой» переводим как yours. Перед scarf было бы your.",
     "reference": "esol-14-1",
-    "source": "Beginning ESOL · PDF p. 73, ex. 1"
+    "source": "Beginning ESOL · PDF p. 73, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-10",
@@ -177,7 +186,8 @@
     "example": "This room doesn’t have a window. — В этой комнате нет окна.",
     "why": "Our shop можно заменить на it. Получается doesn’t have, где have уже не меняется.",
     "reference": "esol-06-2",
-    "source": "Beginning ESOL · PDF p. 35, ex. 2"
+    "source": "Beginning ESOL · PDF p. 35, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a1-11",
@@ -195,7 +205,8 @@
     "example": "Where do they eat lunch? — Где они обедают?",
     "why": "С you в таком вопросе используем do. Получается What time do you get up?",
     "reference": "spot9-gc1-3",
-    "source": "Spotlight 9 · p. 138, ex. 3"
+    "source": "Spotlight 9 · p. 138, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a1-12",
@@ -213,7 +224,8 @@
     "example": "Is the café open? — Кафе открыто?",
     "why": "Речь об одном фильме. Из The film is long получается вопрос Is the film long?",
     "reference": "esol-05-1",
-    "source": "Beginning ESOL · PDF p. 31, ex. 1"
+    "source": "Beginning ESOL · PDF p. 31, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-13",
@@ -231,7 +243,8 @@
     "example": "It’s half past five. — Сейчас половина шестого.",
     "why": "В 8:30 прошло полчаса с восьми. Half past eight — это половина девятого.",
     "reference": "esol-08-1",
-    "source": "Beginning ESOL · PDF p. 44, ex. 1"
+    "source": "Beginning ESOL · PDF p. 44, ex. 1",
+    "activity": "vocabulary"
   },
   {
     "id": "a1-14",
@@ -249,7 +262,8 @@
     "example": "Do you live here? Yes, I do. — Ты здесь живёшь? Да.",
     "why": "Вопрос начинается с Do. Your friends — это they. Вместе получается Yes, they do.",
     "reference": "esol-07-1",
-    "source": "Beginning ESOL · PDF p. 39, ex. 1"
+    "source": "Beginning ESOL · PDF p. 39, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a1-15",
@@ -267,7 +281,8 @@
     "example": "Leo reads every evening. — Лео читает каждый вечер.",
     "why": "Maya — это she. В play перед буквой y стоит гласная, поэтому просто добавляем -s. Получается plays.",
     "reference": "esol-22-3",
-    "source": "Beginning ESOL · PDF p. 117, ex. 3"
+    "source": "Beginning ESOL · PDF p. 117, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a1-16",
@@ -285,7 +300,8 @@
     "example": "It’s very cold today. — Сегодня очень холодно.",
     "why": "Чтобы сказать «оно очень горячее», нужно It is very hot. Короткая форма It is — It’s. Слово its означает «его» или «её».",
     "reference": "esol-14-3",
-    "source": "Beginning ESOL · PDF p. 75, ex. 3"
+    "source": "Beginning ESOL · PDF p. 75, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a2-01",
@@ -303,7 +319,8 @@
     "example": "The children are drawing now. — Дети сейчас рисуют.",
     "why": "Listen и right now указывают на момент речи. Members — несколько музыкантов, поэтому are playing.",
     "reference": "esol-22-1",
-    "source": "Beginning ESOL · PDF p. 115, ex. 1"
+    "source": "Beginning ESOL · PDF p. 115, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a2-02",
@@ -321,7 +338,8 @@
     "example": "It was the busiest day of the week. — Это был самый загруженный день недели.",
     "why": "Сравниваем фильм со всеми остальными. В easy меняем y на i и добавляем -est. Получается the easiest.",
     "reference": "spot9-giu5-2",
-    "source": "Spotlight 9 · p. 78, ex. 2"
+    "source": "Spotlight 9 · p. 78, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a2-03",
@@ -339,7 +357,8 @@
     "example": "How much milk is left? — Сколько молока осталось?",
     "why": "Спрашиваем о количестве самой воды. Water здесь неисчисляемое, поэтому How much water?",
     "reference": "esol-27-1",
-    "source": "Beginning ESOL · PDF p. 139, ex. 1"
+    "source": "Beginning ESOL · PDF p. 139, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a2-04",
@@ -357,7 +376,8 @@
     "example": "We have a few apples. — У нас есть несколько яблок.",
     "why": "Монеты можно пересчитать. С существительным во множественном числе coins подходит a few.",
     "reference": "esol-27-2",
-    "source": "Beginning ESOL · PDF p. 140, ex. 2"
+    "source": "Beginning ESOL · PDF p. 140, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a2-05",
@@ -375,7 +395,8 @@
     "example": "We go cycling on Sundays. — По воскресеньям мы катаемся на велосипеде.",
     "why": "«Ходить плавать» по-английски go swimming. При добавлении -ing в swim удваивается m.",
     "reference": "worksheets-3-9",
-    "source": "ESL Worksheets · §3.9, PDF p. 80"
+    "source": "ESL Worksheets · §3.9, PDF p. 80",
+    "activity": "vocabulary"
   },
   {
     "id": "a2-06",
@@ -393,7 +414,8 @@
     "example": "Have you ever flown in a balloon? — Ты когда-нибудь летал на воздушном шаре?",
     "why": "У draw три формы — draw, drew, drawn. После Have you ever нужна третья форма drawn.",
     "reference": "spot9-giu1-5",
-    "source": "Spotlight 9 · p. 15, ex. 5"
+    "source": "Spotlight 9 · p. 15, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "a2-07",
@@ -411,7 +433,8 @@
     "example": "I took a taxi last night. — Вчера вечером я взял такси.",
     "why": "Yesterday указывает на завершённый день. У catch форма Past Simple — caught.",
     "reference": "esol-23-1",
-    "source": "Beginning ESOL · PDF p. 120, ex. 1"
+    "source": "Beginning ESOL · PDF p. 120, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a2-08",
@@ -429,7 +452,8 @@
     "example": "Where do they park their bikes? — Где они оставляют велосипеды?",
     "why": "Сначала ставим do, потом you и начальную форму keep. Получается Where do you keep your English books?",
     "reference": "esol-24-2",
-    "source": "Beginning ESOL · PDF p. 126, ex. 2"
+    "source": "Beginning ESOL · PDF p. 126, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a2-09",
@@ -447,7 +471,8 @@
     "example": "Could you tell us the time? — Ты можешь сказать нам, который час?",
     "why": "Между пропуском и me нет to. Подходит tell me — «скажи мне».",
     "reference": "spot9-giu8-3",
-    "source": "Spotlight 9 · p. 126, ex. 3"
+    "source": "Spotlight 9 · p. 126, ex. 3",
+    "activity": "vocabulary"
   },
   {
     "id": "a2-10",
@@ -465,7 +490,8 @@
     "example": "I’m having lunch with Anna on Friday. — В пятницу я обедаю с Анной.",
     "why": "Встреча уже стоит в календаре. Для we нужна форма are, а у meet появляется окончание -ing. Вместе — are meeting.",
     "reference": "esol-23-3",
-    "source": "Beginning ESOL · PDF p. 122, ex. 3"
+    "source": "Beginning ESOL · PDF p. 122, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a2-11",
@@ -483,7 +509,8 @@
     "example": "We haven’t got any coffee. — У нас совсем нет кофе.",
     "why": "Isn’t отрицает наличие хлеба. С неисчисляемым bread здесь говорим isn’t any bread.",
     "reference": "esol-28-1",
-    "source": "Beginning ESOL · PDF p. 144, ex. 1"
+    "source": "Beginning ESOL · PDF p. 144, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a2-12",
@@ -501,7 +528,8 @@
     "example": "Nobody called me yesterday. — Вчера мне никто не позвонил.",
     "why": "Empty значит «пустой». Внутри никого не было, поэтому подходит nobody.",
     "reference": "esol-28-2",
-    "source": "Beginning ESOL · PDF p. 145, ex. 2"
+    "source": "Beginning ESOL · PDF p. 145, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "a2-13",
@@ -519,7 +547,8 @@
     "example": "They were cooking when the phone rang. — Они готовили, когда зазвонил телефон.",
     "why": "Мы уже шли по мосту, когда шляпу сдуло в реку. Для we выбираем were walking.",
     "reference": "spot9-giu3-3",
-    "source": "Spotlight 9 · p. 46, ex. 3"
+    "source": "Spotlight 9 · p. 46, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "a2-14",
@@ -537,7 +566,8 @@
     "example": "The train leaves at midnight. — Поезд уходит в полночь.",
     "why": "Noon — это полдень, ровно двенадцать часов дня. Говорим at noon.",
     "reference": "esol-29-1",
-    "source": "Beginning ESOL · PDF p. 151, ex. 1"
+    "source": "Beginning ESOL · PDF p. 151, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "a2-15",
@@ -555,7 +585,8 @@
     "example": "She went outside to make a call. — Она вышла на улицу, чтобы позвонить.",
     "why": "Я копил деньги, чтобы купить микрофон. Цель выражаем через to buy.",
     "reference": "worksheets-3-20",
-    "source": "ESL Worksheets · §3.20, PDF p. 91"
+    "source": "ESL Worksheets · §3.20, PDF p. 91",
+    "activity": "grammar"
   },
   {
     "id": "a2-16",
@@ -573,7 +604,8 @@
     "example": "What a beautiful day! — Какой прекрасный день!",
     "why": "После пропуска целая группа an amazing photo. Восклицание начинается с What. Без существительного можно сказать How amazing!",
     "reference": "spot9-giu1-10",
-    "source": "Spotlight 9 · p. 15, ex. 10"
+    "source": "Spotlight 9 · p. 15, ex. 10",
+    "activity": "grammar"
   },
   {
     "id": "b1-01",
@@ -591,7 +623,8 @@
     "example": "We’ve lived here since I was ten. — Мы живём здесь с тех пор, как мне исполнилось десять.",
     "why": "I moved to Bristol называет событие в прошлом. От него идёт отсчёт, поэтому ставим since.",
     "reference": "spot9-giu1-7",
-    "source": "Spotlight 9 · p. 15, ex. 7"
+    "source": "Spotlight 9 · p. 15, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b1-02",
@@ -609,7 +642,8 @@
     "example": "The tickets were sold in an hour. — Билеты продали за час.",
     "why": "Сцены снимали прошлой зимой. Scenes во множественном числе, поэтому were. Третья форма глагола shoot — shot. Вместе получается were shot.",
     "reference": "spot9-giu6-1",
-    "source": "Spotlight 9 · p. 94, ex. 1"
+    "source": "Spotlight 9 · p. 94, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "b1-03",
@@ -627,7 +661,8 @@
     "example": "He’s good at solving puzzles. — Он хорошо решает головоломки.",
     "why": "В сочетании interested in слово in — предлог. Поэтому к find добавляем -ing, а out оставляем на месте.",
     "reference": "worksheets-3-6",
-    "source": "ESL Worksheets · §3.6, PDF p. 77"
+    "source": "ESL Worksheets · §3.6, PDF p. 77",
+    "activity": "grammar"
   },
   {
     "id": "b1-04",
@@ -645,7 +680,8 @@
     "example": "The plants will die unless we water them. — Растения погибнут, если мы их не польём.",
     "why": "Войти нельзя, если не найдёшь ключ. В unless you find one уже заложено отрицание.",
     "reference": "spot9-giu7-2",
-    "source": "Spotlight 9 · p. 110, ex. 2"
+    "source": "Spotlight 9 · p. 110, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "b1-05",
@@ -663,7 +699,8 @@
     "example": "This street used to be quiet. — Раньше на этой улице было тихо.",
     "why": "Раньше я боялся глубокой воды, а теперь плаваю в море. Для прежнего состояния подходит used to be afraid.",
     "reference": "spot9-giu3-6",
-    "source": "Spotlight 9 · p. 47, ex. 6"
+    "source": "Spotlight 9 · p. 47, ex. 6",
+    "activity": "grammar"
   },
   {
     "id": "b1-06",
@@ -681,7 +718,8 @@
     "example": "It was such a hot day that we stayed inside. — День был таким жарким, что мы остались дома.",
     "why": "После пропуска стоит a popular exhibition. Используем such a + прилагательное + существительное. С одним прилагательным было бы so popular.",
     "reference": "spot9-giu4-10",
-    "source": "Spotlight 9 · p. 63, ex. 10"
+    "source": "Spotlight 9 · p. 63, ex. 10",
+    "activity": "grammar"
   },
   {
     "id": "b1-07",
@@ -699,7 +737,8 @@
     "example": "Do you know where the keys are? — Ты знаешь, где ключи?",
     "why": "Внутри вопроса сначала ставим the last train, затем leaves. Форма с does нужна для прямого вопроса What time does the last train leave?",
     "reference": "spot9-giu8-6",
-    "source": "Spotlight 9 · p. 127, ex. 6"
+    "source": "Spotlight 9 · p. 127, ex. 6",
+    "activity": "grammar"
   },
   {
     "id": "b1-08",
@@ -717,7 +756,8 @@
     "example": "She’s finished her work, hasn’t she? — Она закончила работу, правда?",
     "why": "You’ve означает you have. Когда просим подтвердить сказанное, к утверждению в Present Perfect добавляем haven’t you?",
     "reference": "spot9-gc8-9",
-    "source": "Spotlight 9 · p. 153, ex. 9"
+    "source": "Spotlight 9 · p. 153, ex. 9",
+    "activity": "grammar"
   },
   {
     "id": "b1-09",
@@ -735,7 +775,8 @@
     "example": "If I had a garden, I would grow tomatoes. — Если бы у меня был сад, я бы выращивал помидоры.",
     "why": "Сейчас я живу далеко. If I lived описывает вымышленную ситуацию, поэтому результат звучит как I would visit them.",
     "reference": "spot9-giu7-7",
-    "source": "Spotlight 9 · p. 111, ex. 7"
+    "source": "Spotlight 9 · p. 111, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b1-10",
@@ -753,7 +794,8 @@
     "example": "We’ll eat as soon as Dad gets home. — Мы поедим, как только папа вернётся домой.",
     "why": "В I’ll send уже есть will. После as soon as берём Present Simple. The meeting — одно событие, поэтому ends.",
     "reference": "spot9-giu4-7",
-    "source": "Spotlight 9 · p. 63, ex. 7"
+    "source": "Spotlight 9 · p. 63, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b1-11",
@@ -771,7 +813,8 @@
     "example": "I haven’t had lunch yet. — Я ещё не обедал.",
     "why": "Мы всё ещё ждём посылку. В конце отрицательной фразы ставим yet. Со still порядок был бы It still hasn’t arrived.",
     "reference": "spot9-giu1-8",
-    "source": "Spotlight 9 · p. 15, ex. 8"
+    "source": "Spotlight 9 · p. 15, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "b1-12",
@@ -789,7 +832,8 @@
     "example": "I met a writer whose books I love. — Я познакомился с писателем, чьи книги обожаю.",
     "why": "Фильм режиссёра получил приз зрительских симпатий. Whose film значит «чей фильм» или «фильм которого».",
     "reference": "spot9-gc1-8",
-    "source": "Spotlight 9 · p. 139, ex. 8"
+    "source": "Spotlight 9 · p. 139, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "b1-13",
@@ -807,7 +851,8 @@
     "example": "She had her car washed. — Ей помыли машину.",
     "why": "Ручку починили в мастерской. После had the handle нужна третья форма repair — repaired.",
     "reference": "spot9-giu6-5",
-    "source": "Spotlight 9 · p. 95, ex. 5"
+    "source": "Spotlight 9 · p. 95, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "b1-14",
@@ -825,7 +870,8 @@
     "example": "We avoid driving in heavy rain. — Мы стараемся не ездить за рулём в сильный дождь.",
     "why": "После avoid используем форму с -ing. Получается avoid playing — «стараюсь не играть».",
     "reference": "worksheets-3-8",
-    "source": "ESL Worksheets · §3.8, PDF p. 79"
+    "source": "ESL Worksheets · §3.8, PDF p. 79",
+    "activity": "grammar"
   },
   {
     "id": "b1-15",
@@ -843,7 +889,8 @@
     "example": "We painted the kitchen by ourselves. — Мы сами покрасили кухню.",
     "why": "The children можно заменить на they. Сочетание by themselves подчёркивает, что дети сделали всё самостоятельно.",
     "reference": "spot9-gc6-7",
-    "source": "Spotlight 9 · p. 149, ex. 7"
+    "source": "Spotlight 9 · p. 149, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b1-16",
@@ -861,7 +908,8 @@
     "example": "You’d better take an umbrella. — Тебе лучше взять зонт.",
     "why": "We’d better — сокращение от we had better. Чтобы сказать «нам лучше выйти», добавляем начальную форму leave.",
     "reference": "worksheets-4-8",
-    "source": "ESL Worksheets · §4.8, PDF p. 123"
+    "source": "ESL Worksheets · §4.8, PDF p. 123",
+    "activity": "grammar"
   },
   {
     "id": "b2-01",
@@ -879,7 +927,8 @@
     "example": "We stopped to rest. — Мы остановились, чтобы отдохнуть.",
     "why": "Музыканты прервали выступление, чтобы поблагодарить публику. Stopped thanking означало бы, что они перестали её благодарить.",
     "reference": "spot9-giu2-4",
-    "source": "Spotlight 9 · p. 30, ex. 4"
+    "source": "Spotlight 9 · p. 30, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-02",
@@ -897,7 +946,8 @@
     "example": "The road was so narrow that we had to turn back. — Дорога была такой узкой, что нам пришлось вернуться.",
     "why": "Здесь усиливается вся группа a convincing performance. С ней получается such a convincing performance that…",
     "reference": "spot9-gc4-9",
-    "source": "Spotlight 9 · p. 145, ex. 9"
+    "source": "Spotlight 9 · p. 145, ex. 9",
+    "activity": "grammar"
   },
   {
     "id": "b2-03",
@@ -915,7 +965,8 @@
     "example": "The photos taken at noon are too bright. — Снимки, сделанные в полдень, слишком светлые.",
     "why": "Образцы собрали исследователи. Полная форма — the samples which were collected. У предложения уже есть сказуемое are.",
     "reference": "advanced-c3-7",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 33, ex. 7"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 33, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b2-04",
@@ -933,7 +984,8 @@
     "example": "If we had left earlier, we would have caught the train. — Если бы мы вышли раньше, то успели бы на поезд.",
     "why": "Матч уже закончился. Чтобы представить другой исход в прошлом, ставим would have won.",
     "reference": "spot9-gc7-4",
-    "source": "Spotlight 9 · p. 150, ex. 4"
+    "source": "Spotlight 9 · p. 150, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-05",
@@ -951,7 +1003,8 @@
     "example": "By noon, I’ll have posted all the letters. — К полудню я отправлю все письма.",
     "why": "К старту последнего бегуна трое уже завершат свои этапы. Для этого результата подходит will have finished.",
     "reference": "spot9-gc4-4",
-    "source": "Spotlight 9 · p. 144, ex. 4"
+    "source": "Spotlight 9 · p. 144, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-06",
@@ -969,7 +1022,8 @@
     "example": "The lifts were being repaired when we arrived. — Когда мы приехали, лифты ремонтировали.",
     "why": "Реставраторы в тот момент чистили роспись. Mural обозначает предмет работы, поэтому нужна форма was being cleaned.",
     "reference": "advanced-c4-4",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 43, ex. 4"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 43, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-07",
@@ -987,7 +1041,8 @@
     "example": "I wish I had asked for directions. — Жаль, что я не спросил дорогу.",
     "why": "Момент проверки сумки уже прошёл. В таком сожалении после wish используют Past Perfect — had checked.",
     "reference": "spot9-giu7-9",
-    "source": "Spotlight 9 · p. 111, ex. 9"
+    "source": "Spotlight 9 · p. 111, ex. 9",
+    "activity": "grammar"
   },
   {
     "id": "b2-08",
@@ -1005,7 +1060,8 @@
     "example": "We bought three pieces of furniture. — Мы купили три предмета мебели.",
     "why": "Advice — неисчисляемое слово. Два совета можно передать как two pieces of advice. Окончание множественного числа получает pieces.",
     "reference": "advanced-c8-7",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 89, ex. 7"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 89, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b2-09",
@@ -1023,7 +1079,8 @@
     "example": "Dan suggested that we walk home. — Дэн предложил пойти домой пешком.",
     "why": "После suggested здесь действие называется формой на -ing. Suggested having a picnic значит «предложила устроить пикник».",
     "reference": "spot9-giu8-7",
-    "source": "Spotlight 9 · p. 127, ex. 7"
+    "source": "Spotlight 9 · p. 127, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "b2-10",
@@ -1041,7 +1098,8 @@
     "example": "My colleague, who lives nearby, cycles to work. — Мой коллега, который живёт рядом, ездит на работу на велосипеде.",
     "why": "Оборот между запятыми сообщает дополнительную информацию о принтере. Здесь нужен which, потому что речь о предмете.",
     "reference": "advanced-c3-4",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 28, ex. 4"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 28, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-11",
@@ -1059,7 +1117,8 @@
     "example": "He had his suit cleaned. — Он отдал костюм в химчистку.",
     "why": "Замки менял мастер. В had the locks changed между had и changed стоит то, с чем работал мастер.",
     "reference": "spot9-gc6-5",
-    "source": "Spotlight 9 · p. 149, ex. 5"
+    "source": "Spotlight 9 · p. 149, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "b2-12",
@@ -1077,7 +1136,8 @@
     "example": "The concert was free. Even so, few people came. — Концерт был бесплатным. И всё же мало кто пришёл.",
     "why": "Критики ждали провала, а билеты раскупили. Nevertheless передаёт этот неожиданный поворот и значит «тем не менее».",
     "reference": "advanced-c2-5",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 19, ex. 5"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 19, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "b2-13",
@@ -1095,7 +1155,8 @@
     "example": "I had been studying for hours when the lights went out. — К моменту отключения света я занимался уже несколько часов.",
     "why": "Почти шесть часов ожидания прошли до прибытия лодки. Отсчёт ведётся от прошлого, поэтому выбираем had been waiting.",
     "reference": "advanced-c6-4",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 64, ex. 4"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 64, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "b2-14",
@@ -1113,7 +1174,8 @@
     "example": "The only one of my cousins who lives abroad is Alex. — Из моих двоюродных братьев и сестёр только Алекс живёт за границей.",
     "why": "Здесь who относится к the only one. Речь об одной пловчихе, поэтому ставим has qualified.",
     "reference": "advanced-c3-8",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 34, ex. 8"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 34, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "b2-15",
@@ -1131,7 +1193,8 @@
     "example": "If I’d taken that job, I’d live in Madrid now. — Если бы я согласился на ту работу, то сейчас жил бы в Мадриде.",
     "why": "Знакомство произошло десять лет назад, а today указывает на результат в настоящем. Поэтому после would ставим be без have.",
     "reference": "spot9-giu7-5",
-    "source": "Spotlight 9 · p. 111, ex. 5"
+    "source": "Spotlight 9 · p. 111, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "b2-16",
@@ -1149,7 +1212,8 @@
     "example": "These early figures may change after the final count. — После окончательного подсчёта эти первые цифры могут измениться.",
     "why": "Preliminary означает «предварительный». Результаты могут измениться после дальнейшей проверки.",
     "reference": "advanced-c7-11",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 11"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 11",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-01",
@@ -1167,7 +1231,8 @@
     "example": "The poet is thought to have left in May. — Считается, что поэт уехал в мае.",
     "why": "О продаже говорят сейчас, а продали картину в прошлом. Она была объектом продажи, поэтому нужны и перфект, и пассив — to have been sold.",
     "reference": "agi-25.3",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.3"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.3",
+    "activity": "grammar"
   },
   {
     "id": "c1-02",
@@ -1185,7 +1250,8 @@
     "example": "We had to choose between two routes. — Нам пришлось выбрать один из двух маршрутов.",
     "why": "Вопрос о том, к кому из трёх сотрудников обратиться. В сочетании which of them предлог to относится к глаголу address.",
     "reference": "agi-26.1",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 26.1"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 26.1",
+    "activity": "grammar"
   },
   {
     "id": "c1-03",
@@ -1203,7 +1269,8 @@
     "example": "You put your bag WHERE? — Ты куда положил сумку?",
     "why": "В исходной реплике Jasper’s указывает на родственную связь. Его заменяет притяжательное вопросительное слово whose.",
     "reference": "agi-27.3",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 27.3"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 27.3",
+    "activity": "grammar"
   },
   {
     "id": "c1-04",
@@ -1221,7 +1288,8 @@
     "example": "The results indicate a decline. — Результаты указывают на спад.",
     "why": "Revealed прямо передаёт смысл «выявил». Showed up звучит разговорно, а shone a spotlight on — образно.",
     "reference": "advanced-c7-5",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 75, ex. 5"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 75, ex. 5",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-05",
@@ -1239,7 +1307,8 @@
     "example": "The delay was due to the unavailability of spare parts. — Задержка возникла из-за отсутствия запчастей.",
     "why": "Условия всегда разные, и заранее предсказать их трудно. Нужна отрицательная приставка un- и существительное с окончанием -ability.",
     "reference": "exam-c1-3",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-06",
@@ -1257,7 +1326,8 @@
     "example": "Only after the meeting did we notice the error. — Только после встречи мы заметили ошибку.",
     "why": "В исходной фразе стоит Past Simple. Для инверсии нужен did перед the audience, а за подлежащим — начальная форма realise.",
     "reference": "exam-c1-4",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4",
+    "activity": "grammar"
   },
   {
     "id": "c1-07",
@@ -1275,7 +1345,8 @@
     "example": "There was broad support for the proposal. — Предложение получило широкую поддержку.",
     "why": "Widespread acclaim означает широкое признание. Far-fetched значит «надуманный», а wide-eyed — «с широко раскрытыми глазами».",
     "reference": "exam-c1-1",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 1"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 1",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-08",
@@ -1293,7 +1364,8 @@
     "example": "She described the view to her parents. — Она описала родителям вид из окна.",
     "why": "У explain содержание ставится сразу после глагола, а получатель вводится предлогом to. Модель show us something сюда не переносится.",
     "reference": "agi-29.2",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 29.2"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 29.2",
+    "activity": "grammar"
   },
   {
     "id": "c1-09",
@@ -1311,7 +1383,8 @@
     "example": "Higher rainfall correlated with faster growth. — Большее количество осадков было связано с более быстрым ростом.",
     "why": "Was linked to сохраняет идею связи. Данные не позволяют утверждать, что сон улучшает память, но и отрицать связь нельзя.",
     "reference": "advanced-c7-12",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 12"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 79, ex. 12",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-10",
@@ -1329,7 +1402,8 @@
     "example": "No matter how carefully I packed, something always broke. — Как бы тщательно я ни упаковывал вещи, что-нибудь всегда разбивалось.",
     "why": "However hard the runners tried значит «как бы бегуны ни старались». После although здесь пришлось бы поменять порядок слов.",
     "reference": "exam-c1-2",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 2"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 2",
+    "activity": "grammar"
   },
   {
     "id": "c1-11",
@@ -1347,7 +1421,8 @@
     "example": "The new filters helped eliminate dust. — Новые фильтры помогли избавиться от пыли.",
     "why": "В конструкции rid something of something сначала идёт то, что очищают, а затем то, от чего избавляются.",
     "reference": "agi-28.2",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 28.2"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 28.2",
+    "activity": "grammar"
   },
   {
     "id": "c1-12",
@@ -1365,7 +1440,8 @@
     "example": "The room was elegant in its simplicity. — Комната выглядела изящно в своей простоте.",
     "why": "Restrained подчёркивает осознанную сдержанность. Drab означает «унылый», а uninspired — «лишённый выдумки».",
     "reference": "advanced-c7-4",
-    "source": "Advanced Academic Grammar for ESL Students · PDF p. 73, ex. 4"
+    "source": "Advanced Academic Grammar for ESL Students · PDF p. 73, ex. 4",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-13",
@@ -1383,7 +1459,8 @@
     "example": "The panel considered the design impractical. — Комиссия сочла конструкцию непрактичной.",
     "why": "Жюри сочло выступление достойным места в программе. Объект performance получает характеристику worthy of a place.",
     "reference": "agi-28.3",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 28.3"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 28.3",
+    "activity": "grammar"
   },
   {
     "id": "c1-14",
@@ -1401,7 +1478,8 @@
     "example": "I’d rather he had told me in person. — Лучше бы он сказал мне об этом лично.",
     "why": "Письмо отправили вчера. Говорящий сожалеет, что клиенту отправили копию, поэтому использует отрицательный Past Perfect.",
     "reference": "exam-c1-4",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 4",
+    "activity": "grammar"
   },
   {
     "id": "c1-15",
@@ -1419,7 +1497,8 @@
     "example": "We discarded the inaccurate measurements. — Мы отбросили неточные результаты измерений.",
     "why": "Показания противоречили друг другу. Перед readings ставим прилагательное inconsistent, а не существительное или наречие.",
     "reference": "exam-c1-3",
-    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3"
+    "source": "Cambridge C1 Advanced · Reading and Use of English, Part 3",
+    "activity": "vocabulary"
   },
   {
     "id": "c1-16",
@@ -1437,7 +1516,8 @@
     "example": "It is widely believed that the castle is haunted. — Многие считают, что в замке водятся привидения.",
     "why": "It was widely rumoured передаёт смысл «ходили упорные слухи». Для informed и persuaded понадобилось бы указать, кого поставили в известность или убедили.",
     "reference": "agi-25.1",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.1"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.1",
+    "activity": "grammar"
   },
   {
     "id": "c2-01",
@@ -1455,7 +1535,8 @@
     "example": "Little did they realise how much the town would change. — Они и представить не могли, насколько изменится город.",
     "why": "Здесь little относится к степени осведомлённости композитора. Для Past Simple выносим did перед she и оставляем suspect в начальной форме.",
     "reference": "screen-1c-9",
-    "source": "On Screen C2 · Unit 1c, p. 11, ex. 9"
+    "source": "On Screen C2 · Unit 1c, p. 11, ex. 9",
+    "activity": "grammar"
   },
   {
     "id": "c2-02",
@@ -1473,7 +1554,8 @@
     "example": "The minister hinted at cuts without naming a figure. — Министр намекнул на сокращения, не назвав сумму.",
     "why": "Stop short of doing something означает «остановиться в шаге от чего-либо». Критик почти назвала выставку провалом, но избежала прямой оценки.",
     "reference": "exam-c2-1",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-03",
@@ -1491,7 +1573,8 @@
     "example": "It was proposed that the meeting be postponed. — Было предложено отложить встречу.",
     "why": "Has been recommended сохраняет смысл рекомендации. Форма undergo после that выражает желаемое действие. О проведённой проверке ничего не сообщается.",
     "reference": "agi-25.2",
-    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.2"
+    "source": "Advanced Grammar in Use, 4th ed. · ex. 25.2",
+    "activity": "grammar"
   },
   {
     "id": "c2-04",
@@ -1509,7 +1592,8 @@
     "example": "Tempting though the offer was, I declined. — Каким бы заманчивым ни было предложение, я отказался.",
     "why": "Compelling as the case may be выражает уступку. Аргументы убедительны, но для сделки этого недостаточно.",
     "reference": "exam-c2-2",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2",
+    "activity": "grammar"
   },
   {
     "id": "c2-05",
@@ -1527,7 +1611,8 @@
     "example": "A faulty sensor triggered a false alarm. — Неисправный датчик вызвал ложную тревогу.",
     "why": "Set off a chain of delays значит «запустить цепочку задержек». Set aside означает «отложить», а set upon — «напасть на».",
     "reference": "screen-grammar-3",
-    "source": "On Screen C2 · p. 19, ex. 3"
+    "source": "On Screen C2 · p. 19, ex. 3",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-06",
@@ -1545,7 +1630,8 @@
     "example": "The legal team wanted greater clarity. — Юристам нужна была большая ясность.",
     "why": "Ambiguity означает «неоднозначность». Ambivalence — двойственное отношение, а ambidexterity — умение одинаково хорошо владеть обеими руками.",
     "reference": "exam-c2-3",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-07",
@@ -1563,7 +1649,8 @@
     "example": "Without the grant, the lab would be closed today. — Без того гранта лаборатория сейчас была бы закрыта.",
     "why": "But for Noor’s intervention означает «если бы не вмешательство Нур». После but for нужна именная группа, а в главной части сохраняется длительный процесс.",
     "reference": "exam-c2-4",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
+    "activity": "grammar"
   },
   {
     "id": "c2-08",
@@ -1581,7 +1668,8 @@
     "example": "We were to have met at noon, but my train broke down. — Мы должны были встретиться в полдень, но мой поезд сломался.",
     "why": "Планировали разослать копии фильма, но план сорвался. Was to have been distributed передаёт несбывшееся намерение и пассивный залог.",
     "reference": "screen-check-4",
-    "source": "On Screen C2 · p. 22, ex. 4"
+    "source": "On Screen C2 · p. 22, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "c2-09",
@@ -1599,7 +1687,8 @@
     "example": "The captain kept one tactic in reserve. — Капитан приберёг один тактический ход.",
     "why": "Keep your powder dry означает «приберечь силы до нужного момента». Издатель решил придержать главный трейлер.",
     "reference": "exam-c2-1",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-10",
@@ -1617,7 +1706,8 @@
     "example": "Had we not turned back, we would have been stranded. — Если бы мы не повернули назад, то застряли бы там.",
     "why": "Река уже вышла из берегов. Условную часть If the river had not burst сокращаем до Had the river not burst. Сочетание should the river burst относилось бы к возможному событию в будущем.",
     "reference": "exam-c2-4",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
+    "activity": "grammar"
   },
   {
     "id": "c2-11",
@@ -1635,7 +1725,8 @@
     "example": "I’m thinking about your offer, but I think it’s risky. — Я обдумываю твоё предложение, но считаю его рискованным.",
     "why": "I’m seeing the landlord on Friday означает, что встреча уже назначена. В выражении see his point речь о понимании чужой мысли.",
     "reference": "screen-1c-3",
-    "source": "On Screen C2 · Unit 1c, p. 10, ex. 3"
+    "source": "On Screen C2 · Unit 1c, p. 10, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "c2-12",
@@ -1653,7 +1744,8 @@
     "example": "Her reputation for integrity helped her win the case. — В деле ей помогла репутация честного человека.",
     "why": "Intransigence — непреклонность, нежелание идти на уступки. Intransigents обозначает самих людей, а intransigently — наречие.",
     "reference": "exam-c2-3",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 3",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-13",
@@ -1671,7 +1763,8 @@
     "example": "The ruling applies only to the extent that the rules overlap. — Решение действует лишь в той мере, в какой правила совпадают.",
     "why": "In so far as ограничивает сомнение частью выводов о более молодых участниках. Союз также пишут слитно — insofar as.",
     "reference": "exam-c2-2",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 2",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-14",
@@ -1689,7 +1782,8 @@
     "example": "Her remark was an obvious dig at the chair. — В её реплике явно чувствовалась шпилька в адрес председателя.",
     "why": "A thinly veiled reference — едва завуалированный намёк. Это привычное сочетание для почти открытой отсылки к событию.",
     "reference": "exam-c2-1",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
+    "activity": "vocabulary"
   },
   {
     "id": "c2-15",
@@ -1707,7 +1801,8 @@
     "example": "So fierce was the storm that the port closed. — Буря была такой сильной, что порт закрыли.",
     "why": "В начале стоит весь оборот so convoluted. За ним идёт связка was и только потом подлежащее the lecturer’s explanation.",
     "reference": "exam-c2-4",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 4",
+    "activity": "grammar"
   },
   {
     "id": "c2-16",
@@ -1725,7 +1820,8 @@
     "example": "The chair had no authority to alter the rules. — У председателя не было полномочий менять правила.",
     "why": "Have discretion to do something значит «иметь право решать по своему усмотрению». Disclosure обозначает раскрытие информации, а discrepancy — расхождение.",
     "reference": "exam-c2-1",
-    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1"
+    "source": "Cambridge C2 Proficiency · Reading and Use of English, Part 1",
+    "activity": "vocabulary"
   },
   {
     "id": "ml-01",
@@ -1743,7 +1839,8 @@
     "rule": "В вопросе с he, she или it ставим does. С I, you, we и they ставим do. Сам глагол остаётся без окончания -s.",
     "example": "When do the buses leave? — Когда уходят автобусы?",
     "why": "Занятие одно. Your English class можно заменить на it, поэтому спрашиваем does … start.",
-    "source": "Spotlight 9 · p. 138, ex. 3"
+    "source": "Spotlight 9 · p. 138, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "ml-02",
@@ -1761,7 +1858,8 @@
     "rule": "Наречие частоты обычно ставят перед глаголом действия. Сравни, как одно слово меняет привычку.",
     "example": "I rarely walk to school. — Я редко хожу в школу пешком.",
     "why": "Often — часто, rarely — редко, never — никогда. Перед глаголом draw ставим often.",
-    "source": "Spotlight 9 · p. 139, ex. 6"
+    "source": "Spotlight 9 · p. 139, ex. 6",
+    "activity": "grammar"
   },
   {
     "id": "ml-03",
@@ -1779,7 +1877,8 @@
     "rule": "Too ставим перед прилагательным, когда хотим сказать «слишком». Enough ставим после прилагательного, когда хотим сказать «достаточно».",
     "example": "This bag is light enough. — Эта сумка достаточно лёгкая.",
     "why": "Too small значит «слишком маленький». Для обратного смысла можно сказать big enough — «достаточно большой».",
-    "source": "Spotlight 9 · p. 141, ex. 8"
+    "source": "Spotlight 9 · p. 141, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "ml-04",
@@ -1797,7 +1896,8 @@
     "rule": "Когда сравниваем два предмета, к короткому прилагательному обычно добавляем -er. Форма с -est выделяет один предмет из всей группы.",
     "example": "My street is longer than yours. — Моя улица длиннее твоей.",
     "why": "Сравниваем два маршрута. К короткому прилагательному short добавляем -er, а второй маршрут указываем после than.",
-    "source": "Spotlight 9 · p. 146, ex. 3"
+    "source": "Spotlight 9 · p. 146, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "ml-05",
@@ -1815,7 +1915,8 @@
     "rule": "Одно действие уже шло, когда случилось другое. Для процесса в прошлом нужны was или were и глагол с окончанием -ing.",
     "example": "I was reading when Sam called. — Я читал, когда позвонил Сэм.",
     "why": "Свет погас, когда партия уже шла. Чтобы описать процесс в прошлом, с we ставим were и добавляем к play окончание -ing.",
-    "source": "Spotlight 9 · p. 142, ex. 1"
+    "source": "Spotlight 9 · p. 142, ex. 1",
+    "activity": "grammar"
   },
   {
     "id": "ml-06",
@@ -1833,7 +1934,8 @@
     "rule": "Чтобы предложить помощь в момент разговора, используй простое будущее время. Для уже выполненного действия нужна другая форма.",
     "example": "You look tired. I’ll carry that. — Ты выглядишь уставшим. Давай я понесу.",
     "why": "Телефон ещё звонит, и говорящий только что решил взять трубку. I’ll answer it значит «Я отвечу».",
-    "source": "Spotlight 9 · p. 62, ex. 2"
+    "source": "Spotlight 9 · p. 62, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "ml-07",
@@ -1851,7 +1953,8 @@
     "rule": "После tell можно сразу поставить того, кому что-то рассказывают. С say перед адресатом нужно to.",
     "example": "Ben said hello to me. — Бен поздоровался со мной.",
     "why": "Told us — «рассказала нам». После told можно сразу назвать того, кому Лена рассказала о школе.",
-    "source": "Spotlight 9 · p. 152, ex. 2"
+    "source": "Spotlight 9 · p. 152, ex. 2",
+    "activity": "vocabulary"
   },
   {
     "id": "ml-08",
@@ -1869,7 +1972,8 @@
     "rule": "Для «уже» и «ещё не» в Present Perfect нужны разные наречия. Здесь поиски продолжаются, и короткое наречие завершает отрицательную фразу.",
     "example": "I’ve already sent the photo. — Я уже отправил фото.",
     "why": "We haven’t found the exit yet — «Мы ещё не нашли выход». В этой фразе haven’t и yet вместе передают «ещё не».",
-    "source": "Spotlight 9 · p. 15, ex. 8"
+    "source": "Spotlight 9 · p. 15, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "ml-09",
@@ -1887,7 +1991,8 @@
     "rule": "Already подчёркивает, что действие уже произошло. В Present Perfect оно обычно стоит между have или has и третьей формой глагола.",
     "example": "The train hasn’t left yet. — Поезд ещё не ушёл.",
     "why": "Has unlocked обозначает результат, already подчёркивает, что действие уже произошло.",
-    "source": "Spotlight 9 · p. 15, ex. 8"
+    "source": "Spotlight 9 · p. 15, ex. 8",
+    "activity": "grammar"
   },
   {
     "id": "ml-10",
@@ -1905,7 +2010,8 @@
     "rule": "Since указывает, когда всё началось. For показывает, сколько времени прошло.",
     "example": "I’ve lived here for two months. — Я живу здесь два месяца.",
     "why": "Since обозначает начало периода. Для его продолжительности подошло бы for, например for three months.",
-    "source": "Spotlight 9 · p. 15, ex. 7"
+    "source": "Spotlight 9 · p. 15, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "ml-11",
@@ -1923,7 +2029,8 @@
     "rule": "В английском форма второго глагола зависит от первого. После decide ставят to и глагол, а после enjoy — форму на -ing.",
     "example": "We decided to stay. — Мы решили остаться.",
     "why": "После decide используем инфинитив с to.",
-    "source": "Spotlight 9 · p. 140, ex. 2"
+    "source": "Spotlight 9 · p. 140, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "ml-12",
@@ -1941,7 +2048,8 @@
     "rule": "Когда важно, что произошло с предметом, ставим его в начало. В прошлом после него нужны was или were и третья форма глагола.",
     "example": "The door was opened at six. — Дверь открыли в шесть.",
     "why": "Концерт транслировали. Для одного концерта в прошлом нужна форма was streamed.",
-    "source": "Spotlight 9 · p. 148, ex. 2"
+    "source": "Spotlight 9 · p. 148, ex. 2",
+    "activity": "grammar"
   },
   {
     "id": "ml-13",
@@ -1959,7 +2067,8 @@
     "rule": "Unless передаёт условие «если не». Глагол после него обычно оставляем без дополнительного отрицания.",
     "example": "If you don’t hurry, you’ll miss the bus. — Если не поторопишься, опоздаешь на автобус.",
     "why": "Unless здесь заменяет if … not. Если мы не уйдём сейчас, то опоздаем.",
-    "source": "Spotlight 9 · p. 150, ex. 3"
+    "source": "Spotlight 9 · p. 150, ex. 3",
+    "activity": "grammar"
   },
   {
     "id": "ml-14",
@@ -1977,7 +2086,8 @@
     "rule": "После where в косвенном вопросе порядок слов такой же, как в обычном предложении. Сначала назови того, о ком спрашивают, затем действие.",
     "example": "He asked where Anna worked. — Он спросил, где работает Анна.",
     "why": "После where в косвенном вопросе сохраняется прямой порядок слов — I lived.",
-    "source": "Spotlight 9 · p. 153, ex. 5"
+    "source": "Spotlight 9 · p. 153, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "ml-15",
@@ -1995,7 +2105,8 @@
     "rule": "Время отсчёта здесь в будущем. Представь, что уже наступил полдень, и посмотри, как долго к тому моменту будет идти поход.",
     "example": "By six, I will have been reading for an hour. — К шести я буду читать уже час.",
     "why": "К полудню завтрашний поход будет длиться четыре часа и ещё не закончится. Будущее задаёт will, а длительность процесса до этого момента передаёт have been hiking.",
-    "source": "Spotlight 9 · p. 145, ex. 5"
+    "source": "Spotlight 9 · p. 145, ex. 5",
+    "activity": "grammar"
   },
   {
     "id": "ml-16",
@@ -2013,7 +2124,8 @@
     "rule": "Когда прошлое уже не изменить, можно представить другой исход. Условие строим с had, а результат — с would have и третьей формой глагола.",
     "example": "If we had left earlier, we would have caught the train. — Если бы мы вышли раньше, то успели бы на поезд.",
     "why": "В результате нереального условия в прошлом используем would have и третью форму глагола. У win это won.",
-    "source": "Spotlight 9 · p. 150, ex. 4"
+    "source": "Spotlight 9 · p. 150, ex. 4",
+    "activity": "grammar"
   },
   {
     "id": "ml-17",
@@ -2031,7 +2143,8 @@
     "rule": "Если жаль, что чего-то не сделал в прошлом, после I wish ставь had и третью форму глагола. Если хочется изменить настоящее, используй Past Simple.",
     "example": "I wish I had taken a photo. — Жаль, что я не сделал фото.",
     "why": "Файл следовало сохранить ещё вчера. Для сожаления об упущенной возможности после I wish ставим Past Perfect — had saved.",
-    "source": "Spotlight 9 · p. 151, ex. 7"
+    "source": "Spotlight 9 · p. 151, ex. 7",
+    "activity": "grammar"
   },
   {
     "id": "ml-18",
@@ -2049,6 +2162,7 @@
     "rule": "После stop форма на -ing показывает, какое действие прекратили. Форма с to объясняет, ради чего остановились.",
     "example": "We stopped to talk. — Мы остановились, чтобы поговорить.",
     "why": "Stop doing something означает прекратить действие. Stop to do something значит прерваться ради другого действия.",
-    "source": "Spotlight 9 · p. 30, ex. 4"
+    "source": "Spotlight 9 · p. 30, ex. 4",
+    "activity": "grammar"
   }
 ]
