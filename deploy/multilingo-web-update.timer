@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch MultiLingo main
+
+[Timer]
+OnBootSec=90
+OnUnitInactiveSec=60
+AccuracySec=5
+Unit=multilingo-web-update.service
+
+[Install]
+WantedBy=timers.target

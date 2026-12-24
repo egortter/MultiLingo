@@ -1,0 +1,41 @@
+[Unit]
+Description=MultiLingo web demo
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+DynamicUser=yes
+StateDirectory=multilingo-web
+StateDirectoryMode=0700
+Environment=MULTILINGO_DB_PATH=/var/lib/multilingo-web/site.sqlite3
+WorkingDirectory=/opt/multilingo-web/current/web_demo
+ExecStart=/opt/multilingo-web/venv/bin/python -I -B /opt/multilingo-web/host.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+MemoryMax=850M
+CPUQuota=130%
+TasksMax=64
+EnvironmentFile=-/etc/multilingo-web/site.env
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ProtectProc=invisible
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+InaccessiblePaths=-/etc/multilingo-web -/var/lib/multilingo-sync
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
