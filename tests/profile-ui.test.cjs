@@ -61,6 +61,7 @@ test("Новая анкета начинает с A1 и не отправляе�
   ]);
   assert.equal(field("display_name").value, "");
   assert.equal(save.disabled, false);
+  assert.match(save.textContent, /save.*course/i);
   save.click();
   assert.deepEqual(calls[1].body, {
     display_name: "Learner", native_language: "", english_level: "A1", interests: [],
@@ -80,6 +81,7 @@ test("Анкета загружает все ответы и сохраняет 
     assert.equal(field(name).value, profile[name]);
   }
   assert.deepEqual(selected(), ["film", "sport"]);
+  assert.match(save.textContent, /save.*course/i);
   field("display_name").value = "  Сова  ";
   field("native_language").value = "  английский ";
   field("english_level").value = "C1";
