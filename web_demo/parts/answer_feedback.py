@@ -1,4 +1,4 @@
-"""Проверка рассказа, интервью и разбор ошибок в грамматике через Tester."""
+"""Проверка перевода, рассказа и интервью, разбор ошибок в грамматике через Tester."""
 import asyncio
 import re
 from secrets import token_urlsafe
@@ -79,6 +79,30 @@ def evaluate(number, activity, prompt, answer):
                 f'· Meaning {info["meaning_score"]:g}.')
     feedback += "".join(f"\n• {tip}" for tip in tips[:3])
     return result["score"], result["observations"][0]["is_correct"], feedback
+
+
+def translation(source, example, answer, *, ai_check):
+    """Вызываем только при расхождении с образцом, до записи попытки."""
+    if not ai_check:
+        raise HTTPException(409, "Translation checks have changed. Copy your answer, reload the page and try again.")
+    if not re.search("[a-zA-Z]", answer):
+        raise HTTPException(422, "Write your translation in English.")
+
+    unavailable = "We couldn’t check your translation. Your answer is still here. Try again shortly."
+    if not _slots.acquire(blocking=False):
+        raise HTTPException(503, unavailable)
+    try:
+        result = Tester(ai_ask=lesson_generation.gateway).check_translation(source, example, answer)
+    except (lesson_generation.Unavailable, ValueError, RuntimeError):
+        raise HTTPException(503, unavailable) from None
+    finally:
+        _slots.release()
+
+    if result["verdict"] == "unsure":
+        raise HTTPException(503, "We couldn’t tell if the meaning matches. Try again or rephrase your answer.")
+    if result["verdict"] == "accept":
+        return True, "Correct!"
+    return False, "Try again. " + result["hint"]
 
 
 def writing(number, task, answer, *, ai_check):

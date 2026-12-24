@@ -200,10 +200,17 @@ def normalize(raw):
             "words": [{"word": word, "translation": tr} for word, tr in glossary.items()]}
 
 
+def _is_translation(task):
+    # Эти два поля есть и в ранее сохранённых уроках. Номер задания может меняться.
+    return task["kind"] == "text" and task["activity_type"] == "writing"
+
+
 def public(task):
     fields = ("exercise_id", "section_label", "kind", "title", "question", "passage",
               "words", "min_words", "max_words")
     view = {key: task[key] for key in fields if key in task}
+    if _is_translation(task):
+        view["translation"] = True
     if "choices" in task:
         view["choices"] = [{"id": key, "text": value}
                            for key, value in zip(ascii_lowercase, task["choices"])]
@@ -257,8 +264,8 @@ def check(task, answer, *, ai_check=False):
     """В грамматике решение принимает Tester. Пояснение запрашивается после записи попытки."""
     kind, solution = task["kind"], task["solution"]
     number, activity = task["exercise_id"], task["activity_type"]
-    if ai_check and kind != "writing":
-        raise ValueError("AI feedback is only available for short writing.")
+    if ai_check and kind != "writing" and not _is_translation(task):
+        raise ValueError("This exercise does not support AI checks.")
     if kind in ("text", "writing"):
         if not isinstance(answer, str) or len(answer) > 1000 or not _sentence(answer):
             raise ValueError("Enter an answer.")
@@ -277,12 +284,15 @@ def check(task, answer, *, ai_check=False):
         correct, feedback = writing(number, task, answer, ai_check=ai_check)
     elif kind == "text":
         given, expected = _sentence(answer), _sentence(solution)
-        if task["activity_type"] == "writing":
+        if _is_translation(task):
             given, expected = (re.sub(r"\bin the (morning|evening|afternoon)s\b", r"in the \1", t)
                                for t in (given, expected))
         correct = checking.exact(number, activity, given, expected, normalizer=str)
         feedback = "Correct!"
-        if not correct:
+        if not correct and _is_translation(task):
+            from parts.answer_feedback import translation
+            correct, feedback = translation(task["passage"], solution, answer, ai_check=ai_check)
+        elif not correct:
             feedback = "Try again. " + (task.get("explanation") or _text_hint(given, expected, solution))
     elif kind == "pairs":
         correct, count = checking.pairs(number, answer, solution)

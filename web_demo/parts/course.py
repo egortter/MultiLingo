@@ -1,4 +1,4 @@
-"""Фиксированный курс. Задания и разборы пока не требуют генератора."""
+"""Фиксированный курс. Для перевода и свободного письма доступна проверка через Tester."""
 from string import ascii_lowercase
 
 from . import checking
@@ -53,8 +53,8 @@ ENGLISH = {
     109: ("True statements", "Read the passage and select all the true statements.",
           "Maya studied engineering and taught maths. The driver suggested changing the route, "
           "and the students cut the journey by fifteen minutes."),
-    110: ("Translate a sentence", "Translate «Наш пункт назначения — Лондон». Start with Our and use destination.",
-          "Our destination is London. Use is between the subject and the name of the city."),
+    110: ("Translate a sentence", "Translate this sentence into English.",
+          "You can express the same meaning in your own words."),
     111: ("My hobby", "Answer the question in English. Write 20 to 40 words.",
           "Compare your answer with this example. “My favourite hobby is taking photos of birds. "
           "I started last summer when my grandfather gave me his old camera and took me to the park.”"),
@@ -72,7 +72,7 @@ def vocabulary_hidden(task, hidden):
 def get_course(solved, hidden=()):
     """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
     exercises = []
-    fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
+    fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words", "translation")
     for number, task in EXERCISES.items():
         if vocabulary_hidden(task, hidden):
             continue
@@ -111,11 +111,11 @@ def check_choices(number, activity, task, answer):
 
 
 def check_answer(user_id, exercise_id, answer, hidden=(), *, ai_check=False):
-    if ai_check and EXERCISES.get(exercise_id, {}).get("kind") != "writing":
-        raise ValueError("AI feedback is only available for short writing.")
+    task = EXERCISES.get(exercise_id)
+    if ai_check and not (task and (task["kind"] == "writing" or task.get("translation"))):
+        raise ValueError("This exercise does not support AI checks.")
     if exercise_id == TASK["exercise_id"] and isinstance(answer, str) and answer in FEEDBACK:
         return {"correct": checking.exact(exercise_id, "vocabulary", answer, "b"), "feedback": FEEDBACK[answer]}
-    task = EXERCISES.get(exercise_id)
     if not task or vocabulary_hidden(task, hidden):
         raise ValueError("Задание или вариант не найден. Обнови страницу.")
 
@@ -130,6 +130,12 @@ def check_answer(user_id, exercise_id, answer, hidden=(), *, ai_check=False):
             return {"correct": correct, "feedback": feedback}
         correct = any(checking.exact(exercise_id, activity, answer, expected, normalizer=normalize)
                       for expected in task["solution"])
+        if task.get("translation"):
+            if correct:
+                return {"correct": True, "feedback": "Correct!"}
+            from parts.answer_feedback import translation
+            correct, feedback = translation(task["passage"], task["solution"][0], answer, ai_check=ai_check)
+            return {"correct": correct, "feedback": feedback}
     else:
         correct = check_choices(exercise_id, activity, task, answer)
 
