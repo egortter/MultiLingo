@@ -21,18 +21,23 @@ def check_placement(call, profile):
 
     test = get_test_api()
     page = call("GET", PLACEMENT, 200).json()
+    assert call("GET", "/api/me", 200).json() == profile
     assert page["version"] and len(page["questions"]) == len(test) == 40
     assert page["questions"] == [{k: q[k] for k in ("id", "question", "options")} for q in test]
     answers = [{"id": q["id"], "answer": q["correct"]} for q in test]
     payload = {"version": page["version"], "answers": answers}
     call("POST", PLACEMENT, 409, {**payload, "version": "out-of-date"})
-    for change in ({"user_id": 2}, {"level": "C1"}, {"answers": answers[:-1]},
+    for change in ({"user_id": 2}, {"level": "C1"}, {"answers": []}, {"answers": answers[:-1]},
                    {"answers": answers[1:] + answers[1:2]},
                    {"answers": [{**answers[0], "correct": "A"}, *answers[1:]]},
                    {"answers": [{**answers[0], "id": 41}, *answers[1:]]},
                    {"answers": [{**answers[0], "answer": "D"}, *answers[1:]]}):
         call("POST", PLACEMENT, 422, {**payload, **change})
     assert call("GET", "/api/me", 200).json() == profile
+
+    # Даже 40 верных ответов дают максимум C1.
+    assert call("POST", PLACEMENT, 200, payload).json()["level"] == "C1"
+    assert call("GET", "/api/me", 200).json() == {**profile, "english_level": "C1"}
 
     # Ровно порог для каждого блока. Один пропущенный ответ останавливает
     # повышение, даже если на все более сложные вопросы ответили хорошо.
