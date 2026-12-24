@@ -5,11 +5,21 @@
   const part = name => document.getElementById("personal-" + name);
   const route = "/api/my-lessons";
   const details = part("details");
+  const practice = document.querySelector("#extra-practice");
   const retry = part("retry");
   const refresh = part("refresh");
   const start = part("open");
   const errorLine = part("error");
   let current, timer, busy = false, polling = false, refreshPending = false;
+
+  // Пока нет урока, можно заниматься по общему курсу. Не мешаем ручному выбору.
+  let practiceChosen = false;
+  practice.addEventListener("click", () => { practiceChosen = true; });
+  function offerPractice(needed) {
+    if (!practiceChosen && location.hash !== "#outline-title" && !practice.contains(document.activeElement)) {
+      practice.open = needed;
+    }
+  }
 
   function setText(el, value) {
     if (el.textContent !== value) el.textContent = value;
@@ -57,6 +67,7 @@
       JSON.stringify(current?.words) !== JSON.stringify(item?.words);
     const progressChanged = current?.solved !== item?.solved;
     current = item;
+    offerPractice(!item && !needsProfile);
     part("library").hidden = !item;
     start.hidden = !item;
     part("profile").hidden = !needsProfile;
@@ -84,8 +95,6 @@
         }));
       }
       if (changed || progressChanged) activities();
-      if (next === "generating") note = "Preparing your next lesson in the background.";
-      if (next === "ready") note = "Your next lesson is ready.";
       if (next === "failed") note = "We couldn’t prepare your next lesson. You can keep studying this one.";
     } else if (needsProfile) {
       setText(part("topic"), "What do you love?");
@@ -125,12 +134,14 @@
       const payload = await api(path, { method: action === "poll" ? "GET" : "POST" });
       polling = false;
       if (!payload.can_generate) {
+        offerPractice(true);
         root.hidden = true;
         return;
       }
       polling = !payload.needs_profile && (payload.status === "generating" || payload.next_status === "generating");
       show(payload);
     } catch (error) {
+      offerPractice(!current);
       if (root.hidden && [404, 405].includes(error.status)) return;
       root.hidden = false;
       errorLine.textContent = error.message;

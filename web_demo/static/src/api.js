@@ -77,8 +77,9 @@ function avatarPath(id) {
 }
 
 function showProfileAvatar(id) {
-  const image = document.querySelector("#site-header .profile img");
-  if (image) image.src = avatarPath(id);
+  for (const image of document.querySelectorAll("#site-header .profile img, #personal .personal-art")) {
+    image.src = avatarPath(id);
+  }
 }
 
 // Только отсутствие маршрута означает, что запущен прежний учебный пример.

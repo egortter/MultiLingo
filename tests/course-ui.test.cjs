@@ -23,11 +23,11 @@ const course = [
     min_words: 20, max_words: 40 },
 ];
 
-async function page(t, id) {
+async function page(t, id, { hash = "", solved = id ? [] : [101] } = {}) {
   const errors = [], attempts = [], reviews = [];
   const virtualConsole = new VirtualConsole().on("jsdomError", error => errors.push(error.message));
   const file = id ? "lesson.html" : "index.html";
-  const url = "https://multilingo.test/" + file + (id ? "?id=" + id : "");
+  const url = "https://multilingo.test/" + file + (id ? "?id=" + id : "") + hash;
   const dom = new JSDOM(source(file), { url, runScripts: "outside-only", virtualConsole });
   const w = dom.window;
   let now = 0, hidden = false;
@@ -45,7 +45,7 @@ async function page(t, id) {
   });
   w.fetch = async (route, options) => {
     if (route === "/api/course" && options.method === "GET") {
-      return Response.json(course.map(task => ({ ...task, solved: !id && task.exercise_id === 101 })));
+      return Response.json(course.map(task => ({ ...task, solved: solved.includes(task.exercise_id) })));
     }
     if (!["/api/attempts", "/api/grammar/feedback"].includes(route) || options.method !== "POST") throw Error(route);
     const request = Promise.withResolvers();
@@ -103,9 +103,27 @@ test("Таймер исключает скрытую вкладку и сеть,
 
 test("Оглавление открывает каждое задание, продолжение ведёт к первому нерешённому", async t => {
   const { get } = await page(t);
-  assert.equal(get("#start").closest("a").search, "?id=103");
+  assert.equal(get("#extra-practice").open, false);
+  assert.equal(get("#outline-title").textContent, "Extra practice");
+  get("#outline-title").click();
+  assert.equal(get("#extra-practice").open, true);
+  assert.equal(get("#meter").value, 1);
+  assert.equal(get("#start").closest("#extra-practice"), get("#extra-practice"));
+  assert.equal(get("#start").search, "?id=103");
   const links = Array.from(get("#outline").querySelectorAll("a"), link => link.pathname + link.search);
   assert.deepEqual(links, course.map(task => "/lesson.html?id=" + task.exercise_id));
+});
+
+test("Возврат к оглавлению открывает практику с сохранённым прогрессом", async t => {
+  const { get } = await page(t, null, { hash: "#outline-title", solved: [101, 104] });
+  assert.equal(get("#extra-practice").open, true);
+  assert.equal(get("#meter").value, 2);
+  assert.equal(get("#start").search, "?id=103");
+
+  const last = await page(t, 101, { solved: course.slice(1).map(task => task.exercise_id) });
+  last.get('input[type=radio][value=b]').click();
+  await last.submit("b");
+  assert.equal(last.get("#next").getAttribute("href"), "index.html#outline-title");
 });
 
 test("После ошибки можно сменить ответ, после успеха перейти к следующему заданию", async t => {

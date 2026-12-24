@@ -85,6 +85,7 @@ test("Первый урок готовится автоматически. В ф
   await reply("POST", "/ensure", { ...available, status: "generating", lessons: [] });
   assert.equal($("#personal").hidden, false);
   assert.match($("#personal").textContent, /\bB1\b/);
+  assert.equal($("#extra-practice").open, true);
   assert.equal($("#personal-sample, #personal-history, #personal-create"), null);
   assert.equal($("#personal-retry").hidden, true);
   assert.equal($("#personal-open").hidden, true);
@@ -97,6 +98,7 @@ test("Первый урок готовится автоматически. В ф
   await reply("POST", "/ensure", { ...available, status: "ready", lessons: [{ ...lesson, solved: 0 }] });
   assert.equal(hasPoll(), false);
   assert.match($("#personal-open").textContent, /Start lesson/);
+  assert.equal($("#extra-practice").open, false);
   background(true);
   background(false);
   await reply("POST", "/ensure", { ...available, status: "ready", lessons: [lesson], next_status: "generating" });
@@ -106,17 +108,44 @@ test("Первый урок готовится автоматически. В ф
   assert.match($("#personal-open").textContent, /Continue/i);
   assert.equal($("#personal-open").search, "?personal=8");
   assert.equal($("#personal-words dd").textContent, "река");
-  assert.match($("#personal-state").textContent, /next lesson/i);
+  assert.equal($("#personal-state").textContent, "");
   poll();
   await reply("GET", "", { ...available, status: "ready", lessons: [lesson], next_status: "ready" });
   assert.equal(hasPoll(), false);
-  assert.match($("#personal-state").textContent, /ready/i);
+  assert.equal($("#personal-state").textContent, "");
   assert.equal($("#personal-open").search, "?personal=8");
   $("#personal-details").open = true;
   await new Promise(resolve => w.setTimeout(resolve, 0));
   await reply("GET", "/8", { ...lesson, exercises });
   assert.deepEqual(Array.from($("#personal-tasks").querySelectorAll("a"), link => link.search),
     ["?personal=8&id=1", "?personal=8&id=2", "?personal=8&id=3"]);
+});
+
+test("В центре один урок. Обновление не закрывает выбранные дополнительные задания", async t => {
+  const { $, reply, background } = page(t);
+  const payload = { ...available, status: "ready", lessons: [lesson], next_status: "ready" };
+  await reply("POST", "/ensure", payload);
+  assert.equal($(".welcome, .practice, .hero, #profile-level"), null);
+  assert.equal($("main").textContent.match(/B1/g).length, 1);
+  assert.equal($("#personal-label").closest("a").getAttribute("href"), "start.html#english-level");
+  assert.equal($("#personal-state").textContent, "");
+  assert.equal($("#extra-practice").open, false);
+  $("#outline-title").click();
+  background(true);
+  background(false);
+  await reply("POST", "/ensure", payload);
+  assert.equal($("#extra-practice").open, true);
+});
+
+test("При сбое загрузки личного урока можно тренироваться и повторить запрос", async t => {
+  const { $, reply } = page(t);
+  await reply("POST", "/ensure", {}, undefined, 503);
+  assert.equal($("#extra-practice").open, true);
+  assert.equal($("#personal-refresh").hidden, false);
+  $("#outline-title").click();
+  $("#personal-refresh").click();
+  await reply("POST", "/ensure", { ...available, status: "generating", lessons: [] });
+  assert.equal($("#extra-practice").open, false);
 });
 
 test("После завершения открывается новый урок, даже если на вкладке не шёл опрос", async t => {
@@ -251,7 +280,9 @@ test("Автономный режим и гостевой курс без мар
   const offline = page(t);
   await offline.reply("POST", "/ensure", { status: "empty", lessons: [], can_generate: false, profile_level: "B1" });
   assert.equal(offline.$("#personal").hidden, true);
+  assert.equal(offline.$("#extra-practice").open, true);
   const guest = page(t);
   await guest.reply("POST", "/ensure", {}, undefined, 404);
   assert.equal(guest.$("#personal").hidden, true);
+  assert.equal(guest.$("#extra-practice").open, true);
 });
