@@ -95,8 +95,10 @@ test("The lesson grades a single timed submission, reveals the rule and resets t
   assert.equal(q("#tb-before, #tb-intro, #tb-begin"), null);
   assert.equal(q("#tb-exercise").hidden, false);
   assert.equal(q("#tb-exercise details").open, false);
-  assert.equal(q("#tb-source").getAttribute("href"), task.workbook.url);
-  assert.equal(q("#tb-reading a").href, task.link.url);
+  assert.equal(q("#tb-source").href, task.link.url);
+  assert.equal(q("#tb-source").textContent, "Topic from Workshop");
+  assert.equal(q("#tb-source").target, "_blank");
+  assert.equal(q('#tb-reading, a[href*="workbook-"], input[type="file"]'), null);
   assert.ok(q(".tb-level-row #tb-level + #practice-picker #browse"));
   assert.equal(q(".tb-meta #lesson-completion").textContent, "0 of 3 completed");
   await click("#tb-level-toggle");
@@ -187,9 +189,10 @@ test("Progress deep links open the requested level, stale submissions refresh, a
   assert.equal(q("#tb-check").disabled, true);
 });
 
-test("Browse by topic, open the question immediately and keep the original scan local", async t => {
+test("Selecting a question links the header to the original topic at the correct PDF page", async t => {
   const spotlight = { ...task, id: "b1-02", title: "Lunch", source: "Spotlight 9 · p. 148, ex. 2",
-    link: { kind: "local", page: 146, printed: 148 } };
+    link: { kind: "page", label: "Spotlight 9 · p. 148",
+      url: "https://edu.tatar.ru/upload/storage/org6297/files/Spotlight_9_SB_compressed.pdf#page=146" } };
   const second = { ...preview, replace_attempt: "test-attempt", task: spotlight };
   const { w, q, calls, click } = await setup(t, [opened, second, {
     ...second, assigned: true, task: { ...spotlight, attempt: "second" }
@@ -202,12 +205,26 @@ test("Browse by topic, open the question immediately and keep the original scan 
   assert.equal(q("#practice-list").children.length, 1);
   await click("#practice-list button");
   assert.equal(calls[1].endpoint, "/api/textbooks?level=B1&exercise=b1-02");
-  assert.equal(q("#tb-reading a"), null);
-  assert.ok(q('#tb-reading input[type="file"]'));
-  assert.match(q("#tb-reading").textContent, /Spotlight 9 .*148/);
-  assert.equal(q("#tb-source").getAttribute("href"), task.workbook.url);
+  assert.equal(q(".tb-meta #tb-source").href, spotlight.link.url);
+  assert.equal(q("#tb-source").textContent, "Topic from Spotlight 9 · p. 148");
+  assert.equal(q('input[type="file"], a[href*="workbook-"]'), null);
   assert.equal(calls.filter(c => c.method).length, 1);
   assert.deepEqual(calls[2].body, { id: "b1-02", level: "B1", replace_attempt: "test-attempt" });
+});
+
+test("An original question clears the reference from the previous exam task", async t => {
+  const exam = { ...task, link: { ...task.link, label: "Cambridge C1 · Part 2", format: true } };
+  const original = { ...task, id: "b1-02", source: "MultiLingo", link: null };
+  const { q, click } = await setup(t, [
+    { ...opened, task: exam }, { ...opened, task: original }
+  ]);
+  assert.equal(q("#tb-source").textContent, "Exam guide · Cambridge C1 · Part 2");
+  await click("#shuffle");
+  assert.equal(q("#tb-source").hidden, true);
+  assert.equal(q("#tb-source").getAttribute("href"), null);
+  assert.equal(q("#tb-source").textContent, "");
+  assert.equal(q('#textbooks a[href*="workbook-"]'), null);
+  assert.equal(q("#tb-exercise").hidden, false);
 });
 
 test("Random avoids completed items and the history view never submits an answer", async t => {

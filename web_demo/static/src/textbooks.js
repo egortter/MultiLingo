@@ -88,7 +88,6 @@
 
   find("#tb-illustration").innerHTML = book;
   const source = find("#tb-source");
-  const reading = find("#tb-reading");
   const levelToggle = find("#tb-level-toggle");
   const setExpanded = value => levelToggle.setAttribute("aria-expanded", String(value));
   levelToggle.onclick = () => setExpanded(levelToggle.getAttribute("aria-expanded") !== "true");
@@ -120,67 +119,18 @@
     return button;
   });
 
-  // The scanned edition stays on the learner’s device for this tab only.
-  let spotlightURL;
-  function showReading(link) {
-    reading.replaceChildren();
-    reading.hidden = !link;
-    if (!link) return;
-    if (link.kind === "local") {
-      const note = document.createElement("small");
-      reading.append("Related topic · Spotlight 9 (2010), p. " + link.printed + " · ");
-      if (!spotlightURL) {
-        const label = document.createElement("label");
-        const file = document.createElement("input");
-        file.type = "file";
-        file.accept = "application/pdf,.pdf";
-        label.append("Choose your PDF", file);
-        note.textContent = "The file stays on this device. The exercise above is by MultiLingo.";
-        file.onchange = async () => {
-          const selected = file.files[0];
-          if (!selected) return;
-          file.disabled = true;
-          try {
-            if (selected.size !== 34791517) throw new Error();
-            const sum = await crypto.subtle.digest("SHA-256", await selected.arrayBuffer());
-            const hex = Array.from(new Uint8Array(sum), n => n.toString(16).padStart(2, "0")).join("");
-            if (hex !== "2ae30923261e36791667242de2c603bcb82ff4c9ec788f15ac19838ad92d9529") throw new Error();
-            spotlightURL = URL.createObjectURL(selected);
-            showReading(state.task?.link);
-          } catch {
-            note.textContent = "This copy may use different page numbers. Find printed page " + link.printed + " in your PDF.";
-            file.disabled = false;
-            file.value = "";
-          }
-        };
-        reading.append(label, note);
-        return;
-      }
-    } else if (link.kind !== "page" || !link.url.startsWith("https://")) {
-      reading.hidden = true;
-      return;
-    }
-    const a = document.createElement("a");
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    if (link.kind === "local") {
-      a.href = spotlightURL + "#page=" + link.page;
-      a.textContent = "Open PDF ";
-    } else {
-      reading.append(link.format ? "Exam format · " : "Related topic · ");
-      a.href = link.url;
-      a.textContent = link.label + " (PDF) ";
-    }
-    reading.append(a);
-  }
-
   function showSource(task) {
-    source.hidden = !task;
-    if (!task) return;
-    source.href = task.workbook.url;
-    source.textContent = "MultiLingo PDF · " + task.workbook.number;
-    source.title = "Open this exercise on page " + task.workbook.page + " of the " + state.level + " workbook";
-    showReading(task.link);
+    // The question is our adaptation. Only cite the original book or exam guide.
+    const link = task?.link;
+    source.hidden = true;
+    source.removeAttribute("href");
+    source.removeAttribute("title");
+    source.textContent = "";
+    if (link?.kind !== "page" || !link.label || !link.url?.startsWith("https://")) return;
+    source.href = link.url;
+    source.textContent = (link.format ? "Exam guide · " : "Topic from ") + link.label;
+    source.title = link.format ? "See the exam format in the handbook" : "See the topic in the original book";
+    source.hidden = false;
   }
 
   function showPicker() {

@@ -155,22 +155,17 @@
 #textbooks #lesson-completion { gap: 7px; }
 #tb-completion .practice-ring { width: 19px; height: 19px; background-color: white; }
 #textbooks #tb-completion .practice-ring::before { width: 12px; height: 12px; background: var(--mint); }
-#tb-source { display: inline-flex; gap: 5px; align-items: center; }
-#tb-source::after, #tb-reading a::after { content: "↗"; }
-#tb-source:hover, #tb-reading a { text-decoration: underline; text-underline-offset: 3px; }
-#tb-exercise { padding: clamp(20px, 3vw, 28px) var(--tb-pad); }
-#tb-reading {
-  font-size: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #1d634d33;
-  margin-top: 14px;
-  color: var(--tb-accent);
+#tb-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  line-height: 1.4;
+  text-underline-offset: 3px;
 }
-#tb-reading a { font-weight: 580; }
-#tb-reading label { display: inline-block; cursor: pointer; font-weight: 600; text-decoration: underline; }
-#tb-reading label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
-#tb-reading input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-#tb-reading small { display: block; margin-top: 4px; font-size: 13px; }
+#tb-source::after { content: "↗"; }
+#tb-source:hover, #tb-source:focus-visible { text-decoration: underline; }
+#tb-exercise { padding: clamp(20px, 3vw, 28px) var(--tb-pad); }
 @media (max-width: 680px) {
   #textbooks .tb-level-row { padding-block: 12px; gap: 10px 6px; }
   #tb-level-toggle {
