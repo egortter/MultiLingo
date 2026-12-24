@@ -9,13 +9,14 @@ from contextlib import closing
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+LIBRARY = HERE.parents[1] / "web_demo" / "static" / "grammar"
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 
 
 def load():
-    with (HERE / "spotlight9.csv").open(encoding="utf-8", newline="") as stream:
+    with (LIBRARY / "spotlight9.csv").open(encoding="utf-8", newline="") as stream:
         index = list(csv.DictReader(stream))
-    tasks = json.loads((HERE / "practice.json").read_text(encoding="utf-8"))
+    tasks = json.loads((LIBRARY / "practice.json").read_text(encoding="utf-8"))
     return index, tasks
 
 
@@ -108,10 +109,12 @@ def run():
             if reply == "q":
                 return
             if reply == "?":
+                for example in item["examples"]:
+                    print(example["en"].replace("*", ""), "—", example["ru"])
                 print(item["hint"])
             elif reply in ("1", "2", "3"):
                 correct = int(reply) - 1 == item["answer"]
-                print(("Верно. " if correct else "Проверь ещё раз. ") + item["why"])
+                print("Верно. " + item["why"] if correct else item["feedback"][int(reply) - 1])
                 if correct:
                     break
 

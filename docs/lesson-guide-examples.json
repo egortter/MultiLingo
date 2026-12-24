@@ -112,15 +112,15 @@
     "course_exercise_id": null,
     "goal": "Сказать, что уже сделано и чего ещё не произошло к настоящему моменту.",
     "rule": "В Present Perfect используем have или has и третью форму глагола. Для «уже» обычно ставим already между ними. Для «ещё не» используем haven’t или hasn’t и третью форму, а yet ставим в конце.",
-    "tip": "Сравни две вещи. Есть ли уже результат? В какой форме стоит глагол?",
+    "tip": "В первой фразе фото уже отправлено. Во второй его ещё ждут. Сравни, где стоят already и yet.",
     "examples": [
       {
-        "en": "I’ve already unlocked the first level.",
-        "ru": "Я уже открыл первый уровень."
+        "en": "I’ve already sent the photo.",
+        "ru": "Я уже отправил фото."
       },
       {
-        "en": "I haven’t unlocked the second level yet.",
-        "ru": "Я ещё не открыл второй уровень."
+        "en": "I haven’t sent the photo yet.",
+        "ru": "Я ещё не отправил фото."
       }
     ],
     "reference": "https://dictionary.cambridge.org/us/grammar/british-grammar/present-perfect-i-have-worked"

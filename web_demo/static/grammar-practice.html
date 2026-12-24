@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Практика грамматики · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="grammar/practice.css">
+  <script defer src="grammar/practice.js"></script>
+</head>
+<body>
+  <main class="wrap narrow">
+    <div class="practice-top">
+      <a class="brand" href="index.html" lang="en"><img src="assets/logo.svg" alt="" width="36" height="36">Multilingo</a>
+      <label>Уровень
+        <select id="level" disabled>
+          <option>A1</option><option>A2</option><option selected>B1</option><option>B2</option>
+        </select>
+      </label>
+    </div>
+    <p id="loading" role="status">Загружаем задания…</p>
+    <article id="practice" class="paper lesson" hidden>
+      <div class="lesson-band">
+        <div>
+          <p class="eyebrow" id="position"></p>
+          <h1 id="topic" tabindex="-1"></h1>
+        </div>
+        <img src="assets/lesson-flight.svg" width="184" height="128" alt="">
+      </div>
+      <div class="sheet">
+        <form id="exercise" autocomplete="off">
+          <fieldset id="options">
+            <legend id="question"></legend>
+            <p id="sentence" lang="en"></p>
+            <details id="guide">
+              <summary>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 6C9 4.3 6 4 2 4v14c4 0 7 .3 10 2 3-1.7 6-2 10-2V4c-4 0-7 .3-10 2Zm0 0v14"/>
+                </svg>
+                Разобрать на примере
+                <svg class="fold" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4"/>
+                </svg>
+              </summary>
+              <div class="explanation">
+                <div id="examples"></div>
+                <p id="rule"></p>
+              </div>
+            </details>
+            <div class="choices" id="choices" lang="en"></div>
+          </fieldset>
+          <p id="result" role="status" aria-live="polite"></p>
+          <div class="practice-actions">
+            <button type="submit" class="primary" id="check" disabled>Проверить</button>
+            <button type="button" class="primary" id="continue" hidden>Дальше</button>
+            <button type="button" id="skip">Пропустить</button>
+          </div>
+        </form>
+        <section id="book" hidden>
+          <h2 id="description"></h2>
+          <p id="paper"></p>
+          <p id="theory"></p>
+          <button type="button" class="primary" id="another">Другой номер</button>
+        </section>
+      </div>
+      <footer>
+        <span id="source"></span>
+        <button type="button" id="switch">К учебнику</button>
+      </footer>
+    </article>
+    <p class="note">Пробная тренировка · Результаты не влияют на прогресс курса.</p>
+    <noscript>Для тренировки нужно включить JavaScript.</noscript>
+  </main>
+</body>
+</html>

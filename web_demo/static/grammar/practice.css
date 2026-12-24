@@ -1,0 +1,91 @@
+.practice-top, .practice-top a, .practice-top label, .practice-actions, footer,
+#guide summary {
+  display: flex;
+  align-items: center;
+}
+.practice-top, footer { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.practice-top { margin-bottom: 20px; }
+.practice-top a { font-size: 23px; }
+.practice-top label, footer, .note { font-size: 14px; color: var(--muted); }
+.practice-top select {
+  margin-left: 9px;
+  padding: 8px 10px;
+  min-height: 44px;
+  background: white;
+  font: 650 16px Onest, sans-serif;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lesson .lesson-band { min-height: 124px; }
+.lesson .lesson-band img { height: auto; width: 184px; }
+#topic { font-size: clamp(24px, 5vw, 35px); overflow-wrap: anywhere; }
+#topic:focus { outline: none; }
+#question { font-size: clamp(18px, 3.2vw, 22px); line-height: 1.35; margin-bottom: 12px; }
+#sentence { font-size: clamp(19px, 3.2vw, 23px); letter-spacing: -.015em; }
+#guide { margin: 8px 0 18px; }
+#guide summary {
+  width: fit-content;
+  min-height: 44px;
+  gap: 9px;
+  padding: 9px 13px;
+  font-size: 15px;
+  font-weight: 610;
+  letter-spacing: -.01em;
+  color: #524299;
+  background: #f3f0ff;
+  list-style: none;
+  border-radius: 14px;
+}
+#guide summary::-webkit-details-marker { display: none; }
+#guide svg { flex: none; }
+#guide summary:hover { background: #eae5ff; }
+#guide[open] { background: #f6f4ff; border-radius: 18px; }
+#guide[open] summary { width: 100%; padding-inline: 16px; background: transparent; }
+#guide[open] summary .fold { transform: rotate(180deg); }
+#guide[open] summary:hover { color: #312368; }
+.fold { margin-left: auto; }
+.explanation { padding: 0 16px 16px; }
+#examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#examples > div { background: white; border-radius: 13px; padding: 13px 15px; }
+#examples p { font-size: 16px; line-height: 1.4; margin: 0; font-weight: 530; }
+#examples mark { background: #ffea98; color: var(--ink); font-weight: 730; border-radius: .2em; }
+#examples small { display: block; margin-top: 5px; line-height: 1.45; color: #595863; }
+#rule { font-size: 15px; line-height: 1.55; margin: 12px 0 0; }
+#choices { gap: 10px; }
+#choices span { padding: 13px 16px; }
+#result:empty { display: none; }
+#result { padding: 14px 16px; border-radius: 14px; background: #fff0e7; margin-top: 16px; }
+#exercise.answered #result { background: var(--mint); }
+.practice-actions { gap: 10px 24px; flex-wrap: wrap; margin-top: 22px; }
+#skip, #switch { min-height: 44px; background: transparent; color: #524299; font-weight: 610; }
+#skip:hover, #switch:hover { text-decoration: underline; }
+#book p { margin-top: 12px; }
+#another { margin-top: 24px; }
+footer { border-top: 1px solid var(--line); padding: 7px 38px; }
+.note { margin-top: 14px; text-align: center; }
+@media (max-width: 640px) {
+  main { padding-block: 18px 28px; }
+  .practice-top { margin-bottom: 14px; }
+  .practice-top a { font-size: 19px; gap: 5px; }
+  .practice-top a img { width: 29px; height: 29px; }
+  .practice-top select { padding: 5px; margin-left: 5px; }
+  .lesson .lesson-band { min-height: 100px; }
+  .lesson .lesson-band img { max-width: 29%; }
+  .sheet { padding: 21px 18px; }
+  #examples { grid-template-columns: 1fr; gap: 7px; }
+  #examples > div { padding: 9px 12px; }
+  #examples small { margin-top: 2px; }
+  #guide summary { font-size: 14px; gap: 6px; padding-inline: 10px; }
+  .explanation { padding: 0 10px 12px; }
+  #rule { margin: 10px 3px 0; }
+  #choices span { padding: 12px; }
+  .practice-actions { gap: 6px 16px; }
+  footer { padding-inline: 18px; }
+}
+@media (max-width: 365px) {
+  .lesson .lesson-band img { display: none; }
+  .lesson .lesson-band { padding-right: 16px; }
+  .practice-top label { font-size: 13px; }
+  footer { padding-block: 12px; gap: 0; }
+}
