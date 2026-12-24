@@ -131,7 +131,7 @@ if (page) test("A failed answer unlocks navigation, retains input and resumes ti
   assert.deepEqual(clicks, ["start", "pause", "start"]);
 });
 
-if (page) test("The extra practice route still opens a regular course activity", async t => {
+if (page) test("An old exercise link opens the original task and returns to My course", async t => {
   const { window, tasks, q, timer } = setup(t, read("lesson.html", page));
   window.history.replaceState(null, "", "lesson.html?id=5");
   window.createStudyTimer = () => timer;
@@ -141,6 +141,8 @@ if (page) test("The extra practice route still opens a regular course activity",
   };
   window.eval(read("src/lesson.js", page));
   await tick();
+  assert.equal(q(".back").getAttribute("href"), "index.html");
+  assert.equal(q(".back").textContent.trim(), "My course");
   assert.equal(q("#practice-picker").hidden, true);
   assert.equal(q("#browse"), null);
   assert.equal(q("#skip").getAttribute("href"), "lesson.html?id=7");

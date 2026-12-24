@@ -70,7 +70,7 @@ test("Course cards stay side by side in the markup and never assign a task on pr
   if (q("#personal")) {
     assert.ok(q("#personal-open"));
     assert.ok(q("#personal-details"));
-    assert.equal(q("#extra-practice").open, false);
+    assert.equal(q("#extra-practice"), null);
   }
 });
 
