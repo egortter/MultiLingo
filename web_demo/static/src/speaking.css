@@ -5,7 +5,6 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.speech-heading { margin-bottom: 24px; }
 #speaking {
   display: grid;
   grid-template-columns: minmax(290px, 31%) minmax(0, 1fr);
@@ -26,25 +25,7 @@
   margin-bottom: 6px;
 }
 .topic h2 { font-size: 30px; }
-.topic h2 + p { margin: 10px 0 20px; color: #41395c; }
-.picker { min-width: 0; padding-top: 17px; border-top: 1px solid #ccc2ef; }
-.picker label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 7px; }
-.picker select {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 13px 36px 13px 14px;
-  appearance: none;
-  border: none;
-  border-radius: 15px;
-  font: inherit;
-  font-weight: 580;
-  color: var(--ink);
-  text-overflow: ellipsis;
-  cursor: pointer;
-  background: white url("../assets/icons/chevron-right.svg") no-repeat right 12px center / 18px;
-}
-.picker select:focus-visible { outline: 3px solid #5546b6; outline-offset: 3px; }
+.topic h2 + p { margin-top: 10px; color: #41395c; }
 .quiet {
   display: inline-flex;
   align-items: center;
@@ -56,8 +37,6 @@
   min-height: 40px;
 }
 .quiet:hover:enabled { text-decoration: underline; }
-#shuffle { margin: 8px auto 0; display: flex; }
-#shuffle svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 #speaking .sheet { padding: clamp(22px, 3vw, 36px); }
 #steps { display: flex; gap: 7px; }
@@ -145,22 +124,16 @@
 
 @media (max-width: 900px) {
   #speaking { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .topic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 40%); gap: 20px; align-items: center; }
-  .topic > img { display: none; }
+  .topic { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 20px; align-items: center; }
+  .topic > img { grid-column: 2; grid-row: 1; width: 100%; height: auto; margin: 0; }
   .topic h2 + p { margin: 6px 0 0; font-size: 15px; }
   .topic h2 { font-size: 24px; }
-  .picker { padding: 0; border: 0; }
 }
 @media (max-width: 620px) {
-  .speech-heading { font-size: 29px; margin-bottom: 16px; }
   .topic { grid-template-columns: minmax(0, 1fr) 76px; gap: 12px; padding: 16px 18px; }
-  .topic > img { display: block; grid-column: 2; grid-row: 1; width: 100%; height: auto; margin: 0; }
   .topic h2 { display: inline; font-size: 17px; }
   .topic .eyebrow { margin: 0 8px 0 0; }
   .topic h2 + p { font-size: 14px; }
-  .picker { display: flex; grid-column: 1 / -1; gap: 6px; }
-  .picker label { display: none; }
-  #shuffle { font-size: 0; background: #ffffffb3; padding: 0 13px; gap: 0; border-radius: 14px; margin: 0; }
   #speaking .sheet { padding: 18px; }
   .step-row h2 { font-size: 18px; }
   #steps { gap: 4px; }

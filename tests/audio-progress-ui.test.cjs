@@ -30,7 +30,7 @@ function page(t, name) {
     now += seconds * 1000;
   }
   async function start() {
-    for (const script of ["api", name, "selection"]) {
+    for (const script of ["api", "practice-picker", name, "selection"]) {
       runInContext(source("src/" + script + ".js"), dom.getInternalVMContext());
     }
     await tick();
@@ -40,11 +40,14 @@ function page(t, name) {
 
 test("Listening считает только время текущего набора до проверки, повтор начинает с нуля", async t => {
   const { w, get, advance, start } = page(t, "listening");
+  // Таймер должен начать отсчёт на первом наборе независимо от случайного выбора.
+  w.history.replaceState(null, "", "#1-1");
   const attempts = [];
   const sets = ["1-1", "1-2"].map(id => ({
     id, block: "1", number: id, questions: [], statements: Array(7).fill("An answer."),
   }));
   w.fetch = async (url, options) => {
+    if (url === "/api/practice/history") return Response.json({ listening: {}, speaking: {} });
     if (url === "/api/listening") return Response.json(sets);
     const request = Promise.withResolvers();
     attempts.push({ ...request, url, ...JSON.parse(options.body) });
@@ -73,7 +76,16 @@ test("Listening считает только время текущего набо
   assert.equal(attempts[0].url, "/api/listening/1-1/check");
   assert.equal(attempts[0].duration_seconds, 157);
   advance(21);
+  const dialog = get("practice-library");
+  dialog.showModal ??= () => { dialog.open = true; };
+  dialog.close ??= () => { dialog.open = false; dialog.dispatchEvent(new w.Event("close")); };
+  get("browse").click();
+  assert.ok(dialog.open);
   attempts[0].reject(new Error("offline"));
+  await tick();
+  // Сбой проверки, пока открыт каталог, не должен перезапускать таймер.
+  advance(40);
+  get("practice-close").click();
   await tick();
   advance(2);
   get("check").click();
@@ -95,6 +107,7 @@ async function interview(t, reply = url => url === "/api/speaking/feedback"
   const { w, get, advance, start } = page(t, "speaking");
   const uploads = [];
   w.fetch = async (url, options) => {
+    if (url === "/api/practice/history") return Response.json({ listening: {}, speaking: {} });
     if (url === "/api/speaking/interviews") {
       return Response.json([{ id: 101, title: "Test", questions: ["What?", "Why?"] }]);
     }
