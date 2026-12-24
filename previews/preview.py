@@ -1,8 +1,8 @@
 """Local UI preview • python previews/preview.py • http://localhost:18761/
 
 One process, one throwaway SQLite database. Only the vocabulary worker and
-speech models are replaced here. No sample data or theme assets are deployed
-by web_demo. Stop the process to discard all changes.
+speech models are replaced here. The crossword also uses the travel words for its sample round.
+The preview accounts and Studio theme stay local. Stop the process to discard all changes.
 """
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -16,6 +16,9 @@ from tempfile import TemporaryDirectory
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "web_demo"))
+from parts.travel_words import WORDS
+
 STUDIO = ROOT / "previews" / "studio"
 URL = "http://localhost:18761"
 STUDIO_HEAD = """<link rel="stylesheet" href="/studio/studio.css">
@@ -31,48 +34,6 @@ a.preview-switch {
 a.preview-switch:hover { background: #374965 }
 a.preview-switch:focus-visible { outline: 3px solid #5b86fa; outline-offset: 3px }
 </style>"""
-
-# Five saved words per Word Blast difficulty, then four suggested words.
-WORDS = {
-    "bridge": ("мост", "A structure that takes a road or path over water.",
-                {"en": "We crossed the bridge on foot.", "ru": "Мы перешли мост пешком."}),
-    "ticket": ("билет", "A pass that lets you travel or enter a place.",
-                {"en": "Keep your ticket until you leave the train.", "ru": "Сохраните билет до выхода из поезда."}),
-    "train": ("поезд", "A line of vehicles that travels on rails.",
-               {"en": "The last train leaves at midnight.", "ru": "Последний поезд отправляется в полночь."}),
-    "map": ("карта", "A drawing that shows where places are.",
-             {"en": "Can you find the station on this map?", "ru": "Ты можешь найти вокзал на этой карте?"}),
-    "island": ("остров", "A piece of land surrounded by water.",
-                {"en": "We took a boat to the island.", "ru": "Мы добрались до острова на лодке."}),
-    "journey": ("путешествие", "A trip from one place to another.",
-                 {"en": "Our journey began at sunrise.", "ru": "Наше путешествие началось на рассвете."}),
-    "station": ("вокзал", "A place where trains stop for passengers.",
-                 {"en": "Meet me outside the station.", "ru": "Встреть меня перед вокзалом."}),
-    "suitcase": ("чемодан", "A case for carrying clothes on a trip.",
-                  {"en": "My suitcase is heavier than yours.", "ru": "Мой чемодан тяжелее твоего."}),
-    "passport": ("паспорт", "An official document for travel abroad.",
-                  {"en": "I put my passport in a safe place.", "ru": "Я положил паспорт в надёжное место."}),
-    "adventure": ("приключение", "An exciting or unusual experience.",
-                   {"en": "What an adventure that trip was!", "ru": "Каким же приключением оказалась эта поездка!"}),
-    "destination": ("место назначения", "The place you are travelling to.",
-                     {"en": "Our final destination is London.", "ru": "Наш конечный пункт назначения — Лондон."}),
-    "reservation": ("бронь", "An arrangement to keep a seat or room for you.",
-                     {"en": "I made a reservation for two.", "ru": "Я забронировал столик на двоих."}),
-    "accommodation": ("жильё", "A place to stay for a while.",
-                       {"en": "We found cheap accommodation by the sea.", "ru": "Мы нашли недорогое жильё у моря."}),
-    "sightseeing": ("осмотр достопримечательностей", "Visiting interesting places.",
-                     {"en": "We went sightseeing in Rome.", "ru": "В Риме мы осматривали достопримечательности."}),
-    "underground": ("метро", "A railway below the streets of a city.",
-                     {"en": "Take the underground to the museum.", "ru": "Поезжайте до музея на метро."}),
-    "platform": ("платформа", "The place where you wait for a train.",
-                  {"en": "The train leaves from platform six.", "ru": "Поезд отправляется с шестой платформы."}),
-    "harbour": ("гавань", "A sheltered area where boats can stay.",
-                 {"en": "A small ship entered the harbour.", "ru": "В гавань вошёл небольшой корабль."}),
-    "luggage": ("багаж", "The bags you take on a journey.",
-                 {"en": "Where can I leave my luggage?", "ru": "Где я могу оставить багаж?"}),
-    "departure": ("отправление", "The act of leaving a place.",
-                   {"en": "The fog delayed our departure.", "ru": "Туман задержал наше отправление."}),
-}
 
 
 def seed(backend, word_store):
@@ -233,7 +194,6 @@ def create_app(folder):
                       MULTILINGO_BACKEND_DIR=str(backend), PYTHON_DOTENV_DISABLED="1",
                       MULTILINGO_DB_PATH=database, ENGLISH_APP_DB_PATH=database,
                       JWT_SECRET_KEY=secrets.token_urlsafe(48), MULTILINGO_LOGIN_KEY=secrets.token_urlsafe(48))
-    sys.path.insert(0, str(ROOT / "web_demo"))
     import accounts
     from parts import vocabulary, voice, word_store
     accounts.COOKIE = "multilingo_preview_session"
