@@ -80,7 +80,7 @@
   }
 
   const privateFields = "input, textarea, select, [contenteditable], [role=textbox], " +
-    ".trace, .transcript, .intro, [data-private], pre, code";
+    ".trace, .intro, [data-private], pre, code";
   function update() {
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) {
@@ -93,6 +93,12 @@
     for (const field of main.querySelectorAll(privateFields)) {
       if (range.intersectsNode(field)) return close();
     }
+    // В интервью выделение должно целиком лежать в ответе или в разборе.
+    for (const transcript of main.querySelectorAll(".transcript")) {
+      if (!range.intersectsNode(transcript)) continue;
+      const blocks = transcript.querySelectorAll("[data-lookup]");
+      if (![...blocks].some(block => block.contains(range.commonAncestorContainer))) return close();
+    }
     let text = selection.toString().replace(/\s+/g, " ").trim()
       .replace(/[’‘]/g, "'").replace(/[‐‑]/g, "-");
     const start = range.startContainer;
@@ -101,7 +107,7 @@
     }
     // У отдельного слова убираем кавычки и внешнюю пунктуацию.
     // Для фразы сохраняем в том числе вопросительный знак и запятые.
-    const word = text.replace(/^[“"'«(\[.,;:!?…–—]+|[”"'»)\].,;:!?…–—]+$/g, "").trim();
+    const word = text.replace(/^•\s*/, "").replace(/^[“"'«(\[.,;:!?…–—]+|[”"'»)\].,;:!?…–—]+$/g, "").trim();
     const single = /^[a-z]+(?:['-][a-z]+)*$/i.test(word);
     if (single) text = word;
     if (!/[a-z]/i.test(text) || text.length > 240 ||

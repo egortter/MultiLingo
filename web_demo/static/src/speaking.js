@@ -121,11 +121,16 @@ function updateClock(seconds) {
   byId("clock").classList.toggle("overtime", seconds > examSeconds);
 }
 
+// Не сбрасываем выделение в расшифровке, когда приходит оценка.
+function showTranscript(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
 function renderAnswer() {
   const answer = answers[index];
   byId("record-label").textContent = answer ? "Record again" : "Record answer";
   byId("result").hidden = !answer;
-  byId("heard").textContent = answer?.text || "";
+  showTranscript(byId("heard"), answer?.text || "");
   byId("transcript-feedback").textContent = answer?.feedback || "";
   byId("transcript-feedback").hidden = !answer?.feedback;
   byId("caption").textContent = answer?.error || answer?.request ? "Your recording" : "What Multilingo heard";
@@ -159,12 +164,17 @@ function discard(answer) {
 }
 
 function summaryText(element, answer) {
-  element.lang = "en";
-  element.textContent = answer.request ? answer.pendingText : answer.text || "No transcript";
-  if (answer.feedback) {
-    const feedback = document.createElement("small");
-    feedback.textContent = answer.feedback;
-    element.append(feedback);
+  const [text, feedback] = element.children;
+  showTranscript(text, answer.text || (answer.request ? "" : "No transcript"));
+  feedback.textContent = answer.request ? answer.pendingText : answer.feedback || "";
+  feedback.hidden = !feedback.textContent;
+}
+
+function refreshAnswer(number, answer) {
+  if (!byId("review").hidden) {
+    summaryText(byId("answers").children[number].querySelector(".transcript"), answer);
+  } else if (number === index && !recorder && !busy) {
+    renderAnswer();
   }
 }
 
@@ -204,11 +214,12 @@ async function transcribe(blob, seconds) {
       method: "POST", body: blob, signal: request.signal,
     });
     const data = await response.json().catch(() => null);
+    if (answers[number] !== answer) return;
     if (response.ok && typeof data?.text === "string") {
       answer.text = data.text;
       if (typeof data.ticket !== "string") throw new Error("Missing feedback ticket");
       answer.pendingText = "Checking your answer…";
-      if (number === index && !recorder && !busy && byId("review").hidden) renderAnswer();
+      refreshAnswer(number, answer);
       const review = await fetch("/api/speaking/feedback", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ticket: data.ticket }), signal: request.signal,
@@ -225,11 +236,7 @@ async function transcribe(blob, seconds) {
   // Пока сервер работал, ученик мог перейти дальше или перезаписать ответ.
   if ((!timedOut && request.signal.aborted) || answers[number] !== answer) return;
   answer.request = null;
-  if (!byId("review").hidden) {
-    summaryText(byId("answers").children[number].lastElementChild, answer);
-  } else if (number === index && !recorder && !busy) {
-    renderAnswer();
-  }
+  refreshAnswer(number, answer);
 }
 
 function releaseMic(device) {
@@ -342,6 +349,7 @@ function review() {
   list.replaceChildren();
   task.questions.forEach((question, i) => {
     const answer = answers[i];
+    const item = document.createElement("div");
     const button = document.createElement("button");
     const label = document.createElement("small");
     const details = answer
@@ -352,13 +360,18 @@ function review() {
     prompt.lang = "en";
     prompt.textContent = question;
     button.append(label, prompt);
-    if (answer) {
-      const text = document.createElement("span");
-      summaryText(text, answer);
-      button.append(text);
-    }
     button.onclick = () => showQuestion(i);
-    list.append(button);
+    item.append(button);
+    if (answer) {
+      // Двойной щелчок по слову не должен открывать вопрос.
+      const transcript = document.createElement("div");
+      transcript.className = "transcript";
+      transcript.lang = "en";
+      transcript.innerHTML = '<span data-lookup></span><small data-lookup></small>';
+      summaryText(transcript, answer);
+      item.append(transcript);
+    }
+    list.append(item);
   });
   byId("total").focus();
 }

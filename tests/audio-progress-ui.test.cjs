@@ -30,7 +30,7 @@ function page(t, name) {
     now += seconds * 1000;
   }
   async function start() {
-    for (const script of ["api", name]) {
+    for (const script of ["api", name, "selection"]) {
       runInContext(source("src/" + script + ".js"), dom.getInternalVMContext());
     }
     await tick();
@@ -115,7 +115,7 @@ async function interview(t, reply = url => url === "/api/speaking/feedback"
     }
   };
   await start();
-  return { get, advance, uploads };
+  return { w, get, advance, uploads };
 }
 
 test("Speaking передаёт вопрос и время записи до Stop без ожидания файла", async t => {
@@ -163,7 +163,7 @@ test("Speaking проверяет каждую расшифровку без п�
   const first = get("answers").firstElementChild;
   assert.ok(first.textContent.includes(feedback));
   assert.equal(first.querySelector("b"), null);
-  first.click();
+  first.querySelector("button").click();
   assert.equal(get("transcript-feedback").textContent, feedback);
   assert.equal(get("transcript-feedback").hidden, false);
   assert.equal(get("heard").textContent, "Here is my answer.");
@@ -176,6 +176,106 @@ test("Speaking проверяет каждую расшифровку без п�
   assert.deepEqual(tickets, [{ ticket: "ticket0" }, { ticket: "ticket1" }]);
   assert.equal(get("heard").textContent, "Here is my answer.");
   assert.equal(get("transcript-feedback").textContent, "90/100");
+});
+
+function dictionaryMenu(w) {
+  const menu = w.document.querySelector(".selection-menu");
+  w.Range.prototype.getBoundingClientRect = () => new w.DOMRect(80, 120, 55, 20);
+  function select(element, text, end = element) {
+    const range = w.document.createRange();
+    const index = element.textContent.indexOf(text);
+    assert.ok(index >= 0);
+    range.setStart(element.firstChild, index);
+    range.setEnd(end.firstChild, end === element ? index + text.length : 1);
+    w.getSelection().removeAllRanges();
+    w.getSelection().addRange(range);
+    w.document.dispatchEvent(new w.Event("selectionchange"));
+  }
+  const action = name => menu.querySelector('[data-action="' + name + '"]');
+  return { menu, select, action };
+}
+
+test("Speaking сохраняет Plural из разбора, переводит фразу и озвучивает только выбранное слово", async t => {
+  const review = Promise.withResolvers();
+  const calls = [];
+  const { w, get } = await interview(t, (url, options) => {
+    if (url.startsWith("/api/speaking/transcribe?")) return Response.json({ text: "My favorite sport is basketball.", ticket: "1" });
+    if (url === "/api/speaking/feedback") return review.promise;
+    calls.push([url, JSON.parse(options.body)]);
+    if (url === "/api/vocabulary") return Response.json({ added: true, card: { word: "plural" } });
+    if (url === "/api/selection/translate") return Response.json({ translation: "подлежащее во множественном числе" });
+    return new Response(null);
+  });
+  w.HTMLMediaElement.prototype.play = async () => {};
+  const { menu, select, action } = dictionaryMenu(w);
+  get("record").click();
+  await tick();
+  get("record").click();
+  await tick();
+  select(get("heard"), "basketball");
+  assert.equal(menu.hidden, false);
+  review.resolve(Response.json({ feedback: "Score 65/100\n• Plural subject needs a plural verb." }));
+  await tick();
+  assert.equal(w.getSelection().toString(), "basketball");
+  assert.equal(calls.length, 0);
+  action("audio").click();
+  await tick();
+  select(get("transcript-feedback"), "Plural subject");
+  assert.equal(action("save").hidden, true);
+  action("translate").click();
+  await tick();
+  assert.match(menu.textContent, /подлежащее/);
+  select(get("transcript-feedback"), "Plural");
+  assert.equal(action("save").hidden, false);
+  assert.equal(calls.length, 2);
+  action("save").click();
+  await tick();
+  assert.match(menu.textContent, /Word saved/);
+  assert.deepEqual(calls, [
+    ["/api/selection/audio", { text: "basketball" }],
+    ["/api/selection/translate", { text: "Plural subject" }],
+    ["/api/vocabulary", { text: "Plural" }],
+  ]);
+  select(get("caption"), "heard");
+  assert.equal(menu.hidden, true);
+  select(get("heard"), "basketball", get("transcript-feedback"));
+  assert.equal(menu.hidden, true);
+  get("result").setAttribute("data-private", "");
+  select(get("heard"), "basketball");
+  assert.equal(menu.hidden, true);
+});
+
+test("My answers позволяет выделять слова ещё до оценки и не открывает запись при выделении", async t => {
+  const transcription = Promise.withResolvers();
+  const review = Promise.withResolvers();
+  const { w, get, uploads } = await interview(t, url =>
+    url.startsWith("/api/speaking/transcribe?") ? transcription.promise : review.promise);
+  const { menu, select, action } = dictionaryMenu(w);
+  get("record").click();
+  await tick();
+  get("record").click();
+  await tick();
+  get("summary").click();
+  const item = get("answers").firstElementChild;
+  transcription.resolve(Response.json({ text: "I like sports.", ticket: "1" }));
+  await tick();
+  const text = item.querySelector(".transcript span");
+  assert.equal(text.closest("button"), null);
+  select(text, "sports");
+  assert.equal(menu.hidden, false);
+  review.resolve(Response.json({ feedback: "• Plural subject" }));
+  await tick();
+  assert.equal(w.getSelection().toString(), "sports");
+  const feedback = item.querySelector(".transcript small");
+  select(feedback, "• Plural");
+  assert.equal(menu.hidden, false);
+  assert.equal(action("save").hidden, false);
+  feedback.click();
+  assert.equal(get("review").hidden, false);
+  assert.equal(uploads.length, 2);
+  item.querySelector("button").click();
+  assert.equal(get("review").hidden, true);
+  assert.equal(get("heard").textContent, "I like sports.");
 });
 
 test("Ожидание первой оценки не блокирует вторую запись и не меняет чужой ответ", async t => {
