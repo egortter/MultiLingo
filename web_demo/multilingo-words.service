@@ -1,0 +1,36 @@
+[Unit]
+Description=MultiLingo personal vocabulary
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=multilingo-words
+StateDirectoryMode=0700
+RuntimeDirectory=multilingo-words
+RuntimeDirectoryMode=0755
+WorkingDirectory=/opt/multilingo-words
+ExecStart=/opt/multilingo-words/venv/bin/python -I -B /opt/multilingo-words/web_demo/dictionary_service.py --serve
+Restart=on-failure
+RestartSec=4
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectProc=invisible
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+InaccessiblePaths=-/etc/multilingo-web -/var/lib/multilingo-web -/var/lib/multilingo-sync
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+MemoryMax=230M
+TasksMax=12
+CPUQuota=70%
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

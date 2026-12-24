@@ -1,0 +1,21 @@
+--- a/fetch_site.py
++++ b/fetch_site.py
+@@ -27,2 +27,3 @@
+ GAME = "eng_games/start.py"
++BLAST = "eng_games/functionworldblast.py"
+ INTERVIEWS = "Audio/Speaking/task_41/"
+@@ -64,3 +65,3 @@
+         return False
+-    return name == GAME or name in AUDIO or (
++    return name in {GAME, BLAST} or name in AUDIO or (
+         parts[0] == "web_demo" and Path(name).suffix[1:].lower() in TYPES
+@@ -106,3 +107,3 @@
+     git(*fetch, "--depth=1", "origin", sha)
+-    blobs = tree_files(repo, sha, "web_demo/", GAME, INTERVIEWS, *sorted(AUDIO))
++    blobs = tree_files(repo, sha, "web_demo/", GAME, BLAST, INTERVIEWS, *sorted(AUDIO))
+     with_listening = "web_demo/parts/listening_bank.py" in blobs or LIVE_SECTIONS.is_file()
+@@ -110,3 +111,3 @@
+         blobs.update(listening_files(repo, sha))
+-    check(AUDIO | {GAME, "web_demo/app.py", "web_demo/static/index.html"} <= blobs.keys(), "missing files")
++    check(AUDIO | {GAME, BLAST, "web_demo/app.py", "web_demo/static/index.html"} <= blobs.keys(), "missing files")
+     check(len(blobs) <= 1500, "too many files")

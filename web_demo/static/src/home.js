@@ -3,7 +3,7 @@ function showSection(section, tasks, next) {
   const heading = document.createElement("h3");
   const count = document.createElement("small");
   const done = tasks.filter(task => task.solved).length;
-  count.textContent = `${done} из ${tasks.length}`;
+  count.textContent = `${done} of ${tasks.length}`;
   heading.append(section, count);
   block.append(heading);
   for (const task of tasks) {
@@ -14,10 +14,10 @@ function showSection(section, tasks, next) {
     mark.textContent = task.solved ? "✓" : task.position;
     if (task.solved) {
       link.className = "solved";
-      link.setAttribute("aria-label", task.title + " — выполнено");
+      link.setAttribute("aria-label", task.title + " — complete");
     } else if (task === next) {
       link.className = "resume";
-      link.setAttribute("aria-label", task.title + " — продолжить отсюда");
+      link.setAttribute("aria-label", task.title + " — resume here");
     }
     const arrow = document.createElement("img");
     arrow.src = "assets/icons/chevron-right.svg";
@@ -32,25 +32,26 @@ async function loadCourse() {
   const statusLine = document.querySelector("#progress");
   try {
     const tasks = await api("/api/course");
-    if (!tasks.length) throw new Error("В курсе пока нет заданий.");
+    if (!tasks.length) throw new Error("This course has no activities yet.");
     const sections = new Map();
     tasks.forEach((task, i) => {
       task.position = i + 1;
-      if (!sections.has(task.section)) sections.set(task.section, []);
-      sections.get(task.section).push(task);
+      task.section_label ||= task.section;
+      if (!sections.has(task.section_label)) sections.set(task.section_label, []);
+      sections.get(task.section_label).push(task);
     });
     const next = tasks.find(task => !task.solved);
     const done = tasks.filter(task => task.solved).length;
     const start = document.querySelector("#start");
-    start.textContent = !next ? "Пройти ещё раз" : done ? "Продолжить курс" : "Начать курс";
+    start.textContent = !next ? "Start again" : done ? "Continue course" : "Start course";
     start.parentElement.href = "lesson.html?id=" + (next || tasks[0]).exercise_id;
     start.parentElement.hidden = false;
     document.querySelector("#topic").textContent = next
-      ? `${next.section} · Задание ${next.position} из ${tasks.length}` : "Курс пройден";
+      ? `${next.section_label} · Task ${next.position} of ${tasks.length}` : "Course complete";
     document.querySelector(".description").textContent = next
-      ? (done ? next.title : "Подбери слова, разберись с грамматикой, прочитай два текста и напиши о своём хобби.")
-      : "Все задания выполнены. Можно повторить любое из них.";
-    statusLine.textContent = `Выполнено ${done} из ${tasks.length}`;
+      ? (done ? next.title : "Practise vocabulary and grammar, read two short texts and write about your hobby.")
+      : "You’ve finished all the activities. Choose any one to practise again.";
+    statusLine.textContent = `Completed ${done} of ${tasks.length}`;
     const meter = document.querySelector("#meter");
     meter.max = tasks.length;
     meter.value = done;

@@ -27,7 +27,7 @@ async function loadRound() {
     document.querySelector("#games").hidden = false;
   } catch (error) {
     status.setAttribute("role", "alert");
-    status.textContent = "Не удалось загрузить раунд. Обнови страницу.";
+    status.textContent = "Couldn’t load the round. Refresh the page.";
   }
 }
 

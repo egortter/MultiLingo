@@ -8,8 +8,9 @@ import time
 TABLES = {
     "users": "Ученики", "sessions": "Сеансы",
     "interests": "Интересы", "attempts": "Попытки", "observations": "Результаты", "goals": "Цели",
-    "cards": "Слова", "relatives": "Связанные слова",
+    "cards": "Слова", "relatives": "Кандидаты",
 }
+WORDS_SQL = "SELECT user_id, word, translation, meaning, next_due_at FROM cards ORDER BY id DESC LIMIT 20"
 HIDDEN = {("users", "email"), ("users", "login"), ("sessions", "token_hash")}
 
 
@@ -74,6 +75,9 @@ def menu(db, sample=False):
         print(f"\nНомер или имя таблицы — посмотреть строки.  .schema {first} — структура")
         print(f"Один запрос в строку, например SELECT * FROM {first} LIMIT 5")
     print(".tables — список таблиц    .quit — выход")
+    if "cards" in names:
+        print(".words — последние 20 слов")
+        print(".words = " + WORDS_SQL)
     if not sample:
         print(".demo — пустая копия для записи    .live — исходный файл")
     print()
@@ -106,6 +110,12 @@ def main(path):
                     continue
                 if line in (".quit", ".exit", "выход"):
                     break
+                if line == ".words":
+                    if "cards" in schema(db):
+                        show(db, WORDS_SQL)
+                    else:
+                        print("В этой базе пока нет таблицы cards.")
+                    continue
                 if line in (".demo", ".live"):
                     if live is None:
                         print("Открыта только учебная база. Чтобы начать заново, перезапусти программу.")
@@ -134,7 +144,7 @@ def main(path):
                 break
 
 
-# Шесть таблиц из app/db.py на 8acfa36.
+# Шесть таблиц из app/db.py и две из web_demo/parts/word_store.py.
 # Только вымышленные строки. Команда --sample работает одним файлом без сети.
 SAMPLE_SQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -210,6 +220,24 @@ CREATE TABLE IF NOT EXISTS goals (
     UNIQUE(user_id, item_type, item_key)
 );
 
+CREATE TABLE IF NOT EXISTS cards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    word TEXT NOT NULL, meaning TEXT, translation TEXT,
+    frequency_rank INTEGER NOT NULL,
+    easy_factor REAL DEFAULT 2.5, repetitions INTEGER DEFAULT 0,
+    interval INTEGER DEFAULT 0, reviewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    next_due_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, word)
+);
+
+CREATE TABLE IF NOT EXISTS relatives (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    word TEXT NOT NULL, frequency_rank INTEGER NOT NULL,
+    UNIQUE(user_id, word)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sessions_user
     ON sessions(user_id);
 
@@ -245,6 +273,14 @@ INSERT INTO observations (user_id, attempt_id, item_type, item_key, display, is_
 INSERT INTO goals (user_id, item_type, item_key, display, attempts_count, correct_count, wrong_count)
   SELECT user_id, 'topic', activity_type, 'Задание 1', COUNT(*), SUM(score), COUNT(*) - SUM(score)
   FROM attempts GROUP BY user_id, activity_type;
+
+INSERT INTO cards (user_id, word, translation, meaning, frequency_rank) VALUES
+  (1, 'journey', 'путешествие', 'a trip', 65),
+  (2, 'calm', 'спокойный', 'peaceful', 70),
+  (3, 'journey', 'путешествие', 'a trip', 65);
+
+INSERT INTO relatives (user_id, word, frequency_rank) VALUES
+  (1, 'travel', 80), (2, 'quiet', 72), (3, 'trip', 69);
 """
 
 

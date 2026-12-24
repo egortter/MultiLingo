@@ -17,8 +17,8 @@ async function loadProfile() {
       }
     }
     save.disabled = false;
-  } catch (error) {
-    statusLine.textContent = error.message;
+  } catch {
+    statusLine.textContent = "We couldn’t load your profile. Reload the page to try again.";
   }
 }
 
@@ -39,7 +39,9 @@ questions.addEventListener("submit", async (event) => {
     await api("/api/me", { method: "PUT", body: profile });
     window.location.href = "index.html";
   } catch (error) {
-    statusLine.textContent = error.message;
+    statusLine.textContent = error.status === 422
+      ? "Check your answers and try again."
+      : "We couldn’t save your profile. Try again.";
     save.disabled = false;
   }
 });

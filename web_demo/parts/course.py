@@ -9,9 +9,9 @@ from .exercises import EXERCISES
 TASK = {
     "exercise_id": 1,
     "title": "A day in London",
-    "topic": "Урок 1 · Путешествия",
-    "description": "Учимся спрашивать дорогу и понимать ответы.",
-    "question": "Как спросить дорогу до вокзала?",
+    "topic": "Lesson 1 · Travel",
+    "description": "Learn to ask for directions and understand the answers.",
+    "question": "How would you ask for directions to the station?",
     "choices": [
         {"id": "a", "text": "How much is a train ticket?"},
         {"id": "b", "text": "Excuse me, how do I get to the station?"},
@@ -21,14 +21,44 @@ TASK = {
 
 # Правильный ответ и разбор остаются в Python.
 FEEDBACK = {
-    "a": "Это вопрос о цене билета. Попробуй ещё раз.",
-    "b": "Верно! «How do I get to…?» значит «Как добраться до…?»",
-    "c": "Это вопрос о времени отправления. Попробуй ещё раз.",
+    "a": "That question asks about the ticket price. Try again.",
+    "b": "Correct! Use “How do I get to…?” to ask for directions.",
+    "c": "That question asks about the departure time. Try again.",
 }
 
 
 def get_lesson(user_id):
     return TASK
+
+
+# Display strings for the course. Keep exercise IDs, answer keys and section values unchanged.
+SECTIONS = {"Слова": "Vocabulary", "Грамматика": "Grammar", "Чтение": "Reading", "Письмо": "Writing"}
+ENGLISH = {
+    101: ("Fill in the gap", "Which word fits the gap?",
+          "An adventure is an exciting experience. An address tells you where someone lives."),
+    102: ("Odd one out", "Which word doesn’t belong to the topic of travel?",
+          "A kitchen is a room for cooking. The other words are all about trips."),
+    103: ("Word matching", "Match each word to its translation. Use each translation once.",
+          "Holiday — отпуск, bookstore — книжный магазин, family — семья, hotel — гостиница, souvenir — сувенир."),
+    104: ("Translate a word", "What’s the English word for «бизнес, дело»? It has eight letters and starts with b.",
+          "Business — бизнес, дело. To start a business — открыть своё дело."),
+    105: ("Correct the sentence", "Fix the mistake in the past continuous. Write the whole sentence.",
+          "In the past continuous, use we were followed by the -ing form of the verb."),
+    106: ("Actions in progress", "How do you say «Она сейчас фотографирует мост» in the present continuous?",
+          "The action is happening now. Use she is followed by taking."),
+    107: ("First conditional", "Use the correct forms of rain and stay in the first conditional. Write the whole sentence.",
+          "Use the present simple after if (rains) and will stay for the result."),
+    108: ("Choose a title", "Read the passage and choose the best title.",
+          "The phrase “as we watched the film” tells you the musicians played during the screening."),
+    109: ("True statements", "Read the passage and select all the true statements.",
+          "Maya studied engineering and taught maths. The driver suggested changing the route, "
+          "and the students cut the journey by fifteen minutes."),
+    110: ("Translate a sentence", "Translate «Наш пункт назначения — Лондон». Start with Our and use destination.",
+          "Our destination is London. Use is between the subject and the name of the city."),
+    111: ("My hobby", "Answer the question in English. Write 20 to 40 words.",
+          "Compare your answer with this example. “My favourite hobby is taking photos of birds. "
+          "I started last summer when my grandfather gave me his old camera and took me to the park.”"),
+}
 
 
 def get_course(solved):
@@ -37,6 +67,9 @@ def get_course(solved):
     fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
     for number, task in EXERCISES.items():
         item = {key: task[key] for key in fields if key in task}
+        if number in ENGLISH:
+            item["title"], item["question"], _ = ENGLISH[number]
+        item["section_label"] = SECTIONS.get(task["section"], task["section"])
         if "choices" in task:
             item["choices"] = [{"id": key, "text": text}
                                for key, text in zip(ascii_lowercase, task["choices"])]
@@ -74,6 +107,7 @@ def check_answer(user_id, exercise_id, answer):
     if not task:
         raise ValueError("Задание или вариант не найден. Обнови страницу.")
 
+    explanation = ENGLISH[exercise_id][2] if exercise_id in ENGLISH else task["explanation"]
     if task["kind"] in ("text", "writing"):
         if not isinstance(answer, str) or not normalize(answer):
             raise ValueError("Введи ответ.")
@@ -81,13 +115,13 @@ def check_answer(user_id, exercise_id, answer):
             # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
             count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
             enough = task["min_words"] <= count <= task["max_words"]
-            detail = task["explanation"] if enough else (
-                f"Нужно от {task['min_words']} до {task['max_words']} слов."
+            detail = explanation if enough else (
+                f"Write between {task['min_words']} and {task['max_words']} words."
             )
-            return {"correct": enough, "feedback": f"Слов в ответе — {count}. {detail}"}
+            return {"correct": enough, "feedback": f"Word count · {count}. {detail}"}
         correct = normalize(answer) in map(normalize, task["solution"])
     else:
         correct = check_choices(task, answer)
 
-    message = "Верно! " if correct else "Попробуй ещё раз. "
-    return {"correct": correct, "feedback": message + task["explanation"]}
+    message = "Correct! " if correct else "Try again. "
+    return {"correct": correct, "feedback": message + explanation}

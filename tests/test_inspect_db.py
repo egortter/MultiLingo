@@ -25,9 +25,17 @@ class TestSQL(unittest.TestCase):
             inspect_db.configure(db, False)
             db.executescript(inspect_db.SAMPLE_SQL)
             self.assertEqual(set(inspect_db.schema(db)), {
-                "users", "sessions", "interests", "attempts", "observations", "goals"
+                "users", "sessions", "interests", "attempts", "observations", "goals", "cards", "relatives"
             })
             self.assertEqual(db.execute("SELECT COUNT(*) FROM goals").fetchone()[0], 2)
+
+    def test_shared_dictionary(self):
+        result = run_console(None, ".words", "7", "8",
+                             "SELECT u.display_name, c.word FROM users u JOIN cards c ON c.user_id = u.id")
+        self.assertIn("Alex | journey", result)
+        self.assertIn("Kim | journey", result)
+        self.assertIn("travel", result)
+        self.assertIn("next_due_at", result)
 
     def test_sample_is_temporary(self):
         query = ("SELECT u.display_name, COUNT(a.id) FROM users u LEFT JOIN attempts a "

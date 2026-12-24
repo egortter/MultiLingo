@@ -40,7 +40,7 @@ function stopClip() {
   player.pause();
   listen.setAttribute("aria-pressed", "false");
   listen.style.removeProperty("--played");
-  byId("play-label").textContent = "Слушать вопрос";
+  byId("play-label").textContent = "Play question";
 }
 
 listen.onclick = () => {
@@ -48,14 +48,14 @@ listen.onclick = () => {
   preview.pause();
   playing = true;
   listen.setAttribute("aria-pressed", "true");
-  byId("play-label").textContent = "Остановить";
+  byId("play-label").textContent = "Stop";
   const url = clipUrl;
   player.src = url;
   player.playbackRate = byId("slow").checked ? 0.8 : 1;
   player.play().catch(error => {
     if (!playing || url !== clipUrl || error.name === "AbortError") return;
     stopClip();
-    byId("sound").textContent = "Не удалось воспроизвести звук.";
+    byId("sound").textContent = "Couldn’t play the audio.";
   });
 };
 
@@ -79,12 +79,12 @@ function clearClip() {
 async function loadClip() {
   const request = new AbortController();
   loading = request;
-  byId("sound").textContent = "Готовим озвучку…";
+  byId("sound").textContent = "Loading audio…";
   controls();
   try {
     const url = "/api/speaking/interviews/" + task.id + "/audio/" + (index + 1);
     const response = await fetch(url, { signal: request.signal });
-    if (!response.ok) throw new Error("Нет озвучки");
+    if (!response.ok) throw new Error("Audio unavailable");
     const blob = await response.blob();
     if (request.signal.aborted) return;
     clipUrl = URL.createObjectURL(blob);
@@ -92,7 +92,7 @@ async function loadClip() {
     controls(busy);
   } catch {
     if (request.signal.aborted) return;
-    byId("sound").textContent = "Озвучка недоступна. Можно читать текст.";
+    byId("sound").textContent = "Audio is unavailable. You can read the question instead.";
     showText(true);
   }
 }
@@ -100,7 +100,7 @@ async function loadClip() {
 function showText(visible) {
   byId("question").hidden = !visible;
   byId("listen-hint").hidden = visible;
-  byId("show-text").textContent = visible ? "Скрыть текст" : "Показать текст";
+  byId("show-text").textContent = visible ? "Hide text" : "Show text";
   byId("show-text").setAttribute("aria-expanded", String(visible));
 }
 byId("show-text").onclick = () => showText(byId("question").hidden);
@@ -111,7 +111,7 @@ function duration(seconds) {
 
 function timingNote(seconds) {
   return seconds > examSeconds
-    ? "Не уложился в " + examSeconds + " секунд (+" + duration(seconds - examSeconds) + ")"
+    ? "Over the " + examSeconds + "-second limit (+" + duration(seconds - examSeconds) + ")"
     : "";
 }
 
@@ -123,10 +123,10 @@ function updateClock(seconds) {
 
 function renderAnswer() {
   const answer = answers[index];
-  byId("record-label").textContent = answer ? "Записать ещё раз" : "Записать ответ";
+  byId("record-label").textContent = answer ? "Record again" : "Record answer";
   byId("result").hidden = !answer;
   byId("heard").textContent = answer?.text || "";
-  byId("caption").textContent = answer?.error || answer?.request ? "Твоя запись" : "Что услышал MultiLingo";
+  byId("caption").textContent = answer?.error || answer?.request ? "Your recording" : "What Multilingo heard";
   if (answer) {
     if (preview.src !== answer.url) preview.src = answer.url;
   } else {
@@ -136,18 +136,18 @@ function renderAnswer() {
   updateClock(answer?.seconds || 0);
   byId("timing").textContent = timingNote(answer?.seconds || 0);
   const last = index === task.questions.length - 1;
-  byId("next-label").textContent = last ? "К итогам" : answer ? "Дальше" : "Пропустить";
-  byId("summary").textContent = "Мои ответы · " + answers.filter(Boolean).length + " из " + task.questions.length;
+  byId("next-label").textContent = last ? "Review answers" : answer ? "Next" : "Skip";
+  byId("summary").textContent = "My answers · " + answers.filter(Boolean).length + " of " + task.questions.length;
   Array.from(byId("steps").children).forEach((button, i) => {
     button.classList.toggle("answered", !!answers[i]);
     button.setAttribute("aria-current", i === index ? "step" : "false");
-    button.setAttribute("aria-label", "Вопрос " + (i + 1) + (answers[i] ? ", есть запись" : ""));
+    button.setAttribute("aria-label", "Question " + (i + 1) + (answers[i] ? ", recorded" : ""));
   });
-  if (answer?.request) message("Распознаём речь…");
+  if (answer?.request) message("Transcribing…");
   else if (answer?.error) message(answer.error, true);
-  else if (answer) message("Сравни текст с записью. Если нужно, запиши ещё раз.");
-  else if (!canRecord) message("Микрофон недоступен. Можно слушать вопросы и отвечать вслух без записи.");
-  else message("Таймер начнётся вместе с записью. Останови её, когда закончишь.");
+  else if (answer) message("Compare the transcript with your recording. Record again if you need to.");
+  else if (!canRecord) message("Your microphone is unavailable. You can still listen and answer out loud without recording.");
+  else message("The timer starts when you begin recording. Press Stop when you finish.");
 }
 
 function discard(answer) {
@@ -157,8 +157,23 @@ function discard(answer) {
 }
 
 function summaryText(element, answer) {
-  element.lang = answer.text ? "en" : "ru";
-  element.textContent = answer.request ? "Распознаём речь…" : answer.text || "Без расшифровки";
+  element.lang = "en";
+  element.textContent = answer.request ? "Transcribing…" : answer.text || "No transcript";
+}
+
+function transcriptionError(status, detail) {
+  switch (status) {
+    case 401: return "Your session expired. Sign in again to record an answer.";
+    case 413: return "The recording is too large. Try a shorter answer.";
+    case 415: return "This recording format isn’t supported. Try a different browser.";
+    case 422:
+      return detail === "Запись пустая. Попробуй ещё раз."
+        ? "The recording was empty. Try again."
+        : "Couldn’t understand the recording. Try answering again in English.";
+    case 429: return "Speech recognition is busy. Try again in a moment.";
+    case 503: return "Speech recognition is unavailable. You can still play your recording.";
+    default: return "Couldn’t transcribe your answer. You can still play your recording.";
+  }
 }
 
 async function transcribe(blob, seconds) {
@@ -174,11 +189,11 @@ async function transcribe(blob, seconds) {
     const response = await fetch("/api/speaking/transcribe", {
       method: "POST", body: blob, signal: request.signal,
     });
-    const data = await response.json();
-    if (response.ok) answer.text = data.text;
-    else answer.error = data.detail || "Не удалось разобрать речь.";
+    const data = await response.json().catch(() => null);
+    if (response.ok && typeof data?.text === "string") answer.text = data.text;
+    else answer.error = transcriptionError(response.status, data?.detail);
   } catch {
-    answer.error = "Нет ответа от сервера. Запись можно переслушать.";
+    answer.error = "The server didn’t respond. You can still play your recording.";
   }
   // Пока сервер работал, ученик мог перейти дальше или перезаписать ответ.
   if (request.signal.aborted || answers[number] !== answer) return;
@@ -201,7 +216,7 @@ async function startRecording() {
   stopClip();
   preview.pause();
   controls(true);
-  message("Разреши доступ к микрофону для этого ответа.");
+  message("Allow microphone access to record your answer.");
   const request = {};
   pendingMic = request;
   let stream;
@@ -218,7 +233,7 @@ async function startRecording() {
       if (recorder !== device) return;
       releaseMic(device);
       renderAnswer();
-      message("Запись прервалась. Проверь микрофон.", true);
+      message("Recording stopped unexpectedly. Check your microphone.", true);
       controls();
     };
     device.onstop = () => {
@@ -226,7 +241,7 @@ async function startRecording() {
       releaseMic(device);
       if (!chunks.length) {
         renderAnswer();
-        message("Запись пустая. Попробуй ещё раз.", true);
+        message("The recording was empty. Try again.", true);
         controls();
         return;
       }
@@ -242,15 +257,15 @@ async function startRecording() {
     byId("timing").textContent = "";
     byId("result").hidden = true;
     record.classList.add("recording");
-    message("Говори по-английски. Когда закончишь, нажми «Остановить».");
-    byId("record-label").textContent = "Остановить";
+    message("Speak in English. Press Stop when you finish.");
+    byId("record-label").textContent = "Stop";
     let overTime = false;
     function tick() {
       const seconds = Math.floor((performance.now() - started) / 1000);
       updateClock(seconds);
       if (seconds >= examSeconds && !overTime) {
         overTime = true;
-        message(examSeconds + " секунд прошли. Запись продолжается.");
+        message(examSeconds + " seconds have passed. You’re still recording.");
       }
     }
     tick();
@@ -259,7 +274,7 @@ async function startRecording() {
     stream?.getTracks().forEach(track => track.stop());
     if (pendingMic !== request) return;
     renderAnswer();
-    message("Микрофон недоступен. Разреши доступ и попробуй ещё раз.", true);
+    message("Your microphone is unavailable. Allow microphone access and try again.", true);
   }
   pendingMic = null;
   controls();
@@ -279,7 +294,7 @@ function showQuestion(number, focus = true) {
   index = number;
   byId("review").hidden = true;
   byId("exercise").hidden = false;
-  byId("step").textContent = "Вопрос " + (index + 1) + " из " + task.questions.length;
+  byId("step").textContent = "Question " + (index + 1) + " of " + task.questions.length;
   byId("question").textContent = task.questions[index];
   renderAnswer();
   loadClip();
@@ -290,7 +305,7 @@ function review() {
   clearClip();
   byId("exercise").hidden = true;
   byId("review").hidden = false;
-  byId("total").textContent = "Записано ответов · " + answers.filter(Boolean).length + " из " + task.questions.length;
+  byId("total").textContent = "Answers recorded · " + answers.filter(Boolean).length + " of " + task.questions.length;
   const list = byId("answers");
   list.replaceChildren();
   task.questions.forEach((question, i) => {
@@ -298,9 +313,9 @@ function review() {
     const button = document.createElement("button");
     const label = document.createElement("small");
     const details = answer
-      ? [duration(answer.seconds), timingNote(answer.seconds), "Открыть запись"].filter(Boolean)
-      : ["Ответить"];
-    label.textContent = ["Вопрос " + (i + 1), ...details].join(" · ");
+      ? [duration(answer.seconds), timingNote(answer.seconds), "Play recording"].filter(Boolean)
+      : ["Answer"];
+    label.textContent = ["Question " + (i + 1), ...details].join(" · ");
     const prompt = document.createElement("strong");
     prompt.lang = "en";
     prompt.textContent = question;
@@ -323,7 +338,7 @@ function clearAnswers() {
 }
 
 function choose(item) {
-  if (answers.some(Boolean) && !window.confirm("При смене темы записи этого интервью удалятся. Сменить тему?")) {
+  if (answers.some(Boolean) && !window.confirm("Switching topics will delete your recordings for this interview. Switch topics?")) {
     variant.value = task.id;
     return;
   }
@@ -358,18 +373,77 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
 
+// Translate only the topic labels. Keep new topics and interview questions intact.
+const interviewTopics = new Map([
+  ["Интервью", "Interview"],
+  ["Спорт в регионе", "Sports in your area"],
+  ["Хобби", "Hobbies"],
+  ["Дружба", "Friendship"],
+  ["Экстремальный спорт", "Extreme sports"],
+  ["Школа", "School"],
+  ["Жизнь в городе", "City life"],
+  ["Семья и поездки", "Family trips"],
+  ["Здоровый образ жизни", "Healthy living"],
+  ["Путешествия", "Travel"],
+  ["Загрязнение среды", "Pollution"],
+  ["Высшее образование", "Higher education"],
+  ["Летние каникулы", "Summer holidays"],
+  ["Технологии в учёбе", "Technology in education"],
+  ["Праздники", "Holidays"],
+  ["Выбор профессии", "Choosing a career"],
+  ["Наука и изобретения", "Science and inventions"],
+  ["Музыка", "Music"],
+  ["Кино", "Films"],
+  ["Искусство", "Art"],
+  ["Английский язык", "English"],
+  ["Завтрак в семье", "Family breakfasts"],
+  ["Спорт и форма", "Sports and fitness"],
+  ["Поход в музей", "Visiting a museum"],
+  ["Иностранные языки", "Foreign languages"],
+  ["Праздничные традиции", "Holiday traditions"],
+  ["Времена года", "Seasons"],
+  ["Транспорт", "Transport"],
+  ["Животные", "Animals"],
+  ["Живопись", "Painting"],
+  ["Чтение", "Reading"],
+  ["Покупки", "Shopping"],
+  ["Изучение языков", "Learning languages"],
+  ["Школьные экскурсии", "School trips"],
+  ["Профессия и семья", "Work and family"],
+  ["История", "History"],
+  ["Волонтёрство", "Volunteering"],
+  ["Забота о здоровье", "Looking after your health"],
+  ["Семейные традиции", "Family traditions"],
+  ["Туризм в регионе", "Tourism in your area"],
+  ["Культурное наследие", "Cultural heritage"],
+  ["Природа и переработка отходов", "Nature and recycling"],
+  ["Музеи и школьники", "Museums and schoolchildren"],
+  ["Поэзия", "Poetry"],
+  ["Одежда и мода", "Clothes and fashion"],
+  ["Социальные сети", "Social media"],
+  ["Планы на будущее", "Future plans"],
+  ["Летняя подработка", "Summer jobs"],
+  ["Дом и район", "Home and neighbourhood"],
+  ["Городские парки", "City parks"],
+  ["Любимый завтрак", "Favourite breakfast"],
+  ["Питание и перекусы", "Meals and snacks"],
+]);
+
 async function loadSpeaking() {
   try {
     catalog = await api("/api/speaking/interviews");
     if (leftPage) return;
-    if (!catalog.length) throw new Error("Нет вариантов");
-    for (const item of catalog) variant.add(new Option(item.title + " · № " + item.id, item.id));
+    if (!catalog.length) throw new Error("No interviews available");
+    for (const item of catalog) {
+      const title = interviewTopics.get(item.title) ?? item.title;
+      variant.add(new Option(title + " · No. " + item.id, item.id));
+    }
     choose(catalog[0]);
     byId("status").hidden = true;
     byId("speaking").hidden = false;
   } catch {
     byId("status").setAttribute("role", "alert");
-    byId("status").textContent = "Не удалось загрузить интервью. Обнови страницу или попробуй позже.";
+    byId("status").textContent = "Couldn’t load the interview. Refresh the page or try again later.";
   }
 }
 loadSpeaking();

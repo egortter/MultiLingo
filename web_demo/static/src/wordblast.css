@@ -1,0 +1,94 @@
+.blast { max-width: 780px; padding-top: 22px; }
+.blast .back { margin-bottom: 12px; }
+.blast-heading, .blast-levels, .blast-stats, .blast-slot, #tiles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.blast-heading { flex-wrap: wrap; margin-bottom: 18px; }
+#source, #score { border-radius: 24px; padding: 6px 13px; font-size: 14px; font-weight: 650; }
+#source { background: var(--lilac); }
+.blast-levels { margin-left: auto; gap: 3px; padding: 4px; background: #eeede8; border-radius: 16px; }
+.blast-levels button { padding: 9px 16px; background: transparent; border-radius: 12px; font-size: 15px; font-weight: 620; }
+.blast-levels button[aria-pressed=true] { background: white; box-shadow: 0 2px 6px #0001; }
+#retry { margin-top: 12px; }
+
+.blast-stats { padding: 18px 24px 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#meter { width: 110px; height: 8px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #efeee9; }
+#meter::-webkit-progress-bar { background: #efeee9; }
+#meter::-webkit-progress-value { background: #38a178; border-radius: 8px; }
+#meter::-moz-progress-bar { background: #38a178; }
+#score { margin-left: auto; background: var(--yellow); }
+#slots { display: grid; gap: 7px; padding: 0 20px 20px; }
+.blast-slot {
+  padding: 9px 16px;
+  min-height: 60px;
+  width: 100%;
+  border-radius: 15px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--canvas);
+  border: 2px solid transparent;
+}
+.blast-slot:enabled:hover { background: #fff9e6; }
+.blast-slot[aria-pressed=true] { background: #fff9e6; border-color: #e8b01b; }
+.blast-number { width: 18px; color: var(--muted); font-size: 14px; font-weight: 660; }
+.blast-word { font-size: 22px; font-weight: 720; line-height: 1.65; letter-spacing: .06em; overflow-wrap: anywhere; }
+.blast-slot .gap {
+  display: inline-grid;
+  place-items: center;
+  margin-inline: 3px;
+  width: 1.45em;
+  height: 1.45em;
+  line-height: 1;
+  background: white;
+  border: 2px dashed #aaa8a1;
+  border-radius: 8px;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.blast-slot[aria-pressed=true] .gap { border: 2px solid var(--ink); background: var(--yellow); box-shadow: 0 2px var(--ink); }
+.blast-clue { margin-left: auto; text-align: right; max-width: 43%; color: #565651; overflow-wrap: anywhere; }
+.blast-slot:disabled { background: #e9f9f1; cursor: default; opacity: 1; }
+.blast-slot:disabled .gap { background: var(--mint); border-color: #66ae88; color: #15583b; border-style: solid; }
+.blast-slot:disabled .blast-number { color: #17613c; }
+
+.blast-tray { text-align: center; padding: 20px 12px 14px; background: radial-gradient(circle, #f8c7b1 1px, transparent 1.5px) center / 20px 20px, var(--peach); }
+#tiles { justify-content: center; gap: clamp(6px, 2vw, 14px); }
+#tiles button {
+  width: clamp(43px, 13vw, 62px);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 780;
+  background: #fffdf8;
+  border: 2px solid;
+  box-shadow: 0 4px var(--ink);
+  touch-action: manipulation;
+}
+#tiles button:enabled:hover { background: var(--yellow); }
+#tiles button:enabled:active { transform: translateY(3px); box-shadow: 0 1px var(--ink); }
+#tiles button:disabled { opacity: .35; cursor: default; box-shadow: none; border-style: dashed; }
+#message { margin-top: 14px; min-height: 1.5em; font-weight: 560; }
+#message[data-state=miss] { color: #912910; }
+#message[data-state=hit] { color: #165737; }
+#demo-note { color: var(--muted); margin-top: 14px; font-size: 15px; }
+#demo-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .blast-slot:disabled .gap { animation: pop-in .24s ease-out; }
+  @keyframes pop-in { 50% { transform: scale(1.2) rotate(-6deg); } }
+}
+@media (max-width: 670px) {
+  .blast { padding-block: 14px 28px; }
+  .blast-heading { margin-bottom: 12px; }
+  .blast-levels { width: 100%; }
+  .blast-levels button { flex: 1; padding-inline: 4px; }
+  .blast-stats { padding: 12px; gap: 8px; font-size: 14px; }
+  #meter { width: 20%; }
+  #slots { padding: 0 12px 12px; gap: 5px; }
+  .blast-slot { flex-wrap: wrap; padding: 6px 9px; gap: 2px 8px; min-height: 50px; }
+  .blast-word { font-size: 18px; letter-spacing: .03em; max-width: calc(100% - 26px); }
+  .blast-clue { font-size: 14px; max-width: 100%; }
+  .blast-tray { padding: 15px 8px 12px; }
+  #message { font-size: 14px; }
+}

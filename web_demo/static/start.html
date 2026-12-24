@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Знакомство · Multilingo</title>
+  <title>Your profile · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <script defer src="src/header.js"></script>
@@ -11,27 +11,27 @@
 <body data-page="start">
   <header id="site-header"></header>
   <main class="wrap narrow">
-    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
     <section class="paper intro">
       <div class="lesson-band">
         <div>
           <p class="eyebrow" lang="en">Welcome to Multilingo</p>
-          <h1>Давай знакомиться!</h1>
+          <h1>Tell us about yourself</h1>
         </div>
         <img src="assets/backpack.svg" alt="">
       </div>
       <form class="sheet" id="questions" method="post" autocomplete="off">
         <fieldset class="chips">
-          <legend>Для чего тебе английский?</legend>
+          <legend>Why are you learning English?</legend>
           <div class="options">
-            <label><input type="radio" name="goal" value="travel"><span>Путешествия</span></label>
-            <label><input type="radio" name="goal" value="study"><span>Учёба</span></label>
-            <label><input type="radio" name="goal" value="friends"><span>Общение</span></label>
-            <label><input type="radio" name="goal" value="work"><span>Работа</span></label>
+            <label><input type="radio" name="goal" value="travel"><span>Travel</span></label>
+            <label><input type="radio" name="goal" value="study"><span>Study</span></label>
+            <label><input type="radio" name="goal" value="friends"><span>Making friends</span></label>
+            <label><input type="radio" name="goal" value="work"><span>Work</span></label>
           </div>
         </fieldset>
         <fieldset class="chips">
-          <legend>Какой у тебя уровень английского?</legend>
+          <legend>What’s your English level?</legend>
           <div class="options">
             <label><input type="radio" name="english_level" value="A1"><span>A1</span></label>
             <label><input type="radio" name="english_level" value="A2"><span>A2</span></label>
@@ -42,34 +42,34 @@
           </div>
         </fieldset>
         <fieldset class="chips">
-          <legend>Как часто хочешь заниматься?</legend>
+          <legend>How often would you like to study?</legend>
           <div class="options">
-            <label><input type="radio" name="study_frequency" value="Каждый день"><span>Каждый день</span></label>
-            <label><input type="radio" name="study_frequency" value="3 раза в неделю"><span>3 раза в неделю</span></label>
-            <label><input type="radio" name="study_frequency" value="Раз в неделю"><span>Раз в неделю</span></label>
-            <label><input type="radio" name="study_frequency" value="По настроению"><span>По настроению</span></label>
+            <label><input type="radio" name="study_frequency" value="Каждый день"><span>Every day</span></label>
+            <label><input type="radio" name="study_frequency" value="3 раза в неделю"><span>Three times a week</span></label>
+            <label><input type="radio" name="study_frequency" value="Раз в неделю"><span>Once a week</span></label>
+            <label><input type="radio" name="study_frequency" value="По настроению"><span>Whenever I feel like it</span></label>
           </div>
         </fieldset>
         <fieldset class="chips">
-          <legend>Что тебе интересно? <small>Можно несколько</small></legend>
+          <legend>What are you interested in? <small>Choose all that apply</small></legend>
           <div class="options">
-            <label><input type="checkbox" name="interests" value="music"><span>Музыка</span></label>
-            <label><input type="checkbox" name="interests" value="film"><span>Кино</span></label>
-            <label><input type="checkbox" name="interests" value="science"><span>Наука</span></label>
-            <label><input type="checkbox" name="interests" value="games"><span>Игры</span></label>
-            <label><input type="checkbox" name="interests" value="sport"><span>Спорт</span></label>
-            <label><input type="checkbox" name="interests" value="arts"><span>Искусство</span></label>
+            <label><input type="checkbox" name="interests" value="music"><span>Music</span></label>
+            <label><input type="checkbox" name="interests" value="film"><span>Movies</span></label>
+            <label><input type="checkbox" name="interests" value="science"><span>Science</span></label>
+            <label><input type="checkbox" name="interests" value="games"><span>Games</span></label>
+            <label><input type="checkbox" name="interests" value="sport"><span>Sports</span></label>
+            <label><input type="checkbox" name="interests" value="arts"><span>Art</span></label>
           </div>
         </fieldset>
-        <label class="profile-input">Родной язык
-          <input type="text" name="native_language" placeholder="Например, русский" maxlength="60">
+        <label class="profile-input">First language
+          <input type="text" name="native_language" placeholder="e.g. Russian" maxlength="60">
         </label>
-        <label class="profile-input">Как к тебе обращаться?
-          <input type="text" name="display_name" placeholder="Придумай псевдоним" maxlength="80">
+        <label class="profile-input">What should we call you?
+          <input type="text" name="display_name" placeholder="Choose a nickname" maxlength="80">
         </label>
         <div class="record">
-          <button class="primary" type="submit" disabled>К курсу<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
-          <small id="status" role="status">Не указывай настоящее имя и другие личные данные.</small>
+          <button class="primary" type="submit" disabled>Go to my course<img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+          <small id="status" role="status">Keep your real name and other personal details private.</small>
         </div>
       </form>
     </section>

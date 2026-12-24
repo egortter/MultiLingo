@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Задание · Multilingo</title>
+  <title>Task · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/course.css">
@@ -12,39 +12,39 @@
 <body data-page="index">
   <header id="site-header"></header>
   <main class="wrap narrow">
-    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Все задания</a>
+    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt="">All activities</a>
     <section class="paper lesson">
       <div class="lesson-band">
         <div>
-          <p class="eyebrow">Мой курс</p>
-          <h1>Задание</h1>
+          <p class="eyebrow">My course</p>
+          <h1>Task</h1>
         </div>
         <img src="assets/london.svg" alt="">
       </div>
       <form class="sheet" id="exercise" method="post" autocomplete="off">
         <fieldset disabled>
-          <legend>Загружаем задание…</legend>
+          <legend>Loading task…</legend>
           <p id="passage" lang="en" hidden></p>
           <div id="answers"></div>
           <p id="counter" hidden></p>
         </fieldset>
         <p class="feedback" role="status"></p>
         <div class="lesson-actions">
-          <button class="primary" type="submit" disabled>Проверить</button>
+          <button class="primary" type="submit" disabled>Check answer</button>
           <a class="primary" id="next" hidden><span></span>
             <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
-          <a id="skip" hidden>Пропустить</a>
-          <a id="speaking" href="speaking.html" hidden>Перейти к Speaking</a>
+          <a id="skip" hidden>Skip</a>
+          <a id="speaking" href="speaking.html" hidden>Practise speaking</a>
         </div>
         <p id="progress" class="summary" aria-live="polite"></p>
       </form>
     </section>
     <details class="trace">
-      <summary>Как это работает · запрос и ответ API</summary>
-      <p>Здесь видны данные текущего задания и последней проверки.</p>
+      <summary>How it works · API request and response</summary>
+      <p>See the current task and the last answer check here.</p>
       <div class="messages">
-        <div><h2>Браузер отправил</h2><pre id="request">…</pre></div>
-        <div><h2>Python вернул</h2><pre id="response">…</pre></div>
+        <div><h2>Request</h2><pre id="request">…</pre></div>
+        <div><h2>Response</h2><pre id="response">…</pre></div>
       </div>
     </details>
   </main>

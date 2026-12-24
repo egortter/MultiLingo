@@ -1,0 +1,923 @@
+diff --git a/web_demo/parts/course.py b/web_demo/parts/course.py
+index 0d5e7b0..92c6cb1 100644
+--- a/web_demo/parts/course.py
++++ b/web_demo/parts/course.py
+@@ -9,9 +9,9 @@ from .exercises import EXERCISES
+ TASK = {
+     "exercise_id": 1,
+     "title": "A day in London",
+-    "topic": "Урок 1 · Путешествия",
+-    "description": "Учимся спрашивать дорогу и понимать ответы.",
+-    "question": "Как спросить дорогу до вокзала?",
++    "topic": "Lesson 1 · Travel",
++    "description": "Learn to ask for directions and understand the answers.",
++    "question": "How would you ask for directions to the station?",
+     "choices": [
+         {"id": "a", "text": "How much is a train ticket?"},
+         {"id": "b", "text": "Excuse me, how do I get to the station?"},
+@@ -21,9 +21,9 @@ TASK = {
+
+ # Правильный ответ и разбор остаются в Python.
+ FEEDBACK = {
+-    "a": "Это вопрос о цене билета. Попробуй ещё раз.",
+-    "b": "Верно! «How do I get to…?» значит «Как добраться до…?»",
+-    "c": "Это вопрос о времени отправления. Попробуй ещё раз.",
++    "a": "That question asks about the ticket price. Try again.",
++    "b": "Correct! Use “How do I get to…?” to ask for directions.",
++    "c": "That question asks about the departure time. Try again.",
+ }
+
+
+@@ -31,12 +31,45 @@ def get_lesson(user_id):
+     return TASK
+
+
++# Display strings for the course. Keep exercise IDs, answer keys and section values unchanged.
++SECTIONS = {"Слова": "Vocabulary", "Грамматика": "Grammar", "Чтение": "Reading", "Письмо": "Writing"}
++ENGLISH = {
++    101: ("Fill in the gap", "Which word fits the gap?",
++          "An adventure is an exciting experience. An address tells you where someone lives."),
++    102: ("Odd one out", "Which word doesn’t belong to the topic of travel?",
++          "A kitchen is a room for cooking. The other words are all about trips."),
++    103: ("Word matching", "Match each word to its translation. Use each translation once.",
++          "Holiday — отпуск, bookstore — книжный магазин, family — семья, hotel — гостиница, souvenir — сувенир."),
++    104: ("Translate a word", "What’s the English word for «бизнес, дело»? It has eight letters and starts with b.",
++          "Business — бизнес, дело. To start a business — открыть своё дело."),
++    105: ("Correct the sentence", "Fix the mistake in the past continuous. Write the whole sentence.",
++          "In the past continuous, use we were followed by the -ing form of the verb."),
++    106: ("Actions in progress", "How do you say «Она сейчас фотографирует мост» in the present continuous?",
++          "The action is happening now. Use she is followed by taking."),
++    107: ("First conditional", "Use the correct forms of rain and stay in the first conditional. Write the whole sentence.",
++          "Use the present simple after if (rains) and will stay for the result."),
++    108: ("Choose a title", "Read the passage and choose the best title.",
++          "The phrase “as we watched the film” tells you the musicians played during the screening."),
++    109: ("True statements", "Read the passage and select all the true statements.",
++          "Maya studied engineering and taught maths. The driver suggested changing the route, "
++          "and the students cut the journey by fifteen minutes."),
++    110: ("Translate a sentence", "Translate «Наш пункт назначения — Лондон». Start with Our and use destination.",
++          "Our destination is London. Use is between the subject and the name of the city."),
++    111: ("My hobby", "Answer the question in English. Write 20 to 40 words.",
++          "Compare your answer with this example. “My favourite hobby is taking photos of birds. "
++          "I started last summer when my grandfather gave me his old camera and took me to the park.”"),
++}
++
++
+ def get_course(solved):
+     """Отдаём только поля для показа. Каждый ученик получает свои отметки."""
+     exercises = []
+     fields = ("section", "title", "kind", "question", "passage", "words", "min_words", "max_words")
+     for number, task in EXERCISES.items():
+         item = {key: task[key] for key in fields if key in task}
++        if number in ENGLISH:
++            item["title"], item["question"], _ = ENGLISH[number]
++        item["section_label"] = SECTIONS.get(task["section"], task["section"])
+         if "choices" in task:
+             item["choices"] = [{"id": key, "text": text}
+                                for key, text in zip(ascii_lowercase, task["choices"])]
+@@ -74,6 +107,7 @@ def check_answer(user_id, exercise_id, answer):
+     if not task:
+         raise ValueError("Задание или вариант не найден. Обнови страницу.")
+
++    explanation = ENGLISH[exercise_id][2] if exercise_id in ENGLISH else task["explanation"]
+     if task["kind"] in ("text", "writing"):
+         if not isinstance(answer, str) or not normalize(answer):
+             raise ValueError("Введи ответ.")
+@@ -81,13 +115,13 @@ def check_answer(user_id, exercise_id, answer):
+             # Тот же подсчёт в lesson.js. Сокращения и слова с дефисом считаем за одно.
+             count = len(re.findall(r"[a-zA-Z]+(?:['’-][a-zA-Z]+)*", answer))
+             enough = task["min_words"] <= count <= task["max_words"]
+-            detail = task["explanation"] if enough else (
+-                f"Нужно от {task['min_words']} до {task['max_words']} слов."
++            detail = explanation if enough else (
++                f"Write between {task['min_words']} and {task['max_words']} words."
+             )
+-            return {"correct": enough, "feedback": f"Слов в ответе — {count}. {detail}"}
++            return {"correct": enough, "feedback": f"Word count · {count}. {detail}"}
+         correct = normalize(answer) in map(normalize, task["solution"])
+     else:
+         correct = check_choices(task, answer)
+
+-    message = "Верно! " if correct else "Попробуй ещё раз. "
+-    return {"correct": correct, "feedback": message + task["explanation"]}
++    message = "Correct! " if correct else "Try again. "
++    return {"correct": correct, "feedback": message + explanation}
+diff --git a/web_demo/static/games.html b/web_demo/static/games.html
+index 1154278..7c5083e 100644
+--- a/web_demo/static/games.html
++++ b/web_demo/static/games.html
+@@ -1,9 +1,9 @@
+ <!doctype html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Игры · Multilingo</title>
++  <title>Games · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/games.css">
+@@ -12,17 +12,17 @@
+ <body data-page="games">
+   <header id="site-header"></header>
+   <main class="wrap catalog">
+-    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+-    <h1>Игры</h1>
++    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
++    <h1>Games</h1>
+     <div class="game-list">
+       <a class="paper game-card" href="snake.html">
+         <div class="cover mint">
+           <img src="assets/snake.svg" width="720" height="432" alt="">
+         </div>
+         <div class="game-copy">
+-          <h2>Змейка</h2>
+-          <p>Управляй змейкой стрелками и собери пять английских слов по буквам.</p>
+-          <span class="primary">Играть</span>
++          <h2>Snake</h2>
++          <p>Use the arrows to steer the snake and spell five English words.</p>
++          <span class="primary">Play</span>
+         </div>
+       </a>
+       <section class="paper game-card">
+@@ -31,8 +31,8 @@
+         </div>
+         <div class="game-copy">
+           <h2 lang="en">Vocbuster</h2>
+-          <p>Найди пропущенную букву в каждом слове по подсказке на русском.</p>
+-          <span class="soon">В разработке</span>
++          <p>Use the Russian clues to find the missing letter in each word.</p>
++          <span class="soon">Coming soon</span>
+         </div>
+       </section>
+     </div>
+diff --git a/web_demo/static/index.html b/web_demo/static/index.html
+index c6c3013..2ce2349 100644
+--- a/web_demo/static/index.html
++++ b/web_demo/static/index.html
+@@ -1,9 +1,9 @@
+ <!doctype html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Мой курс · Multilingo</title>
++  <title>My course · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/course.css">
+@@ -13,61 +13,61 @@
+   <header id="site-header"></header>
+   <main class="wrap home">
+     <div class="welcome">
+-      <h1><span id="greeting">Привет!</span> <img src="assets/wave.svg" alt="" width="42" height="42"></h1>
++      <h1><span id="greeting">Hello!</span> <img src="assets/wave.svg" alt="" width="42" height="42"></h1>
+       <div class="language">
+         <img src="assets/flag.svg" alt="" width="24" height="16">
+-        Английский
++        English
+       </div>
+     </div>
+     <section class="hero" aria-labelledby="lesson-title">
+       <div class="hero-copy">
+         <p class="badge"><img class="icon" src="assets/icons/book-open.svg" alt="">
+-          <b id="topic">Мой курс</b></p>
+-        <h2 id="lesson-title">От слов к рассказу</h2>
++          <b id="topic">My course</b></p>
++        <h2 id="lesson-title">From words to stories</h2>
+         <p class="description"></p>
+-        <a class="primary" href="lesson.html" hidden><span id="start">Начать курс</span>
++        <a class="primary" href="lesson.html" hidden><span id="start">Start course</span>
+           <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+       </div>
+-      <img class="traveller" src="assets/london.svg" alt="Кот в наушниках изучает карту Лондона">
++      <img class="traveller" src="assets/london.svg" alt="A cat wearing headphones studies a map of London">
+     </section>
+
+     <section class="syllabus" aria-labelledby="outline-title">
+       <div class="outline-heading">
+-        <h2 id="outline-title">Задания курса</h2>
++        <h2 id="outline-title">Course activities</h2>
+         <div class="completion">
+-          <span id="progress" role="status">Загружаем задания…</span>
+-          <progress id="meter" aria-label="Пройдено заданий" hidden></progress>
++          <span id="progress" role="status">Loading activities…</span>
++          <progress id="meter" aria-label="Completed activities" hidden></progress>
+         </div>
+       </div>
+       <div id="outline"></div>
+     </section>
+
+     <section class="practice" aria-labelledby="practice-title">
+-      <h2 id="practice-title">Практика</h2>
++      <h2 id="practice-title">Practice</h2>
+       <div class="shortcuts">
+         <a class="shortcut sky" href="listening.html">
+           <img class="sticker" src="assets/headphones.svg" alt="">
+           <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
+-          <h3>Аудирование</h3>
+-          <p>ЕГЭ · Задания 1–9</p>
++          <h3>Listening</h3>
++          <p>EGE · Tasks 1–9</p>
+         </a>
+         <a class="shortcut lilac" href="speaking.html">
+           <img class="sticker" src="assets/mic.svg" alt="">
+           <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
+           <h3 lang="en">Speaking</h3>
+-          <p>ЕГЭ · Интервью из пяти вопросов</p>
++          <p>EGE · Five interview questions</p>
+         </a>
+         <a class="shortcut mint" href="vocabulary.html">
+           <img class="sticker" src="assets/cards.svg" alt="">
+           <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
+-          <h3>Словарь</h3>
+-          <p>Слова из уроков</p>
++          <h3>Dictionary</h3>
++          <p>Words from your lessons</p>
+         </a>
+         <a class="shortcut peach" href="games.html">
+           <img class="sticker" src="assets/gamepad.svg" alt="">
+           <span class="circle"><img class="icon" src="assets/icons/arrow-up-right.svg" alt=""></span>
+-          <h3>Игры</h3>
+-          <p>Собирай слова в «Змейке»</p>
++          <h3>Games</h3>
++          <p>Spell words in Snake</p>
+         </a>
+       </div>
+     </section>
+diff --git a/web_demo/static/lesson.html b/web_demo/static/lesson.html
+index 6efb40d..230b4af 100644
+--- a/web_demo/static/lesson.html
++++ b/web_demo/static/lesson.html
+@@ -1,9 +1,9 @@
+ <!doctype html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Задание · Multilingo</title>
++  <title>Task · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/course.css">
+@@ -12,39 +12,39 @@
+ <body data-page="index">
+   <header id="site-header"></header>
+   <main class="wrap narrow">
+-    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Все задания</a>
++    <a class="back" href="index.html#outline-title"><img class="icon" src="assets/icons/arrow-left.svg" alt="">All activities</a>
+     <section class="paper lesson">
+       <div class="lesson-band">
+         <div>
+-          <p class="eyebrow">Мой курс</p>
+-          <h1>Задание</h1>
++          <p class="eyebrow">My course</p>
++          <h1>Task</h1>
+         </div>
+         <img src="assets/london.svg" alt="">
+       </div>
+       <form class="sheet" id="exercise" method="post" autocomplete="off">
+         <fieldset disabled>
+-          <legend>Загружаем задание…</legend>
++          <legend>Loading task…</legend>
+           <p id="passage" lang="en" hidden></p>
+           <div id="answers"></div>
+           <p id="counter" hidden></p>
+         </fieldset>
+         <p class="feedback" role="status"></p>
+         <div class="lesson-actions">
+-          <button class="primary" type="submit" disabled>Проверить</button>
++          <button class="primary" type="submit" disabled>Check answer</button>
+           <a class="primary" id="next" hidden><span></span>
+             <img class="icon" src="assets/icons/arrow-right.svg" alt=""></a>
+-          <a id="skip" hidden>Пропустить</a>
+-          <a id="speaking" href="speaking.html" hidden>Перейти к Speaking</a>
++          <a id="skip" hidden>Skip</a>
++          <a id="speaking" href="speaking.html" hidden>Practise speaking</a>
+         </div>
+         <p id="progress" class="summary" aria-live="polite"></p>
+       </form>
+     </section>
+     <details class="trace">
+-      <summary>Как это работает · запрос и ответ API</summary>
+-      <p>Здесь видны данные текущего задания и последней проверки.</p>
++      <summary>How it works · API request and response</summary>
++      <p>See the current task and the last answer check here.</p>
+       <div class="messages">
+-        <div><h2>Браузер отправил</h2><pre id="request">…</pre></div>
+-        <div><h2>Python вернул</h2><pre id="response">…</pre></div>
++        <div><h2>Request</h2><pre id="request">…</pre></div>
++        <div><h2>Response</h2><pre id="response">…</pre></div>
+       </div>
+     </details>
+   </main>
+diff --git a/web_demo/static/listening.html b/web_demo/static/listening.html
+index 9a6662b..e0555f0 100644
+--- a/web_demo/static/listening.html
++++ b/web_demo/static/listening.html
+@@ -1,9 +1,9 @@
+ <!doctype html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Аудирование · Multilingo</title>
++  <title>Listening · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/listening.css">
+@@ -15,66 +15,66 @@
+   <header id="site-header"></header>
+   <main class="wrap listening">
+     <div class="page-title">
+-      <h1>Аудирование</h1>
+-      <span class="practice-count" id="progress" title="Результаты этой вкладки"></span>
++      <h1>Listening</h1>
++      <span class="practice-count" id="progress" title="Progress in this tab"></span>
+     </div>
+-    <p role="status" id="loading">Загружаем задания…</p>
++    <p role="status" id="loading">Loading exercises…</p>
+     <div id="workbook" hidden>
+       <div class="toolbar">
+-        <div id="blocks" role="group" aria-label="Блок заданий ЕГЭ"></div>
++        <div id="blocks" role="group" aria-label="EGE exam section"></div>
+         <div class="variants">
+-          <button type="button" id="prev" aria-label="Предыдущий вариант"><img class="icon" src="assets/icons/arrow-left.svg" alt=""></button>
+-          <select id="variant" aria-label="Выбери вариант"></select>
+-          <button type="button" id="next" aria-label="Следующий вариант"><img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
++          <button type="button" id="prev" aria-label="Previous set"><img class="icon" src="assets/icons/arrow-left.svg" alt=""></button>
++          <select id="variant" aria-label="Choose a set"></select>
++          <button type="button" id="next" aria-label="Next set"><img class="icon" src="assets/icons/arrow-right.svg" alt=""></button>
+         </div>
+       </div>
+       <div class="workspace">
+         <aside>
+-          <section class="track" aria-label="Запись задания">
++          <section class="track" aria-label="Exercise audio">
+             <img class="headphones" src="assets/headphones.svg" width="132" height="116" alt="">
+             <p class="track-tag" id="track-tag"></p>
+             <h2 id="track-title"></h2>
+             <audio id="track" preload="metadata"></audio>
+-            <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Позиция в записи">
++            <input id="seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Playback position">
+             <div class="times"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
+             <div class="controls">
+-              <button id="restart" title="С начала" aria-label="Слушать с начала">
++              <button id="restart" title="Restart" aria-label="Play from the beginning">
+                 <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></svg>
+               </button>
+-              <button id="backward" aria-label="Назад на 10 секунд">
++              <button id="backward" aria-label="Go back 10 seconds">
+                 <svg viewBox="0 0 26 26"><path d="M9 2 6 6l4 3M6 6a10 10 0 1 1-2 12"/><text x="12" y="19">10</text></svg>
+               </button>
+-              <button id="play" aria-label="Воспроизвести" aria-pressed="false"></button>
+-              <button id="forward" aria-label="Вперёд на 10 секунд">
++              <button id="play" aria-label="Play" aria-pressed="false"></button>
++              <button id="forward" aria-label="Skip ahead 10 seconds">
+                 <svg viewBox="0 0 26 26"><path d="m17 2 3 4-4 3m4-3a10 10 0 1 0 2 12"/><text x="14" y="19">10</text></svg>
+               </button>
+-              <select id="speed" aria-label="Скорость воспроизведения">
+-                <option value="0.75">0,75×</option><option value="1" selected>1×</option>
+-                <option value="1.25">1,25×</option><option value="1.5">1,5×</option>
++              <select id="speed" aria-label="Playback speed">
++                <option value="0.75">0.75×</option><option value="1" selected>1×</option>
++                <option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+               </select>
+             </div>
+             <p class="error" id="audio-error" role="status"></p>
+           </section>
+           <section class="directions">
+-            <h3>Как решать</h3>
++            <h3>How to answer</h3>
+             <p id="guide"></p>
+-            <p class="voice-help">Динамик рядом с фразой озвучит её по-английски.</p>
++            <p class="voice-help">Select the speaker icon next to a sentence to hear it in English.</p>
+             <details>
+-              <summary>Инструкция ЕГЭ</summary>
++              <summary>Exam instructions</summary>
+               <p id="instruction"></p>
+             </details>
+           </section>
+           <div class="actions">
+             <p id="score" role="status" tabindex="-1"></p>
+             <p id="error" class="error" role="alert"></p>
+-            <button type="button" class="primary" id="check">Проверить</button>
+-            <button type="button" class="secondary" id="retry" hidden>Решить ещё раз</button>
++            <button type="button" class="primary" id="check">Check answers</button>
++            <button type="button" class="secondary" id="retry" hidden>Try again</button>
+           </div>
+         </aside>
+         <section class="paper answer-sheet" aria-labelledby="sheet-title">
+           <div class="sheet-head">
+             <div><h2 id="sheet-title"></h2><span id="filled" aria-live="polite"></span></div>
+-            <div id="slots" role="group" aria-label="Ответы по говорящим"></div>
++            <div id="slots" role="group" aria-label="Answers by speaker"></div>
+             <p id="voice-error" class="error" role="status"></p>
+           </div>
+           <div id="rows"></div>
+diff --git a/web_demo/static/snake.html b/web_demo/static/snake.html
+index e7de47e..e380c25 100644
+--- a/web_demo/static/snake.html
++++ b/web_demo/static/snake.html
+@@ -1,9 +1,9 @@
+ <!doctype html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Змейка · Игры · Multilingo</title>
++  <title>Snake · Games · Multilingo</title>
+   <link rel="icon" href="assets/logo.svg">
+   <link rel="stylesheet" href="src/style.css">
+   <link rel="stylesheet" href="src/games.css">
+@@ -12,16 +12,16 @@
+ <body data-page="games">
+   <header id="site-header"></header>
+   <main class="wrap snake-page">
+-    <a class="back" href="games.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Все игры</a>
++    <a class="back" href="games.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">All games</a>
+     <div class="snake-title">
+-      <h1>Змейка</h1>
++      <h1>Snake</h1>
+       <span id="source" hidden></span>
+     </div>
+     <div id="loading" role="status">
+-      <p id="status">Подбираем слова…</p>
++      <p id="status">Choosing words…</p>
+       <div id="recovery" hidden>
+-        <button type="button" class="primary" id="retry">Повторить</button>
+-        <button type="button" id="demo">Пробный раунд</button>
++        <button type="button" class="primary" id="retry">Try again</button>
++        <button type="button" id="demo">Practice round</button>
+       </div>
+     </div>
+     <div id="match" hidden>
+@@ -32,12 +32,12 @@
+           <div class="spelling" lang="en" id="spelling" aria-live="polite"></div>
+           <p id="message" role="status"></p>
+           <div class="actions">
+-            <button type="button" class="primary" id="action">Начать</button>
+-            <button type="button" id="hint">Подсказка</button>
++            <button type="button" class="primary" id="action">Start</button>
++            <button type="button" id="hint">Hint</button>
+           </div>
+         </div>
+         <svg id="field" xmlns="http://www.w3.org/2000/svg" role="img"
+-             aria-label="Игровое поле. Поворачивай змейку стрелками." viewBox="0 0 680 520">
++             aria-label="Game board. Use the arrows to steer the snake." viewBox="0 0 680 520">
+           <defs>
+             <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+               <path d="M0 40V0H40" fill="none" stroke="#abdac3" stroke-width="1.6"/>
+@@ -66,18 +66,18 @@
+           </g>
+           <use id="head" href="#face"/>
+         </svg>
+-        <div class="arrows" role="group" aria-label="Управление змейкой">
+-          <button type="button" data-dir="left" aria-label="Влево">←</button>
+-          <button type="button" data-dir="up" aria-label="Вверх">↑</button>
+-          <button type="button" data-dir="down" aria-label="Вниз">↓</button>
+-          <button type="button" data-dir="right" aria-label="Вправо">→</button>
++        <div class="arrows" role="group" aria-label="Snake controls">
++          <button type="button" data-dir="left" aria-label="Left">←</button>
++          <button type="button" data-dir="up" aria-label="Up">↑</button>
++          <button type="button" data-dir="down" aria-label="Down">↓</button>
++          <button type="button" data-dir="right" aria-label="Right">→</button>
+         </div>
+         <div class="instructions">
+-          <p>Поворачивай стрелками. Собирай буквы по порядку. Ошибка, стена или столкновение с хвостом заканчивают раунд.</p>
+-          <p><kbd>Пробел</kbd> Старт и пауза</p>
++          <p>Use the arrows to steer. Collect the letters in order. The round ends if you pick the wrong letter, hit a wall or run into your tail.</p>
++          <p><kbd>Space</kbd> Start or pause</p>
+         </div>
+       </div>
+-      <p id="dictionary-note" hidden>Для игры со своими словами нужно пять карточек с переводом. <a href="vocabulary.html">Открыть словарь</a></p>
++      <p id="dictionary-note" hidden>To play with your own words, add at least five flashcards with translations. <a href="vocabulary.html">Open dictionary</a></p>
+     </div>
+   </main>
+   <script src="src/api.js"></script>
+diff --git a/web_demo/static/src/header.js b/web_demo/static/src/header.js
+index 571a331..cff4b83 100644
+--- a/web_demo/static/src/header.js
++++ b/web_demo/static/src/header.js
+@@ -1,11 +1,11 @@
+ // Общая шапка.
+ const sections = [
+-  ["index", "Мой курс", "graduation-cap"],
+-  ["listening", "Аудирование", "headphones"],
++  ["index", "My course", "graduation-cap"],
++  ["listening", "Listening", "headphones"],
+   ["speaking", "Speaking", "audio-lines"],
+-  ["vocabulary", "Словарь", "book-open"],
+-  ["cards", "Карточки", "cards"],
+-  ["games", "Игры", "gamepad-2"],
++  ["vocabulary", "Dictionary", "book-open"],
++  ["cards", "Flashcards", "cards"],
++  ["games", "Games", "gamepad-2"],
+ ];
+
+ function showHeader(page) {
+@@ -18,19 +18,19 @@ function showHeader(page) {
+       <a href="index.html" class="brand" lang="en">
+         <img src="assets/logo.svg" alt="" width="43" height="43">Multilingo
+       </a>
+-      <nav aria-label="Разделы курса">
++      <nav aria-label="Course navigation">
+         ${sections.map(([id, title, icon]) => `
+           <a href="${id}.html" ${current(id)}>
+             <img class="icon" src="assets/icons/${icon}.svg" alt="">${title}
+           </a>`).join("")}
+       </nav>
+       <div class="profile-actions">
+-        <a class="profile" href="start.html" ${current("start")} aria-label="Анкета знакомства">
++        <a class="profile" href="start.html" ${current("start")} aria-label="Profile">
+           <img src="assets/avatar.svg" alt="" width="36" height="36">
+-          <span>Анкета</span>
++          <span>Profile</span>
+         </a>
+-        <a id="signin" class="sign-in" href="auth.html">Войти</a>
+-        <button id="logout" type="button" hidden>Выйти</button>
++        <a id="signin" class="sign-in" href="auth.html">Sign in</a>
++        <button id="logout" type="button" hidden>Sign out</button>
+         <p id="account-error" role="alert" hidden></p>
+       </div>
+     </div>`;
+@@ -53,7 +53,7 @@ async function setupAccount() {
+   if (session.mode === "anonymous") return goToPage("auth.html#login");
+   if (session.mode === "guest" && document.body.dataset.page === "start") {
+     const note = document.querySelector("#questions #status");
+-    if (note) note.textContent = "Для примера используй вымышленные данные. Гостевая анкета временная.";
++    if (note) note.textContent = "Use made-up details for this demo. Guest profiles are temporary.";
+   }
+   if (session.mode !== "signed") return;
+
+@@ -67,7 +67,7 @@ async function setupAccount() {
+       await api("/api/auth/logout", { method: "POST" });
+     } catch (error) {
+       if (error.status !== 401) {
+-        accountError.textContent = "Не удалось выйти. Попробуй ещё раз.";
++        accountError.textContent = "Couldn’t sign out. Try again.";
+         accountError.hidden = false;
+         logout.disabled = false;
+         return;
+diff --git a/web_demo/static/src/home.js b/web_demo/static/src/home.js
+index e7136ac..ab0b39c 100644
+--- a/web_demo/static/src/home.js
++++ b/web_demo/static/src/home.js
+@@ -3,7 +3,7 @@ function showSection(section, tasks, next) {
+   const heading = document.createElement("h3");
+   const count = document.createElement("small");
+   const done = tasks.filter(task => task.solved).length;
+-  count.textContent = `${done} из ${tasks.length}`;
++  count.textContent = `${done} of ${tasks.length}`;
+   heading.append(section, count);
+   block.append(heading);
+   for (const task of tasks) {
+@@ -14,10 +14,10 @@ function showSection(section, tasks, next) {
+     mark.textContent = task.solved ? "✓" : task.position;
+     if (task.solved) {
+       link.className = "solved";
+-      link.setAttribute("aria-label", task.title + " — выполнено");
++      link.setAttribute("aria-label", task.title + " — complete");
+     } else if (task === next) {
+       link.className = "resume";
+-      link.setAttribute("aria-label", task.title + " — продолжить отсюда");
++      link.setAttribute("aria-label", task.title + " — resume here");
+     }
+     const arrow = document.createElement("img");
+     arrow.src = "assets/icons/chevron-right.svg";
+@@ -32,25 +32,26 @@ async function loadCourse() {
+   const statusLine = document.querySelector("#progress");
+   try {
+     const tasks = await api("/api/course");
+-    if (!tasks.length) throw new Error("В курсе пока нет заданий.");
++    if (!tasks.length) throw new Error("This course has no activities yet.");
+     const sections = new Map();
+     tasks.forEach((task, i) => {
+       task.position = i + 1;
+-      if (!sections.has(task.section)) sections.set(task.section, []);
+-      sections.get(task.section).push(task);
++      task.section_label ||= task.section;
++      if (!sections.has(task.section_label)) sections.set(task.section_label, []);
++      sections.get(task.section_label).push(task);
+     });
+     const next = tasks.find(task => !task.solved);
+     const done = tasks.filter(task => task.solved).length;
+     const start = document.querySelector("#start");
+-    start.textContent = !next ? "Пройти ещё раз" : done ? "Продолжить курс" : "Начать курс";
++    start.textContent = !next ? "Start again" : done ? "Continue course" : "Start course";
+     start.parentElement.href = "lesson.html?id=" + (next || tasks[0]).exercise_id;
+     start.parentElement.hidden = false;
+     document.querySelector("#topic").textContent = next
+-      ? `${next.section} · Задание ${next.position} из ${tasks.length}` : "Курс пройден";
++      ? `${next.section_label} · Task ${next.position} of ${tasks.length}` : "Course complete";
+     document.querySelector(".description").textContent = next
+-      ? (done ? next.title : "Подбери слова, разберись с грамматикой, прочитай два текста и напиши о своём хобби.")
+-      : "Все задания выполнены. Можно повторить любое из них.";
+-    statusLine.textContent = `Выполнено ${done} из ${tasks.length}`;
++      ? (done ? next.title : "Practise vocabulary and grammar, read two short texts and write about your hobby.")
++      : "You’ve finished all the activities. Choose any one to practise again.";
++    statusLine.textContent = `Completed ${done} of ${tasks.length}`;
+     const meter = document.querySelector("#meter");
+     meter.max = tasks.length;
+     meter.value = done;
+diff --git a/web_demo/static/src/lesson.js b/web_demo/static/src/lesson.js
+index a90cc38..39ae812 100644
+--- a/web_demo/static/src/lesson.js
++++ b/web_demo/static/src/lesson.js
+@@ -41,7 +41,7 @@ function showPairs() {
+     const select = document.createElement("select");
+     select.required = true;
+     select.name = "answer";
+-    select.add(new Option("Выбери перевод", ""));
++    select.add(new Option("Choose a translation", ""));
+     for (const choice of lesson.choices) select.add(new Option(choice.text, choice.id));
+     label.append(term, select);
+     answers.append(label);
+@@ -57,18 +57,18 @@ function showText() {
+   input.required = true;
+   input.maxLength = 1000;
+   input.spellcheck = false;
+-  input.placeholder = "Напиши ответ по-английски";
++  input.placeholder = "Write your answer in English";
+   input.setAttribute("aria-label", input.placeholder);
+   answers.append(input);
+   if (!writing) return;
+   input.rows = 6;
+-  button.textContent = "Проверить объём";
++  button.textContent = "Check word count";
+   const counter = form.querySelector("#counter");
+   counter.hidden = false;
+   input.setAttribute("aria-describedby", "counter");
+   function countWords() {
+     const count = (input.value.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g) || []).length;
+-    counter.textContent = `Слов — ${count}. Проверяем только объём, от ${lesson.min_words} до ${lesson.max_words} слов.`;
++    counter.textContent = `${count} words. Only the word count is checked (${lesson.min_words}–${lesson.max_words} words).`;
+   }
+   input.addEventListener("input", countWords);
+   countWords();
+@@ -77,7 +77,7 @@ function showText() {
+ function showProgress() {
+   const done = tasks.filter(task => task.solved).length;
+   form.querySelector("#progress").textContent = done === tasks.length
+-    ? "Курс пройден!" : `Выполнено заданий — ${done} из ${tasks.length}`;
++    ? "Course complete!" : `Completed ${done} of ${tasks.length}`;
+ }
+
+ async function loadLesson() {
+@@ -87,10 +87,10 @@ async function loadLesson() {
+     const id = new URLSearchParams(location.search).get("id");
+     lesson = id === null ? tasks.find(task => !task.solved) || tasks[0]
+       : tasks.find(task => String(task.exercise_id) === id);
+-    if (!lesson) throw new Error("Выбери задание из списка курса.");
++    if (!lesson) throw new Error("Choose an activity from the course.");
+     const index = tasks.indexOf(lesson);
+     document.querySelector(".eyebrow").textContent =
+-      `${lesson.section} · Задание ${index + 1} из ${tasks.length}`;
++      `${lesson.section_label || lesson.section} · Task ${index + 1} of ${tasks.length}`;
+     document.querySelector("h1").textContent = lesson.title;
+     document.title = lesson.title + " · Multilingo";
+     legend.textContent = lesson.question;
+@@ -106,11 +106,11 @@ async function loadLesson() {
+       ? "lesson.html?id=" + tasks[index + 1].exercise_id : "index.html#outline-title";
+     skipLink.hidden = false;
+     showProgress();
+-    trace("GET /api/course · текущее задание", null, lesson);
++    trace("GET /api/course · current task", null, lesson);
+     fields.disabled = false;
+     button.disabled = false;
+   } catch (error) {
+-    legend.textContent = "Не удалось открыть задание.";
++    legend.textContent = "Couldn’t open the task.";
+     feedback.textContent = error.message;
+     button.hidden = true;
+   }
+@@ -125,7 +125,7 @@ function finishExercise() {
+   button.hidden = true;
+   skipLink.hidden = true;
+   nextLink.href = next ? "lesson.html?id=" + next.exercise_id : "index.html";
+-  nextLink.querySelector("span").textContent = next ? "Дальше" : "К курсу";
++  nextLink.querySelector("span").textContent = next ? "Next" : "Back to course";
+   nextLink.hidden = false;
+   form.querySelector("#speaking").hidden = !!next;
+   showProgress();
+@@ -139,11 +139,11 @@ form.addEventListener("submit", async event => {
+   if (button.disabled || button.hidden) return;
+   const values = new FormData(form).getAll("answer");
+   if (!values.length || values.some(value => !value.trim())) {
+-    feedback.textContent = lesson.kind === "multiple" ? "Отметь верные утверждения." : "Введи ответ.";
++    feedback.textContent = lesson.kind === "multiple" ? "Select all true statements." : "Enter an answer.";
+     return;
+   }
+   if (lesson.kind === "pairs" && new Set(values).size !== values.length) {
+-    feedback.textContent = "Каждый перевод можно выбрать только один раз.";
++    feedback.textContent = "Use each translation only once.";
+     return;
+   }
+   const many = lesson.kind === "pairs" || lesson.kind === "multiple";
+@@ -152,7 +152,7 @@ form.addEventListener("submit", async event => {
+   button.disabled = true;
+   fields.disabled = true;
+   skipLink.hidden = true;
+-  button.textContent = "Проверяем…";
++  button.textContent = "Checking…";
+   try {
+     const result = await api("/api/attempts", { method: "POST", body });
+     trace("POST /api/attempts", body, result);
+diff --git a/web_demo/static/src/listening.js b/web_demo/static/src/listening.js
+index 981f299..82d438a 100644
+--- a/web_demo/static/src/listening.js
++++ b/web_demo/static/src/listening.js
+@@ -2,9 +2,9 @@
+   "use strict";
+   const byId = id => document.getElementById(id);
+   const blocks = {
+-    "1": ["Соответствие", "Кто что сказал?", "Выбери говорящего A–F и нажми на подходящее утверждение. Одно утверждение лишнее."],
+-    "2": ["Диалог", "Верно или нет?", "Для каждого утверждения выбери True, False или Not stated, если в диалоге об этом не сказано."],
+-    "3-9": ["Вопросы", "О чём речь?", "Прослушай запись и выбери один из трёх вариантов для каждого вопроса с 3 по 9."],
++    "1": ["Matching", "Who said what?", "Choose a speaker (A–F), then select the matching statement. One statement is extra."],
++    "2": ["Dialogue", "True or false?", "Choose True or False for each statement. Choose Not stated if the speakers don’t mention it."],
++    "3-9": ["Questions", "What’s the topic?", "Listen to the recording. For each question from 3 to 9, choose one of the three answers."],
+   };
+   const labels = ["1 · True", "2 · False", "3 · Not stated"];
+   const track = byId("track");
+@@ -61,14 +61,14 @@
+     audio.play().catch(() => {
+       if (spoken?.audio !== audio) return;
+       stopLine();
+-      byId("voice-error").textContent = "Не удалось озвучить текст. Запись задания доступна отдельно.";
++      byId("voice-error").textContent = "Couldn’t read this aloud. You can still play the exercise recording.";
+     });
+   }
+
+   function sound(line, text) {
+     const node = button("read", "", () => speak(line, node), false);
+-    node.title = "Озвучить по-английски";
+-    node.setAttribute("aria-label", "Озвучить " + text);
++    node.title = "Read aloud in English";
++    node.setAttribute("aria-label", "Read aloud " + text);
+     node.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>';
+     return node;
+   }
+@@ -93,7 +93,7 @@
+   function showPlaying() {
+     const playing = !track.paused && !track.ended;
+     byId("play").setAttribute("aria-pressed", playing);
+-    byId("play").setAttribute("aria-label", playing ? "Пауза" : "Воспроизвести");
++    byId("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+   }
+
+   function play() {
+@@ -103,7 +103,7 @@
+     track.playbackRate = Number(byId("speed").value);
+     track.play().catch(error => {
+       if (current === task && error.name !== "AbortError")
+-        byId("audio-error").textContent = "Не удалось запустить запись. Нажми ещё раз.";
++        byId("audio-error").textContent = "Couldn’t play the recording. Try again.";
+     });
+   }
+
+@@ -133,13 +133,13 @@
+
+   function navigation() {
+     const passed = catalog.filter(x => saved[x.id]?.best !== undefined).length;
+-    byId("progress").textContent = "Проверено " + passed + " из " + catalog.length;
++    byId("progress").textContent = "Checked " + passed + " of " + catalog.length;
+     const select = byId("variant");
+     select.replaceChildren();
+     catalog.filter(item => item.block === task.block).forEach((item, index) => {
+       const best = saved[item.id]?.best;
+       const mark = best === undefined ? "" : " · " + best + "/" + (item.block === "1" ? 6 : 7);
+-      const option = element("option", "", "Вариант " + (index + 1) + " · № " + item.number + mark);
++      const option = element("option", "", "Set " + (index + 1) + " · No. " + item.number + mark);
+       option.value = item.id;
+       select.append(option);
+     });
+@@ -161,11 +161,17 @@
+     save();
+     navigation();
+     const [, title, guide] = blocks[task.block];
+-    byId("track-tag").textContent = (task.block === "3-9" ? "Задания 3–9" : "Задание " + task.block) + "  ·  ЕГЭ";
++    byId("track-tag").textContent = (task.block === "3-9" ? "Tasks 3–9" : "Task " + task.block) + "  ·  EGE";
+     byId("track-title").textContent = title;
+     byId("guide").textContent = guide;
+-    byId("instruction").textContent = task.instruction;
+-    byId("sheet-title").textContent = task.block === "3-9" ? "Вопросы 3–9" : "Утверждения";
++    const instructions = {
++      "1": "You will hear six speakers twice. Match speakers A–F with statements 1–7. Use each statement once. One statement is extra.",
++      "2": "Listen to the dialogue twice. Decide whether each statement is true, false or not stated in the recording.",
++      "3-9": "Listen to the recording twice. Choose the correct answer (1, 2 or 3) for each question.",
++    };
++    byId("instruction").textContent = /[А-Яа-яЁё]/.test(task.instruction)
++      ? instructions[task.block] : task.instruction;
++    byId("sheet-title").textContent = task.block === "3-9" ? "Questions 3–9" : "Statements";
+     for (const id of ["voice-error", "error", "audio-error"]) byId(id).textContent = "";
+     track.src = taskUrl(task) + "/recording";
+     track.load();
+@@ -204,12 +210,12 @@
+       const slot = button("slot", letter(i), () => { active = i; render(); }, !attempt.result && i === active);
+       slot.append(element("b", "", value || "–"));
+       slot.disabled = !!attempt.result || checking();
+-      slot.setAttribute("aria-label", "Говорящий " + letter(i) + ", " + (value || "ответ не выбран"));
++      slot.setAttribute("aria-label", "Speaker " + letter(i) + ", " + (value || "no answer selected"));
+       if (attempt.result) {
+         const right = attempt.result.correct[i];
+         slot.classList.add(value === right ? "good" : "bad");
+         slot.append(element("span", "", value === right ? "✓" : "→ " + right));
+-        slot.setAttribute("aria-label", slot.getAttribute("aria-label") + ", верно " + right);
++        slot.setAttribute("aria-label", slot.getAttribute("aria-label") + ", correct answer " + right);
+       }
+       group.append(slot);
+     });
+@@ -285,15 +291,15 @@
+     if (slotFocus >= 0) byId("slots").children[slotFocus]?.focus({preventScroll: true});
+     const result = attempt.result;
+     const total = attempt.values.length;
+-    byId("filled").textContent = result ? "Верно " + result.score + " из " + total :
+-      task.block === "1" ? "Говорящий " + letter(active) : "Выбрано " + count() + " из " + total;
++    byId("filled").textContent = result ? "Correct answers · " + result.score + " of " + total :
++      task.block === "1" ? "Speaker " + letter(active) : "Answered " + count() + " of " + total;
+     byId("check").disabled = checking() || count() !== total;
+-    byId("check").textContent = checking() ? "Проверяем…" : result ? "Следующий вариант →" :
+-      count() === total ? "Проверить" : "Проверить · " + count() + " из " + total;
++    byId("check").textContent = checking() ? "Checking…" : result ? "Next set →" :
++      count() === total ? "Check answers" : "Check · " + count() + " of " + total;
+     byId("retry").hidden = !result;
+-    byId("score").textContent = result ? (result.score === total ? "Всё верно!" :
+-      "Верно " + result.score + " из " + total + (task.block === "1" ?
+-        ". Стрелка показывает правильный номер." : ". Правильные варианты отмечены галочкой.")) : "";
++    byId("score").textContent = result ? (result.score === total ? "All correct!" :
++      "Correct answers · " + result.score + " of " + total + (task.block === "1" ?
++        ". Follow each arrow to the correct number." : ". Check marks show the correct answers.")) : "";
+   }
+
+   byId("check").onclick = async () => {
+diff --git a/web_demo/static/src/snake.js b/web_demo/static/src/snake.js
+index 7e84204..06846fd 100644
+--- a/web_demo/static/src/snake.js
++++ b/web_demo/static/src/snake.js
+@@ -36,8 +36,8 @@
+
+   function showWord() {
+     const {word, definition} = game.words[game.index];
+-    $("progress").textContent = "Слово " + (game.index + 1) + " из " + game.words.length;
+-    $("score").textContent = "Счёт " + game.score;
++    $("progress").textContent = "Word " + (game.index + 1) + " of " + game.words.length;
++    $("score").textContent = "Score " + game.score;
+     $("meaning").textContent = definition;
+     const slots = $("spelling");
+     slots.replaceChildren();
+@@ -57,17 +57,17 @@
+     arena.dataset.state = value;
+     const word = game.words[game.index].word.toUpperCase();
+     const reason = {
+-      wall: "Змейка врезалась в стену.",
+-      self: "Змейка задела свой хвост.",
+-      letter: "Вместо " + word[game.step] + " попалась " + game.eaten?.toUpperCase() + ".",
++      wall: "You hit a wall.",
++      self: "You ran into your tail.",
++      letter: "You needed " + word[game.step] + " but picked up " + game.eaten?.toUpperCase() + ".",
+     };
+     const states = {
+-      ready: ["Начать", "Собери слово по подсказке. Змейка поползёт вправо."],
+-      playing: ["Пауза", "Направляй змейку к следующей букве."],
+-      paused: ["Продолжить", "Пауза. Продолжи, когда будешь готов."],
+-      word: ["Следующее слово", "Верно! " + word + ". Приготовься к следующему слову."],
+-      won: ["Новый раунд", "Победа! Все пять слов собраны."],
+-      lost: ["Сыграть ещё раз", reason[game.reason] + " Ответ — " + word + "."],
++      ready: ["Start", "Use the clue to spell the word. The snake starts moving to the right."],
++      playing: ["Pause", "Steer the snake towards the next letter."],
++      paused: ["Resume", "Paused. Resume when you’re ready."],
++      word: ["Next word", "Correct! " + word + ". Get ready for the next word."],
++      won: ["New round", "You win! You spelled all five words."],
++      lost: ["Play again", reason[game.reason] + " The word was " + word + "."],
+     };
+     [action.textContent, $("message").textContent] = states[value];
+     hint.hidden = game.status !== "playing";
+@@ -101,20 +101,20 @@
+     phase = "loading";
+     $("match").hidden = $("source").hidden = $("recovery").hidden = true;
+     $("loading").hidden = false;
+-    $("status").textContent = "Подбираем слова…";
++    $("status").textContent = "Choosing words…";
+     try {
+       const result = await api("/api/games/snake" + (demo ? "?demo=true" : ""));
+       game = engine.create(result.words);
+       ready();
+       const personal = result.source === "personal";
+-      $("source").textContent = personal ? "Мои слова" : "Пробный раунд";
++      $("source").textContent = personal ? "My words" : "Practice round";
+       $("dictionary-note").hidden = personal || demo;
+       $("loading").hidden = true;
+       $("source").hidden = $("match").hidden = false;
+     } catch (error) {
+       game = null;
+       if (error.status === 401) return; // api.js уже направляет на вход.
+-      $("status").textContent = "Не удалось загрузить слова. Попробуй ещё раз.";
++      $("status").textContent = "Couldn’t load the words. Try again.";
+       $("recovery").hidden = false;
+       $("demo").hidden = demo;
+     }

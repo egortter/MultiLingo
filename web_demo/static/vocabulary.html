@@ -1,49 +1,138 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Словарь · Multilingo</title>
+  <title>Dictionary · Multilingo</title>
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/vocabulary.css">
   <script defer src="src/header.js"></script>
 </head>
 <body data-page="vocabulary">
   <header id="site-header"></header>
-  <main class="wrap narrow">
-    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">Мой курс</a>
+  <main class="wrap dictionary">
+    <a class="back" href="index.html"><img class="icon" src="assets/icons/arrow-left.svg" alt="">My course</a>
     <section class="paper vocabulary">
       <div class="lesson-band mint">
         <div>
-          <p class="eyebrow">Урок 1 · A day in London</p>
-          <h1>Словарь</h1>
+          <h1>My dictionary <span class="count" id="word-count" hidden></span></h1>
+          <p>Save words and listen to their pronunciation.</p>
         </div>
-        <img src="assets/cards.svg" alt="">
+        <div class="word-actions">
+          <button type="button" class="primary" id="open-add" aria-expanded="false" aria-controls="word-editor">
+            <span aria-hidden="true">＋</span> Add a word
+          </button>
+          <a href="cards.html" class="primary">
+            <img class="icon" src="assets/icons/cards.svg" alt="">Flashcards
+          </a>
+        </div>
       </div>
-      <p class="sheet" id="status">Загружаем словарь…</p>
-      <div class="sheet" id="vocabulary" hidden>
-        <h2>Уже изучены</h2>
-        <dl class="words" id="learned"></dl>
-        <h2>Впереди</h2>
-        <dl class="words" id="upcoming"></dl>
+      <div class="sheet">
+        <div id="word-editor" data-private hidden>
+          <form id="word-form" novalidate>
+            <div class="word-heading">
+              <label for="new-word">English word</label>
+              <button id="cancel-word" type="button">Cancel</button>
+            </div>
+            <div class="word-controls">
+              <input id="new-word" lang="en" type="text" placeholder="journey" autocomplete="off"
+                     autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"
+                     aria-describedby="word-hint word-status" required>
+              <button id="word-mic" type="button" aria-pressed="false">
+                <img class="icon" src="assets/icons/mic.svg" alt="">
+                <span id="mic-label">Speak</span>
+              </button>
+              <button id="save-word" class="primary" type="submit">Add</button>
+            </div>
+            <p id="word-hint">Type a word or say it aloud. We send up to 5 seconds of audio to the server for transcription.</p>
+          </form>
+        </div>
+        <p id="word-status" role="status" data-private></p>
+        <p id="status" role="status">Loading your dictionary…</p>
+        <div id="empty" hidden>
+          <h2>Add your first word</h2>
+          <p>Select “Add a word” to type or speak. You can also highlight a word in a <a href="lesson.html">lesson</a> and select “Save word”.</p>
+        </div>
+        <table class="entries" id="vocabulary" aria-label="Saved words" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Word</th>
+              <th scope="col">Translation</th>
+              <th scope="col">Definition</th>
+            </tr>
+          </thead>
+          <tbody id="words"></tbody>
+        </table>
+        <div class="pager" id="words-pages" hidden>
+          <button type="button" id="words-prev" aria-label="Previous page · Saved words">
+            <img class="icon" src="assets/icons/arrow-left.svg" alt=""> Previous
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" id="words-next" aria-label="Next page · Saved words">
+            Next <img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="paper vocabulary" id="discovery" hidden>
+      <div class="sheet">
+        <div class="discover-title">
+          <img src="assets/cards.svg" alt="">
+          <div>
+            <h2>Suggested words <span class="count" id="relative-count"></span></h2>
+            <p>Choose words to add to your dictionary.</p>
+          </div>
+        </div>
+        <p id="add-status" role="status"></p>
+        <p id="no-relatives" hidden>Save a word to get new suggestions.</p>
+        <table class="entries" id="suggestions" aria-label="Suggested words" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Word</th>
+              <th scope="col">Translation</th>
+              <th scope="col">Definition</th>
+            </tr>
+          </thead>
+          <tbody id="relatives"></tbody>
+        </table>
+        <div class="pager" id="relatives-pages" hidden>
+          <button type="button" id="relatives-prev" aria-label="Previous page · Suggested words">
+            <img class="icon" src="assets/icons/arrow-left.svg" alt=""> Previous
+          </button>
+          <span aria-live="polite"></span>
+          <button type="button" id="relatives-next" aria-label="Next page · Suggested words">
+            Next <img class="icon" src="assets/icons/arrow-right.svg" alt="">
+          </button>
+        </div>
       </div>
     </section>
   </main>
   <template id="word-row">
-    <div>
-      <dt>
-        <button type="button" class="pronounce" aria-pressed="false">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
-          </svg>
-        </button>
-        <span lang="en"></span>
-      </dt>
-      <dd><span></span><small role="status"></small></dd>
-    </div>
+    <tr>
+      <td>
+        <div class="entry-word">
+          <button type="button" class="pronounce" aria-pressed="false">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9h4l5-4v14l-5-4H3z M16 9a4.5 4.5 0 0 1 0 6 M19 6a9 9 0 0 1 0 12"/>
+            </svg>
+          </button>
+          <span lang="en"></span>
+        </div>
+        <button type="button" data-add hidden><span aria-hidden="true">＋</span> Save word</button>
+        <small role="status"></small>
+      </td>
+      <td><span class="entry-label" aria-hidden="true">Translation</span><span class="translation" lang="ru"></span></td>
+      <td><span class="entry-label" aria-hidden="true">Definition</span><span class="meaning" lang="en"></span>
+        <span class="loading" hidden>Loading…</span>
+        <button type="button" data-retry hidden>Retry</button>
+      </td>
+    </tr>
   </template>
   <script src="src/api.js"></script>
+  <script src="src/paging.js"></script>
   <script src="src/vocabulary.js"></script>
+  <script src="src/add-word.js"></script>
 </body>
 </html>

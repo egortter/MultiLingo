@@ -41,7 +41,7 @@ function showPairs() {
     const select = document.createElement("select");
     select.required = true;
     select.name = "answer";
-    select.add(new Option("Выбери перевод", ""));
+    select.add(new Option("Choose a translation", ""));
     for (const choice of lesson.choices) select.add(new Option(choice.text, choice.id));
     label.append(term, select);
     answers.append(label);
@@ -57,18 +57,18 @@ function showText() {
   input.required = true;
   input.maxLength = 1000;
   input.spellcheck = false;
-  input.placeholder = "Напиши ответ по-английски";
+  input.placeholder = "Write your answer in English";
   input.setAttribute("aria-label", input.placeholder);
   answers.append(input);
   if (!writing) return;
   input.rows = 6;
-  button.textContent = "Проверить объём";
+  button.textContent = "Check word count";
   const counter = form.querySelector("#counter");
   counter.hidden = false;
   input.setAttribute("aria-describedby", "counter");
   function countWords() {
     const count = (input.value.match(/[a-zA-Z]+(?:['’-][a-zA-Z]+)*/g) || []).length;
-    counter.textContent = `Слов — ${count}. Проверяем только объём, от ${lesson.min_words} до ${lesson.max_words} слов.`;
+    counter.textContent = `${count} words. Only the word count is checked (${lesson.min_words}–${lesson.max_words} words).`;
   }
   input.addEventListener("input", countWords);
   countWords();
@@ -77,7 +77,7 @@ function showText() {
 function showProgress() {
   const done = tasks.filter(task => task.solved).length;
   form.querySelector("#progress").textContent = done === tasks.length
-    ? "Курс пройден!" : `Выполнено заданий — ${done} из ${tasks.length}`;
+    ? "Course complete!" : `Completed ${done} of ${tasks.length}`;
 }
 
 async function loadLesson() {
@@ -87,10 +87,10 @@ async function loadLesson() {
     const id = new URLSearchParams(location.search).get("id");
     lesson = id === null ? tasks.find(task => !task.solved) || tasks[0]
       : tasks.find(task => String(task.exercise_id) === id);
-    if (!lesson) throw new Error("Выбери задание из списка курса.");
+    if (!lesson) throw new Error("Choose an activity from the course.");
     const index = tasks.indexOf(lesson);
     document.querySelector(".eyebrow").textContent =
-      `${lesson.section} · Задание ${index + 1} из ${tasks.length}`;
+      `${lesson.section_label || lesson.section} · Task ${index + 1} of ${tasks.length}`;
     document.querySelector("h1").textContent = lesson.title;
     document.title = lesson.title + " · Multilingo";
     legend.textContent = lesson.question;
@@ -106,11 +106,11 @@ async function loadLesson() {
       ? "lesson.html?id=" + tasks[index + 1].exercise_id : "index.html#outline-title";
     skipLink.hidden = false;
     showProgress();
-    trace("GET /api/course · текущее задание", null, lesson);
+    trace("GET /api/course · current task", null, lesson);
     fields.disabled = false;
     button.disabled = false;
   } catch (error) {
-    legend.textContent = "Не удалось открыть задание.";
+    legend.textContent = "Couldn’t open the task.";
     feedback.textContent = error.message;
     button.hidden = true;
   }
@@ -125,7 +125,7 @@ function finishExercise() {
   button.hidden = true;
   skipLink.hidden = true;
   nextLink.href = next ? "lesson.html?id=" + next.exercise_id : "index.html";
-  nextLink.querySelector("span").textContent = next ? "Дальше" : "К курсу";
+  nextLink.querySelector("span").textContent = next ? "Next" : "Back to course";
   nextLink.hidden = false;
   form.querySelector("#speaking").hidden = !!next;
   showProgress();
@@ -139,11 +139,11 @@ form.addEventListener("submit", async event => {
   if (button.disabled || button.hidden) return;
   const values = new FormData(form).getAll("answer");
   if (!values.length || values.some(value => !value.trim())) {
-    feedback.textContent = lesson.kind === "multiple" ? "Отметь верные утверждения." : "Введи ответ.";
+    feedback.textContent = lesson.kind === "multiple" ? "Select all true statements." : "Enter an answer.";
     return;
   }
   if (lesson.kind === "pairs" && new Set(values).size !== values.length) {
-    feedback.textContent = "Каждый перевод можно выбрать только один раз.";
+    feedback.textContent = "Use each translation only once.";
     return;
   }
   const many = lesson.kind === "pairs" || lesson.kind === "multiple";
@@ -152,7 +152,7 @@ form.addEventListener("submit", async event => {
   button.disabled = true;
   fields.disabled = true;
   skipLink.hidden = true;
-  button.textContent = "Проверяем…";
+  button.textContent = "Checking…";
   try {
     const result = await api("/api/attempts", { method: "POST", body });
     trace("POST /api/attempts", body, result);

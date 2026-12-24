@@ -25,7 +25,38 @@
 
 ### Словарь
 
-Нажми на динамик рядом со словом. Повторное нажатие остановит звук. В [vocabulary.js](static/src/vocabulary.js) кнопка запрашивает, например, `GET /api/vocabulary/audio?word=bridge`. Сервер ищет слово в обеих группах `get_words(user_id)`. При первом запросе [voice.py](parts/voice.py) вызывает `text_to_speech` из [Audio/script_tts.py](../Audio/script_tts.py), читает WAV по возвращённому пути и удаляет временный файл. В браузер приходит сам звук. Недавние записи остаются в памяти сервера.
+В уроке, аудировании или словаре выдели английское слово и нажми «Озвучить», «Перевести» или «В словарь». Для фразы доступны первые две кнопки. Внизу страницы есть кандидаты для пополнения словаря. Кнопка динамика рядом с сохранённым словом запускает и останавливает озвучку.
+
+Меню [selection.js](static/src/selection.js) отправляет выделение только при нажатии. Озвучка использует `Audio.script_tts.text_to_speech`. Для перевода и добавления сервер передаёт текст учебному шлюзу через функции Аяза. При добавлении его модуль также запрашивает родственные слова у Datamuse. Не выделяй личные данные.
+
+Для локального запуска нужны `web_demo`, `vocabulary`, `app`, `cloud_ru`, `eng_games` и для звука `Audio`. В выборочной копии используй `git sparse-checkout add vocabulary app cloud_ru eng_games` и установи зависимости из `web_demo/requirements.txt`. Проверил подключение с модулями из `3aea3d1`. Файл `vocabulary/dictionary.db` из репозитория сайт не использует. Запускай `python app.py` из `web_demo`.
+
+Идентификатор ученика берётся из сеанса. В [dictionary_service.py](dictionary_service.py) вызываются функции из `vocabulary/main.py`. Для учётных записей действует ограничение `UNIQUE(user_id, word)`. Одно и то же слово может быть у нескольких учеников.
+
+- `GET /api/vocabulary` возвращает сохранённые слова из `cards` и ещё не добавленные варианты из `relatives`. Передаём строку в `POST /api/vocabulary/details` как `{"word":"time"}`. Пример берём из `get_sentence_api`. Для кандидатов с недостающими данными вызываем `get_everything` один раз и сохраняем результат в `relatives`. При запуске сервер добавляет недостающие столбцы `meaning` и `translation` без пересоздания таблицы. В словарь при просмотре ничего не добавляется.
+- Кнопка «В словарь» у кандидата отправляет `POST /api/vocabulary` с `{"text":"time","relative":true}`. Сервер проверяет принадлежность слова к списку ученика.
+- Страница [карточек](static/cards.html) запрашивает `GET /api/cards`. Поле `total` показывает размер словаря, а `cards` содержит только результат `get_cards(user_id)` к повторению. После переворота карточки выбираем от 1 (очень сложно) до 4 (очень просто). Запрос `POST /api/cards/answer` с `{"word":"time","level":3}` вызывает `answer_card(word, level, user_id)`. Если карточка уже оценена в другой вкладке, сервер вернёт 409 и страница перечитает очередь.
+- В All words доступны все сохранённые слова из `GET /api/vocabulary`. Листание кнопками, стрелками ← → и свайпами не меняет расписание. Когда очередь Due now пуста, автоматически открывается All words.
+- [Word Blast](static/wordblast.html) использует `GET /api/games/wordblast?level=1` с уровнями 1–3. Игра получает пять слов через `eng_games.functionworldblast.get_words_for_wordblast`. Если подходящих слов меньше пяти, доступен учебный набор. Очки действуют в пределах раунда.
+- [Шаблоны заданий с примерами Open UI](../docs/open-ui-multilingo.md) для карточек, игры и сохранения слова.
+
+Проверка на Linux в окружении словаря из корня проекта — `python -I -B web_demo/check_flashcards.py`. Тест использует временные файлы и подменяет сетевые запросы. Для интерфейса нужны Node 24 и jsdom. Запусти `node --test tests/cards-ui.test.cjs tests/vocabulary-ui.test.cjs`.
+
+В режиме входа таблицы `cards` и `relatives` находятся в общей базе рядом с `users`. Путь на сайте — `/var/lib/multilingo-web/site.sqlite3`. В программе [просмотра базы](../ops/inspect_db.py) доступны команды `.words`, `cards` и `relatives`. Попробуй запросы по одной строке.
+
+```sql
+SELECT user_id, word, translation, meaning, next_due_at FROM cards ORDER BY id DESC LIMIT 20;
+SELECT user_id, word, frequency_rank FROM relatives ORDER BY frequency_rank DESC LIMIT 20;
+SELECT u.id, COUNT(c.id) AS words FROM users u LEFT JOIN cards c ON c.user_id = u.id GROUP BY u.id;
+```
+
+В `parts/word_store.py` сайт читает строки одного ученика и передаёт их службе словаря. Функции Аяза работают с ними в памяти. Сайт записывает ответ короткой транзакцией, поэтому ожидание модели не блокирует другие записи. Генерируемые примеры не хранятся в таблице. Проверки с временной БД и гости не меняют рабочие данные.
+
+В новой установке `accounts.initialize` создаёт обе таблицы. Для перехода со старых файлов `account-<id>.sqlite3` сначала останови запись и сделай проверенные резервные копии обеих баз. Однократно выполни на остановленном сайте `python3 -I -B web_demo/migrate_words.py ПУТЬ_К_SITE_SQLITE3 КАТАЛОГ_СТАРЫХ_СЛОВАРЕЙ`. Скрипт проверяет владельцев, сохранённые значения и расписание, отказывается переносить поверх непустых таблиц. После перехода достаточно общего резервного копирования сайта. Старый `multilingo-words-backup.timer` обслуживал только раздельные файлы.
+
+Для одного ученика повторное добавление того же слова получает результат текущей операции. Если заняты все три места для длительных запросов или сохраняется другое слово этого ученика, API возвращает 429. Запрос можно повторить вручную.
+
+Для размещения на Linux предусмотрен [multilingo-words.service](multilingo-words.service). В отдельном каталоге `/opt/multilingo-words` нужны окружение `venv` с requests и python-dotenv, файлы `web_demo/dictionary_service.py` и `web_demo/parts/word_store.py`, проверенные модули `vocabulary/{main,words,ai,db_Vocabulary,repetition}.py`, `app/{__init__,db}.py` и `cloud_ru/{__init__,access,client,endpoint}.py`. Служба принимает только локальные запросы от пользователя `multilingo-web`. Передай сайту `MULTILINGO_WORDS_SOCKET=/run/multilingo-words/words.sock`. Самому сайту доступ в интернет не требуется.
 
 ### Speaking
 
@@ -63,16 +94,17 @@
 | Курс и проверка | `course.py` — `get_course`, `check_answer` | `GET /api/course`, `POST /api/attempts` | `home.js`, `lesson.js` |
 | Анкета | `data.py` — `get_profile`, `save_profile` | `GET /api/me`, `PUT /api/me` | `start.js` |
 | История | `data.py` — `save_attempt`, `get_progress` | `POST /api/attempts`, `GET /api/me/progress` | `lesson.js`, `home.js` |
-| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
+| Словарь | `vocabulary.py` — `get_words`, `voice.py` — `synthesize` | `GET /api/vocabulary`, `POST /api/vocabulary`, `POST /api/vocabulary/details`, `POST /api/selection/translate`, `POST /api/selection/audio`, `GET /api/vocabulary/audio?word=bridge` | `vocabulary.js` |
+| Карточки | `vocabulary.py` — `cards`, `answer_card` | `GET /api/cards`, `POST /api/cards/answer` | `cards.js` |
 | Speaking | `speaking.py` — `interviews`, `get_prompt` | `GET /api/speaking/interviews`, `GET /api/speaking` | `speaking.js` |
-| Игры | `games.py` — `get_round` | `GET /api/games/round` | `games.js` |
+| Игры | `games.py` — `snake_round`, `wordblast_round` | `GET /api/games/snake`, `GET /api/games/wordblast` | `snake.js`, `wordblast.js` |
 
-Например, попробуй добавить в список `upcoming` внутри `get_words` элемент `{"word": "train", "meaning": "поезд"}`. После перезапуска приложения слово появится в разделе «Впереди». Чтобы проверить ответ Python отдельно от страницы, открой [словарь в JSON](http://127.0.0.1:8000/api/vocabulary).
+Для проверки открой [словарь в JSON](http://127.0.0.1:8000/api/vocabulary) в той же вкладке после добавления слова.
 
 ## Границы примера
 
 - При локальном запуске по умолчанию анкета и попытки хранятся в памяти до перезапуска. В [режиме с аккаунтами](../docs/accounts.md) результаты привязаны к ученику в SQLite.
-- Без дополнительных зависимостей доступны текст задания и остальные страницы. В играх подключены данные раунда, игровая механика остаётся макетом.
+- Без дополнительных зависимостей доступны текст задания и остальные страницы. В Snake и Word Blast первые раунды доступны с учебным набором.
 - Папка `static/` доступна браузеру. Держи ключи, файлы доступа и базы вне неё. Для озвучки и распознавания нужны локальные модели.
 
 Для проверки API установи `httpx` в то же окружение и выполни в папке `web_demo` команду `python -m unittest -v` тем же интерпретатором. Для проверки озвучки и распознавания с установленными моделями задай перед запуском тестов переменную окружения `MULTILINGO_TEST_AUDIO=1`.

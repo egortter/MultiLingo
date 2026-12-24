@@ -11,6 +11,11 @@ from app import app, voice
 
 class VocabularyAudioTests(unittest.TestCase):
     def setUp(self):
+        cards = patch("app.vocabulary.get_words", return_value={"cards": [
+            {"word": "station", "meaning": "A place for trains.", "translation": "станция"}
+        ]})
+        cards.start()
+        self.addCleanup(cards.stop)
         self.student = TestClient(app)
         self.addCleanup(self.student.close)
 
@@ -18,22 +23,18 @@ class VocabularyAudioTests(unittest.TestCase):
         return self.student.get("/api/vocabulary/audio", params={"word": word})
 
     @patch("app.voice.synthesize", return_value=b"RIFF-test-WAVE")
-    def test_both_groups(self, synthesize):
-        words = self.student.get("/api/vocabulary").json()
-        for group in ("learned", "upcoming"):
-            word = words[group][0]["word"]
-            with self.subTest(word=word):
-                result = self.listen(word)
-                self.assertEqual(result.status_code, 200)
-                self.assertEqual(result.headers["content-type"], "audio/wav")
-                self.assertEqual(result.content, synthesize.return_value)
-                synthesize.assert_called_once_with(word)
-                synthesize.reset_mock()
+    def test_saved_word(self, synthesize):
+        word = self.student.get("/api/vocabulary").json()["cards"][0]["word"]
+        result = self.listen(word)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.headers["content-type"], "audio/wav")
+        self.assertEqual(result.content, synthesize.return_value)
+        synthesize.assert_called_once_with(word)
         self.assertEqual(self.student.get("/api/me/progress").json()["attempts"], 0)
 
     @patch("app.voice.synthesize")
     def test_only_current_dictionary(self, synthesize):
-        with patch("app.vocabulary.get_words", return_value={"learned": [], "upcoming": []}):
+        with patch("app.vocabulary.get_words", return_value={"cards": []}):
             self.assertEqual(self.listen("station").status_code, 404)
         self.assertEqual(self.listen("../output.wav").status_code, 404)
         self.assertEqual(self.student.get("/api/vocabulary/audio").status_code, 422)

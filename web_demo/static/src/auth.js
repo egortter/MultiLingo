@@ -11,10 +11,10 @@ const links = document.querySelectorAll(".modes a");
 if (location.hostname === "localhost" && location.port === "18761") {
   const note = document.createElement("p");
   note.className = "preview";
-  note.textContent = "Проверка входа. Используй вымышленные данные. После остановки теста они удалятся.";
+  note.textContent = "Sign-in test. Use made-up details. We’ll delete them when the test ends.";
   form.before(note);
   document.querySelector(".postcard-copy").textContent =
-    "Придумай отдельный тестовый пароль, который ты больше нигде не используешь.";
+    "Choose a test password you don’t use anywhere else.";
   login.autocomplete = "off";
 }
 let register = false;
@@ -36,7 +36,7 @@ function controls() {
 function visible(show) {
   password.type = confirmation.type = show ? "text" : "password";
   toggle.setAttribute("aria-pressed", String(show));
-  toggle.setAttribute("aria-label", show ? "Скрыть пароль" : "Показать пароль");
+  toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
 }
 
 function clearPasswords() {
@@ -50,18 +50,18 @@ function showMode() {
     if ((link.hash === "#register") === register) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  document.title = (register ? "Регистрация" : "Вход") + " · Multilingo";
-  document.querySelector("#account-title").textContent = register ? "Создай аккаунт" : "С возвращением!";
+  document.title = (register ? "Sign up" : "Sign in") + " · Multilingo";
+  document.querySelector("#account-title").textContent = register ? "Create an account" : "Welcome back!";
   document.querySelector("#confirmation").hidden = !register;
   confirmation.required = register;
   if (ready) password.autocomplete = register ? "new-password" : "current-password";
-  password.placeholder = register ? "Придумай пароль" : "Введи пароль";
-  submit.querySelector("span").textContent = register ? "Создать аккаунт" : "Войти";
+  password.placeholder = register ? "Create a password" : "Enter your password";
+  submit.querySelector("span").textContent = register ? "Create account" : "Sign in";
   guestLink.href = register ? "start.html" : "index.html";
-  guestLink.querySelector("span").textContent = register ? "Посмотреть анкету" : "Продолжить как гость";
+  guestLink.querySelector("span").textContent = register ? "Preview profile questions" : "Continue as a guest";
   clearPasswords();
   for (const field of [login, password, confirmation]) field.removeAttribute("aria-invalid");
-  if (ready) tell(register ? "Выбери псевдоним и пароль от 10 символов. Почта не нужна." : "");
+  if (ready) tell(register ? "Choose a username and a password with at least 10 characters. No email needed." : "");
   controls();
 }
 
@@ -77,13 +77,13 @@ toggle.onclick = () => visible(password.type === "password");
 
 async function enterCourse() {
   const profile = await api("/api/me");
-  if (!profile || Array.isArray(profile) || typeof profile !== "object") throw new Error("Нет анкеты");
+  if (!profile || Array.isArray(profile) || typeof profile !== "object") throw new Error("Profile unavailable");
   goToPage(Object.keys(profile).length ? "index.html" : "start.html");
 }
 
 async function checkAccess() {
   retry.hidden = true;
-  tell("Проверяем доступ…");
+  tell("Checking your sign-in status…");
   try {
     const session = await getSession();
     if (session.mode === "signed") return await enterCourse();
@@ -92,7 +92,7 @@ async function checkAccess() {
       password.autocomplete = confirmation.autocomplete = "off";
       submit.hidden = true;
       guestLink.hidden = document.querySelector("#course-link").hidden = false;
-      tell("Сейчас можно заниматься как гость. Это пример формы, вводить пароль пока не нужно.", "preview");
+      tell("You can study as a guest. This form is a preview, so you won’t need a password.", "preview");
       return;
     }
     ready = true;
@@ -100,7 +100,7 @@ async function checkAccess() {
   } catch {
     submit.hidden = true;
     retry.hidden = false;
-    tell("Не удалось проверить вход. Проверь подключение и попробуй ещё раз.", "problem");
+    tell("We couldn’t check your sign-in status. Check your connection and try again.", "problem");
   }
 }
 
@@ -115,18 +115,18 @@ form.onsubmit = async event => {
   if (!ready || busy) return;
   const name = login.value.trim();
   for (const field of [login, password, confirmation]) field.removeAttribute("aria-invalid");
-  if (!name) return invalid(login, "Введи логин.");
-  if (name.includes("@")) return invalid(login, "Введи псевдоним без адреса почты.");
-  if (!password.value) return invalid(password, "Введи пароль.");
+  if (!name) return invalid(login, "Enter your username.");
+  if (name.includes("@")) return invalid(login, "Enter a username without an @ sign.");
+  if (!password.value) return invalid(password, "Enter your password.");
   if (register && Array.from(password.value).length < 10) {
-    return invalid(password, "Для регистрации нужно не менее 10 символов.");
+    return invalid(password, "Your password must be at least 10 characters long.");
   }
   if (register && password.value !== confirmation.value) {
-    return invalid(confirmation, "Пароли не совпадают. Повтори пароль.");
+    return invalid(confirmation, "The passwords don’t match. Enter your password again.");
   }
   busy = true;
   controls();
-  tell(register ? "Создаём аккаунт…" : "Входим…");
+  tell(register ? "Creating your account…" : "Signing in…");
   try {
     await api(register ? "/api/auth/register" : "/api/auth/login", {
       method: "POST", body: { login: name, password: password.value },
@@ -135,7 +135,7 @@ form.onsubmit = async event => {
     // Не повторяем создание аккаунта при сбое проверки cookie или загрузки анкеты.
     ready = false;
     const session = await getSession();
-    if (session.mode !== "signed") throw new Error("Сеанс не подтверждён");
+    if (session.mode !== "signed") throw new Error("Session unconfirmed");
     if (register) goToPage("start.html");
     else await enterCourse();
   } catch (error) {
@@ -145,18 +145,18 @@ form.onsubmit = async event => {
       retry.hidden = false;
       history.replaceState(null, "", "#login");
       showMode();
-      tell("Не удалось открыть профиль. Проверь, что cookie разрешены, и повтори вход.", "problem");
+      tell("We couldn’t open your profile. Make sure cookies are enabled and sign in again.", "problem");
     } else {
       const hints = {
-        401: "Неверный логин или пароль.",
-        409: "Этот логин уже занят. Попробуй другой.",
-        422: "Проверь, что логин и пароль соответствуют требованиям.",
-        429: "Слишком много попыток. Попробуй чуть позже.",
+        401: "Incorrect username or password.",
+        409: "That username is taken. Try another one.",
+        422: "Check that your username and password meet the requirements.",
+        429: "Too many attempts. Try again later.",
         503: register
-          ? "Сервер не открыл сеанс. Аккаунт мог сохраниться. Позже попробуй войти с тем же логином."
-          : "Не удалось открыть сеанс. Попробуй войти позже.",
+          ? "We couldn’t sign you in. Your account may have been created. Try signing in later with the same username."
+          : "We couldn’t sign you in. Try again later.",
       };
-      tell(hints[error.status] || "Не удалось связаться с сервером. Попробуй ещё раз.", "problem");
+      tell(hints[error.status] || "We couldn’t reach the server. Try again.", "problem");
     }
   } finally {
     busy = false;

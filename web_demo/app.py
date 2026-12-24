@@ -1,17 +1,21 @@
 """Локальный пример. Откройте http://127.0.0.1:8000/lesson.html после запуска."""
 from pathlib import Path
+import re
+from threading import BoundedSemaphore
 from secrets import token_urlsafe
 from tempfile import SpooledTemporaryFile
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Query, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from parts import course, data, games, speaking, vocabulary, voice
+from parts import course, data, games, listening, speaking, vocabulary, voice
 
 app = FastAPI(title="MultiLingo · учебный пример")
+app.include_router(listening.router)
 sessions = {}
 
 
@@ -94,9 +98,100 @@ def update_profile(profile: Profile, user_id: int = Depends(current_user)):
     return {"saved": True}
 
 
+class Selection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(strict=True, min_length=1, max_length=240)
+
+    @field_validator("text")
+    @classmethod
+    def english(cls, value):
+        text = " ".join(value.split()).translate(str.maketrans("’‘‐‑", "''--"))
+        if not re.search("[A-Za-z]", text) or not re.fullmatch(r"""[a-zA-Z0-9 ,.!?;:'"()&…–—-]+""", text):
+            raise ValueError("Выдели английский текст.")
+        return text
+
+
+@app.exception_handler(vocabulary.Unavailable)
+async def vocabulary_error(request, error):
+    busy = isinstance(error, vocabulary.Busy)
+    message = ("Словарь занят. Подожди несколько секунд и попробуй ещё раз." if busy
+               else "Словарь временно недоступен. Попробуй ещё раз.")
+    return JSONResponse({"detail": message}, status_code=429 if busy else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/vocabulary")
 def words(user_id: int = Depends(current_user)):
     return vocabulary.get_words(user_id)
+
+
+class Addition(Selection):
+    relative: bool = Field(False, strict=True)
+
+
+class DictionaryWord(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    word: str = Field(strict=True, min_length=1, max_length=240)
+
+
+class WordDetails(DictionaryWord):
+    include_example: bool = Field(True, strict=True)
+
+
+class CardAnswer(DictionaryWord):
+    level: int = Field(strict=True, ge=1, le=4)
+
+
+@app.exception_handler(vocabulary.MissingWord)
+async def missing_word(request, error):
+    return JSONResponse({"detail": "Этого слова нет в твоём списке."}, status_code=404)
+
+
+@app.post("/api/vocabulary/details")
+def word_details(item: WordDetails, user_id: int = Depends(current_user)):
+    return vocabulary.details(item.word, user_id, item.include_example)
+
+
+@app.get("/api/cards")
+def review_cards(user_id: int = Depends(current_user)):
+    return vocabulary.cards(user_id)
+
+
+@app.post("/api/cards/answer")
+def rate_card(item: CardAnswer, user_id: int = Depends(current_user)):
+    result = vocabulary.answer_card(item.word, item.level, user_id)
+    if not result["saved"]:
+        raise HTTPException(409, "Этой карточки уже нет в очереди на повторение.")
+    return result
+
+
+@app.post("/api/vocabulary")
+def add_to_vocabulary(selection: Addition, user_id: int = Depends(current_user)):
+    if selection.relative:
+        return vocabulary.add_word(selection.text, user_id, relative=True)
+    word = selection.text.strip(" .,!?;:'\"()…")
+    if len(word) > 64 or not re.fullmatch("[a-zA-Z]+(?:['-][a-zA-Z]+)*", word):
+        raise HTTPException(422, "В словарь можно добавить только одно слово.")
+    return vocabulary.add_word(word.lower(), user_id)
+
+
+@app.post("/api/selection/translate")
+def translate_selection(selection: Selection, user_id: int = Depends(current_user)):
+    return vocabulary.translate(selection.text, user_id)
+
+
+_audio_slots = BoundedSemaphore(2)
+
+
+@app.post("/api/selection/audio")
+def pronounce_selection(selection: Selection, user_id: int = Depends(current_user)):
+    if not _audio_slots.acquire(blocking=False):
+        raise HTTPException(429, "Озвучка занята. Попробуй чуть позже.")
+    try:
+        # Используем ту же модель Андрея, что для реплик аудирования.
+        return audio_response(selection.text)
+    finally:
+        _audio_slots.release()
 
 
 def audio_response(text: str):
@@ -112,12 +207,10 @@ def audio_response(text: str):
 
 @app.get("/api/vocabulary/audio")
 def pronounce(word: str, user_id: int = Depends(current_user)):
-    # Озвучиваем только слова из словаря текущего ученика.
-    groups = vocabulary.get_words(user_id)
-    for group in ("learned", "upcoming"):
-        for entry in groups[group]:
-            if entry["word"] == word:
-                return audio_response(entry["word"])
+    listing = vocabulary.get_words(user_id)
+    for card in listing["cards"] + listing.get("relatives", []):
+        if card["word"] == word:
+            return audio_response(word)
     raise HTTPException(404, "Слова нет в словаре.")
 
 
@@ -168,6 +261,29 @@ async def recognize(request: Request, response: Response, user_id: int = Depends
         except RuntimeError:
             raise HTTPException(503, "Распознавание недоступно. Проверь установку моделей.") from None
     return {"text": text}
+
+
+@app.get("/api/games/snake")
+def snake(user_id: int = Depends(current_user), demo: bool = False):
+    if demo:
+        return games.snake_round([])
+    try:
+        dictionary = vocabulary.get_words(user_id)
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Словарь временно недоступен. Можно сыграть пробный раунд.") from None
+    return games.snake_round(dictionary.get("cards", []))
+
+
+@app.get("/api/games/wordblast")
+def wordblast(response: Response, level: int = Query(1, ge=1, le=3),
+              user_id: int = Depends(current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return games.wordblast_round(vocabulary.get_words(user_id)["cards"], level)
+    except vocabulary.Unavailable:
+        raise
+    except (OSError, RuntimeError):
+        raise HTTPException(503, "Could not load a round. Try again.") from None
 
 
 @app.get("/api/games/round")
