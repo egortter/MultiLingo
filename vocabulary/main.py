@@ -135,15 +135,15 @@ def update_easy_factor(word, last_res, user_id, type="тут тип игры"):
 def get_level_api(word):
     freq = get_frequency(word)
     
-    if freq >= 78:
-        return "A1"
     if freq >= 70:
+        return "A1"
+    if freq >= 50:
         return "A2"
-    if freq >= 62:
+    if freq >= 30:
         return "B1"
-    if freq >= 54:
+    if freq >= 20:
         return "B2"
-    if freq >= 42:
+    if freq >= 10:
         return "C1"
     
     return "C2"
@@ -273,6 +273,7 @@ def check_myself(user_id):
         input()
     
         print(sents["ru"])
+        print(get_level_api(cur["word"]))
         print("Введите легкость от 1 до 4!")
         try:
             level = int(input())
