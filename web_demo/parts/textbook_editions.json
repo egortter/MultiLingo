@@ -1,0 +1,51 @@
+{
+  "spot9": {
+    "title": "Spotlight 9 · Student’s Book",
+    "author": "Virginia Evans, Jenny Dooley, Olga Podolyako, Julia Vaulina",
+    "url": "https://edu.tatar.ru/upload/storage/org6297/files/Spotlight_9_SB_compressed.pdf",
+    "short": "Spotlight 9",
+    "sheets": 213,
+    "sha256": "14500b089fb093f3166684a87289c13d5c7e837adcb8c6d70877807ac541fd91"
+  },
+  "esol": {
+    "title": "BC Reads: Adult Literacy Fundamental English – Course Pack 4",
+    "author": "Shantel Ivits",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://openlibrary-repo.ecampusontario.ca/jspui/bitstream/123456789/374/2/BC-Reads-Adult-Literacy-Fundamental-English-Course-Pack-4-1453247645.pdf",
+    "short": "BC Reads 4",
+    "sheets": 191,
+    "sha256": "48b9b05fbfb2abc6dcae1a881cf2faf81f8124fd91bf3a0c9c17d85c9ab82741",
+    "notice": "Download this book for free at http://open.bccampus.ca"
+  },
+  "worksheets": {
+    "title": "ESL Worksheets",
+    "author": "Nooshi Borhan",
+    "url": "https://s3.amazonaws.com/files.commons.gc.cuny.edu/wp-content/blogs.dir/39475/files/2025/06/Full-2.pdf",
+    "license": "CC BY-NC 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "short": "ESL Worksheets",
+    "sheets": 152,
+    "sha256": "3a1921ae81a1bbc22cc173b1c24bd631619f68cec2d8c59fa5d8efd5d9802631"
+  },
+  "academic": {
+    "title": "Advanced Academic Grammar for ESL Students",
+    "author": "Rebecca Al Haider",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://s3.amazonaws.com/files.commons.gc.cuny.edu/wp-content/blogs.dir/39475/files/2025/05/ESL115G-OER-Textbook.pdf",
+    "short": "Academic Grammar",
+    "sheets": 123,
+    "sha256": "5237b88f1be1c9a136543a0d95a4735a1b4cd32ad59a4d2bb9980ca35d1712b5"
+  },
+  "advanced2": {
+    "title": "An Advanced English Grammar, with Exercises",
+    "author": "George Lyman Kittredge and Frank Edgar Farley",
+    "license": "Public domain (1913)",
+    "license_url": "https://commons.wikimedia.org/wiki/File:An_advanced_English_grammar,_with_exercises_(IA_advancedenglishg00kitt).pdf#Licensing",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/An_advanced_English_grammar%2C_with_exercises_%28IA_advancedenglishg00kitt%29.pdf",
+    "short": "Advanced English Grammar",
+    "sheets": 360,
+    "sha256": "077130513bd3a5ad8c9cb9124832455e89258089db69174d6880280a0052c6e5"
+  }
+}
