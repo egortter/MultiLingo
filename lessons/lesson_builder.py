@@ -6,8 +6,10 @@ from datetime import datetime, timezone
 
 from app.db import get_connection
 from cloud_ru import ask
-from lessons.words import choose_the_correct_word, find_the_odd_word, make_pairs
-from lessons.grammar import correct_the_mistake, choose_the_correct_sentence
+from vocabulary.db_Vocabulary import get_conn as get_vocabulary_connection, init as init_vocabulary_db
+from vocabulary.words import add_word
+from lessons.words import choose_the_correct_word, make_pairs
+from lessons.grammar import correct_the_mistake, choose_the_correct_sentence, put_into_the_correct_form
 from lessons.reading import choose_the_best_headline, choose_the_correct_statements
 from lessons.writing import translate_sentence, write_about_topic
 
@@ -34,52 +36,160 @@ class LessonBuilder:
                 "SELECT name FROM interests WHERE user_id = ? ORDER BY priority DESC LIMIT 3",
                 (self.user_id,)
             ).fetchall()
+            lesson_rows = conn.execute(
+                "SELECT vocab_topic, grammar_topic FROM lessons WHERE user_id = ? ORDER BY started_at DESC, id DESC LIMIT 30",
+                (self.user_id,)
+            ).fetchall()
+
+        previous_vocab_topics = []
+        previous_grammar_topics = []
+        for row in lesson_rows:
+            if row["vocab_topic"]:
+                previous_vocab_topics.append(row["vocab_topic"])
+            if row["grammar_topic"]:
+                previous_grammar_topics.append(row["grammar_topic"])
+
         return {
             "level": user["english_level"] if user else "A2",
             "goal": user["learning_goal"] if user else "general English",
-            "interests": [row["name"] for row in interests]
+            "interests": [row["name"] for row in interests],
+            "previous_vocab_topics": previous_vocab_topics,
+            "previous_grammar_topics": previous_grammar_topics,
         }
 
-    def _select_topic(self, focus: str) -> str:
-        """Выбирает тему урока."""
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with get_connection() as conn:
-            item_type = "topic" if focus == "vocabulary" else "grammar"
-            topic_row = conn.execute(
-                """SELECT item_key FROM goals 
-                   WHERE user_id = ? AND item_type = ? AND status IN ('learning', 'needs_review')
-                     AND (next_review_at IS NULL OR next_review_at <= ?)
-                   ORDER BY priority ASC LIMIT 1""",
-                (self.user_id, item_type, now_iso)
-            ).fetchone()
-            if topic_row:
-                return topic_row["item_key"]
-            if self.context["interests"]:
-                return self._generate_topic_from_interests(focus)
-            return "daily_life" if focus == "vocabulary" else "present_simple"
-
-    def _generate_topic_from_interests(self, focus: str) -> str:
-        """Генерирует тему урока на основе интересов пользователя."""
+    def _select_vocab_topic(self) -> str:
+        previous_topics_str = ", ".join(self.context["previous_vocab_topics"])
         interests_str = ", ".join(self.context["interests"])
-        if focus == "vocabulary":
-            prompt = f"""
-            Пользователь изучает английский на уровне {self.context['level']}.
-            Его интересы: {interests_str}.
-            Предложи ОДНУ конкретную тему для урока словаря.
-            Верни ТОЛЬКО название темы на английском (например, "kitchen", "travel").
-            """
-        else:
-            prompt = f"""
-            Пользователь изучает английский на уровне {self.context['level']}.
-            Его интересы: {interests_str}.
-            Предложи ОДНУ конкретную грамматическую тему для уровня {self.context['level']}.
-            Верни ТОЛЬКО название темы на английском (например, "past_simple", "present_continuous").
-            """
+
+        prompt = f"""
+        Твоя задача — выбрать тему для следующего урока английского языка.
+
+        Данные пользователя:
+        - Уровень английского: {self.level}.
+        - Темы последних уроков: {previous_topics_str}.
+        - Интересы пользователя: {interests_str}.
+
+        Требования к выбору темы:
+
+        1. Выбирай тему, сложность которой соответствует уровню английского пользователя.
+        2. Учитывай не только название темы, но и сложность лексики, грамматики и идей, необходимых для полноценного обсуждения.
+        3. Предпочитай темы, которые позволяют вести естественный разговор о знакомых ситуациях, личном опыте, повседневной жизни, увлечениях и общедоступных явлениях.
+        4. Избегай узкоспециализированных, академических и профессиональных тем, если для их обсуждения требуется значительное количество специальной терминологии или глубокие фоновые знания.
+        5. Учитывай интересы пользователя, но не позволяй им преобладать над соответствием темы языковому уровню. Если интерес связан со сложной областью, выбирай простую и доступную подтему, а не профессиональный или академический аспект этой области.
+        6. Перед окончательным выбором мысленно проверь: сможет ли пользователь с указанным уровнем достаточно свободно обсуждать эту тему, выражать своё мнение, приводить примеры и рассказывать о личном опыте, не прибегая к большому количеству незнакомой специальной лексики?
+        7. Не повторяй темы предыдущих уроков и не выбирай темы, которые практически дублируют уже изученные.
+        8. Если среди интересов нет подходящей темы, выбери другую интересную тему, соответствующую уровню пользователя.
+
+        Формат ответа:
+
+        Верни только название одной конкретной темы на английском языке. Название должно быть коротким и понятным. Без пояснений, кавычек, нумерации и дополнительных комментариев. (например, "hobby", "daily life", "sport", или более конкретное "winter sports", "classic music")
+        """
+
+        topic = ask(prompt).strip().lower().replace("_", " ")
+
         try:
-            topic = ask(prompt).strip().lower().replace(" ", "_")
-            return topic
-        except Exception:
-            return "daily_life" if focus == "vocabulary" else "present_simple"
+            topic = ask(prompt).strip().lower().replace(" ", "_").strip('"\'')
+            return topic or "daily_life"
+        except Exception as e:
+            logger.warning(f"Topic generation failed: {e}")
+            return "daily_life"
+
+    def _select_grammar_topic(self, focus: str = "grammar") -> str:
+        with get_connection() as conn:
+            topic_row = conn.execute(
+                """
+                SELECT topic
+                FROM grammar_progress
+                WHERE user_id = ?
+                  AND next_review_at IS NOT NULL
+                  AND datetime(next_review_at) <= datetime('now')
+                ORDER BY datetime(next_review_at) ASC,
+                         mastery_score ASC,
+                         last_practiced_at ASC
+                LIMIT 1
+                """,
+                (self.user_id,)
+            ).fetchone()
+
+            if topic_row is None:
+                topic_row = conn.execute(
+                    """
+                    SELECT topic
+                    FROM grammar_progress
+                    WHERE user_id = ?
+                      AND mastery_score < 0.8
+                      AND next_review_at IS NULL
+                    ORDER BY mastery_score ASC,
+                             consecutive_correct ASC,
+                             last_practiced_at ASC
+                    LIMIT 1
+                    """,
+                    (self.user_id,)
+                ).fetchone()
+
+        if topic_row is not None and topic_row["topic"]:
+            return topic_row["topic"].strip().lower().replace(" ", "_")
+
+        previous_topics_str = ", ".join(self.context["previous_grammar_topics"])
+
+        prompt = f"""
+        Твоя задача — выбрать грамматическую тему для следующего урока английского языка.
+
+        Данные пользователя:
+        - Уровень английского: {self.level}.
+        - Уже изученные грамматические темы: {previous_topics_str}.
+
+        Требования к выбору темы:
+
+        1. Выбирай грамматическую тему, соответствующую уровню английского пользователя.
+        2. Учитывай сложность грамматической конструкции, её применение и необходимые предварительные знания.
+        3. Предпочитай темы, которые логично продолжают изучение грамматики и помогают постепенно расширять знания пользователя.
+        4. Не выбирай темы, которые предполагают знание ещё не изученных грамматических конструкций более высокого уровня.
+        5. Не повторяй уже изученные темы. Избегай также тем, которые являются частями, вариациями или другими формулировками уже изученных конструкций, если они не предполагают существенного углубления знаний.
+        6. Стремись к разнообразию грамматических тем, не концентрируйся постоянно на одной группе конструкций.
+        7. Если пользователь ещё не изучил многие базовые грамматические конструкции своего уровня, отдавай им приоритет перед более редкими или узкоспециализированными темами.
+
+        Перед окончательным выбором мысленно проверь:
+        - Соответствует ли тема уровню пользователя?
+        - Не повторяет ли она уже изученный материал?
+        - Есть ли у пользователя необходимые предварительные знания?
+
+        Формат ответа:
+
+        Верни только название одной конкретной грамматической темы на английском языке. Без пояснений, кавычек, нумерации и дополнительных комментариев. (например, "present simple", "conditionals", "modal verbs")
+        """
+
+        try:
+            topic = ask(prompt).strip().lower().replace(" ", "_").strip(chr(34) + chr(39))
+            return topic or "present_simple"
+        except Exception as e:
+            logger.warning(f"Grammar topic generation failed: {e}")
+            return "present_simple"
+
+    def _get_card(self, word: str) -> dict | None:
+        conn = get_vocabulary_connection()
+        try:
+            row = conn.execute(
+                """
+                SELECT word, meaning, translation, frequency_rank, easy_factor
+                FROM cards
+                WHERE user_id = ? AND lower(word) = lower(?)
+                LIMIT 1
+                """,
+                (self.user_id, word)
+            ).fetchone()
+            if row is None:
+                return None
+
+            return {
+                "word": row[0],
+                "meaning": row[1],
+                "translation": row[2],
+                "frequency_rank": row[3],
+                "easy_factor": row[4] if row[4] is not None else 2.5,
+            }
+        finally:
+            conn.close()
 
     def _select_words(self, topic: str) -> list[dict]:
         """
@@ -87,105 +197,136 @@ class LessonBuilder:
         - 5 слов, связанных с темой (из due_words + догенерированные)
         - 2 слова НЕ по теме, если они есть в due_words (для интервального повторения)
         """
-        now_iso = datetime.now(timezone.utc).isoformat()
-        
-        with get_connection() as conn:
-            due_words = conn.execute(
-                """SELECT item_key, display FROM goals 
-                WHERE user_id = ? AND item_type = 'word' 
-                    AND status IN ('needs_review', 'learning')
-                    AND (next_review_at IS NULL OR next_review_at <= ?)
-                ORDER BY priority ASC, wrong_count DESC""",
-                (self.user_id, now_iso)
+        init_vocabulary_db(self.user_id)
+        selected = []
+        selected_keys = set()
+
+        conn = get_vocabulary_connection()
+        try:
+            due_rows = conn.execute(
+                """
+                SELECT word, meaning, translation, frequency_rank, easy_factor
+                FROM cards
+                WHERE user_id = ?
+                ORDER BY easy_factor
+                LIMIT 5
+                """,
+                (self.user_id, )
             ).fetchall()
-            due_words_list = [dict(row) for row in due_words]
 
-        if len(due_words_list) < 3:
-            return self._generate_words_for_topic(topic, count=7)
+            for row in due_rows:
+                word = str(row[0]).strip().lower()
+                if not word or word in selected_keys:
+                    continue
+                selected.append({
+                    "word": word,
+                    "meaning": row[1],
+                    "translation": row[2],
+                    "frequency_rank": row[3],
+                    "easy_factor": row[4],
+                    "is_new": False,
+                })
+                selected_keys.add(word)
 
-        related_words, unrelated_words = self._classify_words_by_topic(due_words_list, topic)
+            needed = 7 - len(selected)
+            if needed > 0:
+                related_rows = conn.execute(
+                    """
+                    SELECT r.word, r.meaning, r.translation, r.frequency_rank
+                    FROM relatives AS r
+                    LEFT JOIN cards AS c
+                      ON c.user_id = r.user_id AND c.word = r.word
+                    WHERE r.user_id = ? AND c.id IS NULL
+                    ORDER BY r.frequency_rank DESC
+                    LIMIT ?
+                    """,
+                    (self.user_id, needed)
+                ).fetchall()
+        finally:
+            conn.close()
 
-        topic_related = related_words[:5]
-        if len(topic_related) < 5:
-            needed = 5 - len(topic_related)
-            existing_keys = {w["item_key"] for w in topic_related}
-            new_words = self._generate_words_for_topic(topic, count=needed + 2)
-            for w in new_words:
-                if w["item_key"] not in existing_keys:
-                    topic_related.append(w)
-                    existing_keys.add(w["item_key"])
-                    if len(topic_related) >= 5:
-                        break
+        for row in related_rows if needed > 0 else []:
+            word = str(row[0]).strip().lower()
+            if not word or word in selected_keys:
+                continue
 
-        topic_unrelated = unrelated_words[:2]
+            add_word(
+                word,
+                self.user_id,
+                row[1] or "-",
+                row[2] or "-",
+                row[3] if row[3] is not None else "-"
+            )
+            card = self._get_card(word)
+            if card:
+                card["is_new"] = True
+                selected.append(card)
+                selected_keys.add(word)
 
-        all_words = topic_related + topic_unrelated
-        random.shuffle(all_words)
-        return all_words[:7]
+        needed = 7 - len(selected)
+        if needed > 0:
+            generated = self._generate_words_for_topic(
+                topic,
+                count=needed,
+                exclude_keys=selected_keys
+            )
 
-    def _classify_words_by_topic(self, words: list[dict], topic: str) -> tuple[list[dict], list[dict]]:
-        """Разделяет слова на связанные с темой и не связанные."""
-        word_keys = [w["item_key"] for w in words]
+            for word in generated:
+                if word in selected_keys:
+                    continue
 
+                add_word(word, self.user_id)
+
+                card = self._get_card(word)
+                if card:
+                    card["is_new"] = True
+                    selected.append(card)
+                    selected_keys.add(word)
+
+        random.shuffle(selected)
+        return selected[:7]
+
+    def _generate_words_for_topic(self, topic: str, count: int, exclude_keys: set) -> list[dict]:
         prompt = f"""
-        Тема урока: "{topic}".
-        Слова для повторения: {', '.join(word_keys)}.
-        Раздели эти слова на две группы:
-        1. Связанные с темой "{topic}" (по смыслу, контексту, использованию)
-        2. Не связанные с темой "{topic}"
-        Верни JSON:
-        {{
-          "related": ["word1", "word2", ...],
-          "unrelated": ["word3", "word4", ...]
-        }}
+        Сгенерируй {count} отдельных английских слов уровня {self.level}
+        по теме "{topic}".
+
+        Не используй следующие слова: {", ".join(exclude_keys)}.
+
+        Верни только JSON-массив строк, например:
+        ["journey", "suitcase", "destination"]
+        Не добавляй переводы, определения или другие поля.
         """
 
         try:
-            result = json.loads(ask(prompt))
-            related_keys = set(result.get("related", []))
-            unrelated_keys = set(result.get("unrelated", []))
+            raw = ask(prompt)
+            data = json.loads(raw)
+            if not isinstance(data, list):
+                raise ValueError("Ожидался JSON-массив слов")
 
-            related_words = [w for w in words if w["item_key"] in related_keys]
-            unrelated_words = [w for w in words if w["item_key"] in unrelated_keys]
-
-            logger.info(f"Classified: {len(related_words)} related, {len(unrelated_words)} unrelated")
-            return related_words, unrelated_words
-        except (json.JSONDecodeError, Exception) as e:
-            logger.warning(f"LLM classification failed: {e}")
-            return [], words
-
-    def _generate_words_for_topic(self, topic: str, count: int, exclude_keys: set[str] | None = None) -> list[dict]:
-        """Генерирует новые слова для темы через LLM."""
-        if exclude_keys is None:
-            exclude_keys = set()
-
-        prompt = f"""
-        Сгенерируй {count} слов для уровня {self.context['level']} по теме "{topic}".
-        Верни JSON:
-        [
-          {{"item_key": "word1", "display": "перевод1"}},
-          {{"item_key": "word2", "display": "перевод2"}}
-        ]
-        """
-
-        for attempt in range(2):
-            try:
-                words = json.loads(ask(prompt))
-
-                filtered = [w for w in words if w.get("item_key") not in exclude_keys]
-                return filtered[:count]
-            except (json.JSONDecodeError, Exception) as e:
-                logger.warning(f"Word generation attempt {attempt + 1} failed: {e}")
-                if attempt == 0:
+            words = []
+            seen = {word.lower() for word in exclude_keys}
+            for item in data:
+                if not isinstance(item, str):
                     continue
-                return []
+                word = item.strip().lower()
+                if word not in seen:
+                    words.append(word)
+                    seen.add(word)
+            return words
+
+        except Exception as e:
+            logger.warning(
+                f"Word generation failed: {e}"
+            )
+            return []
 
     def build_lesson(self) -> dict:
         """Собирает полный урок со всеми типами заданий."""
         lesson_id = f"lesson_{uuid.uuid4().hex[:8]}"
 
-        self.vocab_topic = self._select_topic(focus="vocabulary")
-        self.grammar_topic = self._select_topic(focus="grammar")
+        self.vocab_topic = self._select_vocab_topic()
+        self.grammar_topic = self._select_grammar_topic()
 
         logger.info(f"Lesson topics: vocab='{self.vocab_topic}', grammar='{self.grammar_topic}'")
 
@@ -200,13 +341,9 @@ class LessonBuilder:
         if vocab_ex1:
             exercises.append(vocab_ex1)
 
-        vocab_ex2 = find_the_odd_word(self.words, self.level, self.vocab_topic)
+        vocab_ex2 = make_pairs(self.words, self.level, self.vocab_topic)
         if vocab_ex2:
             exercises.append(vocab_ex2)
-
-        vocab_ex3 = make_pairs(self.words, self.level, self.vocab_topic)
-        if vocab_ex3:
-            exercises.append(vocab_ex3)
 
         grammar_ex1 = correct_the_mistake(self.level, self.grammar_topic)
         if grammar_ex1:
@@ -215,6 +352,10 @@ class LessonBuilder:
         grammar_ex2 = choose_the_correct_sentence(self.level, self.grammar_topic)
         if grammar_ex2:
             exercises.append(grammar_ex2)
+
+        # grammar_ex3 = put_into_the_correct_form(self.level, self.grammar_topic)
+        # if grammar_ex3:
+        #     exercises.append(grammar_ex3)
 
         reading_ex1 = choose_the_best_headline(self.words, self.level, self.vocab_topic)
         if reading_ex1:

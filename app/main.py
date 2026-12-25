@@ -320,6 +320,81 @@ def _status_for(mastery: float, attempts_count: int, is_correct: bool) -> str:
     return "learning"
 
 
+def _update_grammar_progress(
+    connection: sqlite3.Connection,
+    user_id: int,
+    topic_key: str,
+    is_correct: bool,
+    now: datetime,
+) -> None:
+    """Обновляет прогресс по грамматической теме после одного observation."""
+    topic = topic_key.strip().lower()
+    topic = topic.replace(" ", "_").strip("_")
+    if not topic:
+        return
+
+    existing = connection.execute(
+        "SELECT * FROM grammar_progress WHERE user_id = ? AND topic = ?",
+        (user_id, topic),
+    ).fetchone()
+
+    if existing is None:
+        total_attempts = 1
+        correct_count = int(is_correct)
+        wrong_count = int(not is_correct)
+        consecutive_correct = 1 if is_correct else 0
+    else:
+        total_attempts = existing["total_attempts"] + 1
+        correct_count = existing["correct_count"] + int(is_correct)
+        wrong_count = existing["wrong_count"] + int(not is_correct)
+        consecutive_correct = (
+            existing["consecutive_correct"] + 1 if is_correct else 0
+        )
+
+    mastery_score = round(correct_count / total_attempts, 4)
+    review_days = (
+        1 if not is_correct else
+        3 if consecutive_correct == 2 else
+        7 if consecutive_correct == 3 else
+        14 if consecutive_correct == 4 else
+        30 if consecutive_correct >= 5 else
+        1
+    )
+    last_practiced_at = now.isoformat()
+    next_review_at = (now + timedelta(days=review_days)).isoformat()
+
+    if existing is None:
+        connection.execute(
+            """
+            INSERT INTO grammar_progress
+                (user_id, topic, mastery_score, consecutive_correct,
+                 total_attempts, correct_count, wrong_count,
+                 last_practiced_at, next_review_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id, topic, mastery_score, consecutive_correct,
+                total_attempts, correct_count, wrong_count,
+                last_practiced_at, next_review_at,
+            ),
+        )
+    else:
+        connection.execute(
+            """
+            UPDATE grammar_progress
+            SET mastery_score = ?, consecutive_correct = ?,
+                total_attempts = ?, correct_count = ?, wrong_count = ?,
+                last_practiced_at = ?, next_review_at = ?
+            WHERE user_id = ? AND topic = ?
+            """,
+            (
+                mastery_score, consecutive_correct, total_attempts,
+                correct_count, wrong_count, last_practiced_at,
+                next_review_at, user_id, topic,
+            ),
+        )
+
+
 def _without_user_id(row: sqlite3.Row | dict) -> dict:
     data = dict(row)
     data.pop("user_id", None)
@@ -570,6 +645,11 @@ def create_attempt(payload: AttemptCreate, user: dict = Depends(get_current_user
                        WHERE id = ? AND user_id = ?""",
                     (display, mastery, attempts_count, correct_count, wrong_count,
                      priority, status_value, next_review, existing["id"], user["id"]),
+                )
+
+            if observation.item_type == "grammar":
+                _update_grammar_progress(
+                    connection, user["id"], key, observation.is_correct, now
                 )
 
         attempt = connection.execute(
@@ -1142,4 +1222,5 @@ def check_pair_answers(
             duration_seconds=payload.duration_seconds,
         ),
     )
+
 

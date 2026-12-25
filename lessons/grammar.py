@@ -57,3 +57,30 @@ def choose_the_correct_sentence(level: str, grammar_topic: str) -> dict | None:
     response["item_key"] = grammar_topic
 
     return {"type": "choose_the_correct_sentence", "data": response}
+
+
+def put_into_the_correct_form(level: str, grammar_topic: str) -> dict | None:
+    prompt = (
+        f"Сделай упражнение по английской грамматике для уровня {level}. "
+        f"Тема: {grammar_topic}. "
+        f"Напиши предложение на английском на тему {grammar_topic}: "
+        f"одно грамматически правильное и два с типичными ошибками по этой теме "
+        f"(ошибки должны быть реалистичными для ученика уровня {level}, "
+        f"а не опечатками). "
+        f"Верни ответ в формате JSON, где есть следующие ключи: "
+        f"sentence (должно быть записано с пропуском), "
+        f"words (те, из которых нужно поставить правильную форму), "
+        f"translation of the sentence "
+        f"correct sentence (без пропуска)."
+    )
+
+    try:
+        response = json.loads(ask(prompt))
+    except json.JSONDecodeError:
+        logger.warning("choose_the_correct_sentence: LLM вернула не JSON")
+        return None
+
+    response["item_type"] = "grammar"
+    response["item_key"] = grammar_topic
+
+    return {"type": "put_into_the_correct_form", "data": response}

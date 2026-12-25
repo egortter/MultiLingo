@@ -129,6 +129,35 @@ def _create_tables(connection: sqlite3.Connection) -> None:
             updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         );
 
+        CREATE TABLE IF NOT EXISTS lessons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            vocab_topic TEXT NOT NULL,
+            grammar_topic TEXT NOT NULL,
+            words_used TEXT NOT NULL,
+            exercises TEXT NOT NULL,
+            duration_seconds INTEGER DEFAULT 0,
+            score REAL DEFAULT 0,
+            correct_count INTEGER DEFAULT 0,
+            wrong_count INTEGER DEFAULT 0,
+            started_at TEXT NOT NULL,
+            completed_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+
+        CREATE TABLE IF NOT EXISTS grammar_progress (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            topic TEXT NOT NULL,
+            mastery_score REAL DEFAULT 0,
+            consecutive_correct INTEGER DEFAULT 0,
+            total_attempts INTEGER DEFAULT 0,
+            correct_count INTEGER DEFAULT 0,
+            wrong_count INTEGER DEFAULT 0,
+            last_practiced_at TEXT,
+            next_review_at TEXT,
+            PRIMARY KEY (user_id, topic)
+        );
+
         """
     )
 
@@ -162,5 +191,11 @@ def init_db() -> None:
 
             CREATE INDEX IF NOT EXISTS idx_daily_stats_user_day
                 ON daily_stats(user_id, day);
+
+            CREATE INDEX IF NOT EXISTS idx_lessons_user_created
+                ON lessons(user_id, created_at DESC);
+
+            CREATE INDEX IF NOT EXISTS idx_grammar_progress_user_review
+                ON grammar_progress(user_id, next_review_at);
             """
         )
