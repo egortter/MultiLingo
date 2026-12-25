@@ -72,6 +72,27 @@ test("Фон активного раздела и обложки меняетс�
   }
 });
 
+test("На главной учебник использует светлый оттенок того же персонажа, что и личный урок", () => {
+  const { w, d } = page("index.html");
+  try {
+    // В отдельной ветке темы нет разметки учебника из серверной сборки.
+    if (!d.querySelector("#textbooks")) {
+      d.querySelector(".home").insertAdjacentHTML("beforeend",
+        '<div class="lesson-cards"><section id="textbooks"></section></div>');
+    }
+    const book = d.querySelector("#textbooks");
+    const lesson = d.querySelector(".personal-cover");
+    const expected = d.createElement("span").style;
+    for (const id of w.eval("Object.keys(avatarLevels)")) {
+      w.showProfileAvatar(id);
+      expected.backgroundColor = w.getComputedStyle(d.documentElement).getPropertyValue("--buddy-soft").trim();
+      const shade = w.getComputedStyle(book).backgroundColor;
+      assert.equal(shade, expected.backgroundColor, id);
+      assert.notEqual(shade, w.getComputedStyle(lesson).backgroundColor, id);
+    }
+  } finally { w.close(); }
+});
+
 test("Шапка и упражнение используют аватар сеанса без повторного запроса профиля", async () => {
   for (const name of readdirSync(dir).filter(name => name.endsWith(".html"))) {
     const { w, d, run } = page(name);

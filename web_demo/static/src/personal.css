@@ -16,6 +16,11 @@
   border-radius: calc(var(--radius) - 2px);
   padding: clamp(22px, 2.4vw, 30px) var(--home-inset);
 }
+/* Парная карточка учебника на главной берёт светлый оттенок личного урока. */
+.home .lesson-cards > #textbooks {
+  background: var(--buddy-soft);
+  --tb-accent: var(--buddy-ink);
+}
 .personal-label {
   display: inline-flex;
   align-items: center;
