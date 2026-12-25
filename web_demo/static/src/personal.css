@@ -12,9 +12,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   align-items: center;
-  background: var(--yellow);
+  background: var(--buddy);
   border-radius: calc(var(--radius) - 2px);
   padding: clamp(22px, 2.4vw, 30px) var(--home-inset);
+}
+/* Парная карточка учебника на главной берёт светлый оттенок личного урока. */
+.home .lesson-cards > #textbooks {
+  background: var(--buddy-soft);
+  --tb-accent: var(--buddy-ink);
 }
 .personal-label {
   display: inline-flex;
@@ -58,7 +63,7 @@
 .personal-completion, .personal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .personal-actions { margin-top: 18px; }
 .personal-actions:not(:has(> :not([hidden]))) { display: none; }
-.personal-copy:has(#personal-open:not([hidden])) #personal-state { font-size: 14px; color: #594918; margin-top: 7px; }
+.personal-copy:has(#personal-open:not([hidden])) #personal-state { font-size: 14px; color: var(--buddy-ink); margin-top: 7px; }
 .personal-completion { font-size: 15px; font-weight: 620; margin-top: 12px; gap: 10px; }
 #personal-progress {
   appearance: none;
@@ -67,9 +72,9 @@
   overflow: hidden;
   height: 9px;
   width: min(42%, 195px);
-  background: #fffae6;
+  background: var(--buddy-soft);
 }
-#personal-progress::-webkit-progress-bar { background: #fffae6; }
+#personal-progress::-webkit-progress-bar { background: var(--buddy-soft); }
 #personal-progress::-webkit-progress-value { background: var(--buddy-ink); border-radius: 8px; }
 #personal-progress::-moz-progress-bar { background: var(--buddy-ink); border-radius: 8px; }
 .personal-actions :is(a, button):not(.primary), #personal-loading button {

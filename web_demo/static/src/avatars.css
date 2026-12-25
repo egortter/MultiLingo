@@ -14,7 +14,7 @@
 }
 #avatar-count { margin-top: 8px; font-size: 15px; font-weight: 570; }
 #avatar-meter { display: flex; gap: 4px; max-width: 207px; margin-top: 12px; }
-#avatar-meter i { flex: 1; background: #fff5c7; height: 7px; border-radius: 2px; }
+#avatar-meter i { flex: 1; background: var(--buddy-soft); height: 7px; border-radius: 2px; }
 #avatar-meter .earned { background: var(--buddy-ink); }
 .profile-banner .portrait {
   position: relative;

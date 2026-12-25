@@ -13,11 +13,12 @@ function page(name) {
   const w = dom.window;
   const d = w.document;
   assert.ok(d.querySelector('link[rel="icon"][href="assets/logo.svg"]'), name);
-  const css = d.querySelector('link[href="src/style.css"]');
-  assert.ok(css, name);
-  const style = d.createElement("style");
-  style.textContent = source("src/style.css");
-  css.replaceWith(style);
+  assert.ok(d.querySelector('link[href="src/style.css"]'), name);
+  for (const link of d.querySelectorAll('link[rel="stylesheet"]')) {
+    const style = d.createElement("style");
+    style.textContent = source(new URL(link.href).pathname.slice(1));
+    link.replaceWith(style);
+  }
   const run = script => runInContext(source("src/" + script + ".js"), dom.getInternalVMContext());
   run("api");
   return { w, d, run };
@@ -40,6 +41,54 @@ test("У каждого героя своя палитра, неизвестно
       w.showProfileAvatar(id);
       assert.equal(d.documentElement.dataset.avatar, "mochi");
       assert.match(d.querySelector(".personal-art").src, /mochi\.webp$/);
+    }
+  } finally { w.close(); }
+});
+
+test("Фон активного раздела и обложки меняется вместе с персонажем", async () => {
+  for (const [name, cover] of [
+    ["index.html", ".personal-cover"], ["lesson.html", ".lesson-band"],
+    ["start.html", ".profile-banner"], ["stats.html", null],
+  ]) {
+    const { w, d, run } = page(name);
+    try {
+      w.fetch = async () => Response.json({ authenticated: true, avatar: "misty" });
+      run("header");
+      await new Promise(resolve => setImmediate(resolve));
+      const current = d.querySelector("#site-header [aria-current=page]");
+      assert.ok(current, name);
+      if (name === "index.html") {
+        assert.equal(w.getComputedStyle(d.querySelector(cover)).backgroundColor, "rgb(198, 230, 255)");
+      }
+      const expected = d.createElement("span").style;
+      for (const id of w.eval("Object.keys(avatarLevels)")) {
+        w.previewAvatarTheme(id);
+        expected.backgroundColor = w.getComputedStyle(d.documentElement).getPropertyValue("--buddy").trim();
+        assert.equal(w.getComputedStyle(current).backgroundColor, expected.backgroundColor, name + " " + id);
+        if (cover) assert.equal(w.getComputedStyle(d.querySelector(cover)).backgroundColor,
+          expected.backgroundColor, cover + " " + id);
+      }
+    } finally { w.close(); }
+  }
+});
+
+test("На главной учебник использует светлый оттенок того же персонажа, что и личный урок", () => {
+  const { w, d } = page("index.html");
+  try {
+    // В отдельной ветке темы нет разметки учебника из серверной сборки.
+    if (!d.querySelector("#textbooks")) {
+      d.querySelector(".home").insertAdjacentHTML("beforeend",
+        '<div class="lesson-cards"><section id="textbooks"></section></div>');
+    }
+    const book = d.querySelector("#textbooks");
+    const lesson = d.querySelector(".personal-cover");
+    const expected = d.createElement("span").style;
+    for (const id of w.eval("Object.keys(avatarLevels)")) {
+      w.showProfileAvatar(id);
+      expected.backgroundColor = w.getComputedStyle(d.documentElement).getPropertyValue("--buddy-soft").trim();
+      const shade = w.getComputedStyle(book).backgroundColor;
+      assert.equal(shade, expected.backgroundColor, id);
+      assert.notEqual(shade, w.getComputedStyle(lesson).backgroundColor, id);
     }
   } finally { w.close(); }
 });
