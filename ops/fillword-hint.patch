@@ -1,0 +1,242 @@
+diff --git a/web_demo/static/fillword.html b/web_demo/static/fillword.html
+--- a/web_demo/static/fillword.html
++++ b/web_demo/static/fillword.html
+@@ -41,7 +41,15 @@
+         <div class="sky field-bg">
+           <div id="grid" role="group" aria-label="Letter grid" aria-describedby="hint"></div>
+         </div>
+-        <p id="message" role="status"></p>
++        <div class="field-footer">
++          <p id="message" role="status"></p>
++          <button type="button" id="show-hint" aria-label="Hint — show a first letter" aria-controls="grid" hidden>
++            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
++                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
++              <path d="M9 17c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7ZM10 21h4M2 10H1m22 0h-1M5 4 4 3m15 1 1-1"/>
++            </svg>Hint
++          </button>
++        </div>
+       </section>
+       <section class="paper collection" aria-labelledby="found-title">
+         <div class="collection-title">
+diff --git a/web_demo/static/src/fillword.css b/web_demo/static/src/fillword.css
+--- a/web_demo/static/src/fillword.css
++++ b/web_demo/static/src/fillword.css
+@@ -89,13 +89,45 @@
+   border-color: #60b78b;
+   box-shadow: 0 1.5px #67b28e;
+ }
++#grid button.hinted {
++  border-radius: 50%;
++  background: var(--yellow);
++  color: var(--ink);
++  font-weight: 850;
++  border-color: var(--ink);
++  box-shadow: inset 0 0 0 2px white, 0 0 0 1px var(--ink), 0 2px var(--ink);
++}
+ #grid button.picked {
+   background: var(--yellow);
+   color: var(--ink);
+   border-color: var(--ink);
+   box-shadow: 0 2px var(--ink);
+ }
++.field-footer {
++  display: flex;
++  align-items: center;
++}
++#show-hint {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 6px;
++  flex: none;
++  min-height: 40px;
++  margin: 6px 12px 8px 0;
++  padding: 0 16px;
++  border-radius: 24px;
++  background: var(--yellow);
++  color: var(--ink);
++  box-shadow: 0 2px var(--ink);
++  border: 1.5px solid var(--ink);
++  font-size: 15px;
++  font-weight: 740;
++}
++#show-hint:active { transform: translateY(2px); box-shadow: none; }
+ #message {
++  flex: 1;
++  min-width: 0;
+   display: grid;
+   place-items: center;
+   min-height: 56px;
+@@ -153,6 +185,8 @@
+ #hint { text-align: center; margin-top: 14px; }
+ #game.complete #count { background: var(--mint); color: var(--grass); }
+ @media (prefers-reduced-motion: no-preference) {
++  #grid button.hinted { animation: hint-pop .4s ease-out; }
++  @keyframes hint-pop { 45% { transform: scale(1.12); } }
+   #answers li { animation: found-word .2s ease-out; }
+   @keyframes found-word { from { opacity: 0; transform: translateY(-4px); } }
+ }
+@@ -164,7 +198,8 @@
+   #sizes button { min-width: 0; flex: 1; padding-inline: 5px; }
+   #game { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+   .field-bg { padding: 8px; }
+-  #message { min-height: 48px; font-size: 14px; }
++  #message { min-height: 48px; font-size: 14px; padding-inline: 10px; }
++  #show-hint { padding-inline: 12px; margin-right: 10px; }
+   .collection { padding: 14px 16px; }
+   .collection-title h2 { font-size: 20px; }
+   #meter { margin-block: 10px; }
+diff --git a/web_demo/static/src/fillword.js b/web_demo/static/src/fillword.js
+--- a/web_demo/static/src/fillword.js
++++ b/web_demo/static/src/fillword.js
+@@ -2,6 +2,7 @@
+   const $ = id => document.getElementById(id);
+   const grid = $("grid"), answers = $("answers"), buttons = document.querySelectorAll("[data-size]");
+   const found = new Set();
++  const hintButton = $("show-hint");
+   const timer = createStudyTimer();
+   const prompt = "Find words from left to right or top to bottom.";
+   let cards, round, start, drag, marked = [], size = 10;
+@@ -16,11 +17,29 @@
+     $("meter").max = round.words.length;
+     $("meter").value = found.size;
+     $("intro").hidden = found.size > 0;
++    hintButton.hidden = !canHint();
+   }
+
+   function playing() {
+     return round && found.size < round.words.length;
+   }
++
++  function canHint() {
++    return playing() && round.words.length - found.size <= 3;
++  }
++
++  hintButton.onclick = () => {
++    if (!canHint()) return;
++    cancel();
++    const entry = round.words.find(item => !found.has(item));
++    const index = entry.row * size + entry.col;
++    round.hintStart = index;
++    const cell = grid.children[index];
++    cell.classList.add("hinted");
++    cell.setAttribute("aria-description", "First letter of a hidden word");
++    cell.focus();
++    message("Start with " + cell.textContent + " in row " + (entry.row + 1) + ", column " + (entry.col + 1) + ".");
++  };
+
+   function register(board) {
+     const words = board.words.map(({ row, col, direction, word }) => ({
+@@ -35,9 +54,9 @@
+     const round_id = await board.registration;
+     try {
+       if (!round_id) throw new Error("Missing round");
+-      await api("/api/games/fillword/check", {
+-        method: "POST", body: { round_id, paths: board.paths, duration_seconds: board.seconds },
+-      });
++      const body = { round_id, paths: board.paths, duration_seconds: board.seconds };
++      if (board.hintedPaths.length) body.hinted_paths = board.hintedPaths;
++      await api("/api/games/fillword/check", { method: "POST", body });
+       if (board === round) message(board.complete, "hit");
+     } catch (error) {
+       if (board !== round) return;
+@@ -94,9 +113,16 @@
+     if (found.has(entry)) return message("You already found this word.");
+     found.add(entry);
+     round.paths.push([a, b]);
++    // У пересекающихся слов бывает общее начало. Учитываем только найденный отрезок.
++    if (round.hintStart === a) {
++      round.hintedPaths.push([a, b]);
++      grid.children[a].classList.remove("hinted");
++      grid.children[a].removeAttribute("aria-description");
++      round.hintStart = null;
++    }
+     for (const i of path) grid.children[i].classList.add("found");
+
+-    // Подсказок в разметке нет. Создаём подпись только для найденного отрезка.
++    // Слово и перевод показываем только для найденного отрезка.
+     const item = document.createElement("li");
+     const word = document.createElement("b");
+     word.textContent = entry.word;
+@@ -199,6 +225,7 @@
+     $("game").classList.remove("complete");
+     $("loading").hidden = true;
+     $("game").hidden = !playing();
++    hintButton.hidden = true;
+     $("hint").hidden = !playing();
+     $("empty").hidden = !!playing();
+     if (!playing()) {
+@@ -225,6 +252,7 @@
+     progress();
+     message(prompt);
+     round.paths = [];
++    round.hintedPaths = [];
+     round.registration = register(round);
+     timer.start();
+   }
+diff --git a/web_demo/parts/game_progress.py b/web_demo/parts/game_progress.py
+--- a/web_demo/parts/game_progress.py
++++ b/web_demo/parts/game_progress.py
+@@ -50,6 +50,7 @@
+
+ class FillwordSubmission(Submission):
+     paths: list[Path] = Field(min_length=1, max_length=14)
++    hinted_paths: list[Path] = Field(default_factory=list, max_length=3)
+
+
+ def _require(valid):
+@@ -151,8 +152,12 @@
+         puzzle, seconds = _lookup(user_id, "fillword", attempt)
+         _require(len(attempt.paths) == len(puzzle.targets)
+                  and {tuple(path) for path in attempt.paths} == puzzle.targets.keys())
++        hinted = {tuple(path) for path in attempt.hinted_paths}
++        _require(len(hinted) == len(attempt.hinted_paths) and hinted.issubset(puzzle.targets))
++        # A word found with a hint counts towards the board, but leaves its card unchanged.
++        correct = [word for path, word in puzzle.targets.items() if path not in hinted]
+         puzzle.progress.record(data.save_activity, user_id, "minigame_fillword", seconds,
+-                               correct_words=puzzle.targets.values())
++                               correct_words=correct)
+         return {"saved": True}
+
+
+diff --git a/web_demo/test_puzzle_progress.py b/web_demo/test_puzzle_progress.py
+--- a/web_demo/test_puzzle_progress.py
++++ b/web_demo/test_puzzle_progress.py
+@@ -148,6 +148,37 @@
+                 self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY,
+                                                   correct_words=("train", "map"))
+
++    def test_fillword_hints_must_match_unique_paths_on_this_board(self):
++        _, body = self.fillword()
++        down, across = body["paths"]
++        self.reject(FILLWORD + "/check", body, [
++            {"hinted_paths": [down, down]}, {"hinted_paths": [down, [0, 3]]},
++            {"hinted_paths": [across[::-1]]}, {"hinted_paths": [[2]]},
++            {"hinted_paths": [["2", 18]]}, {"hinted_paths": [[2, 144]]},
++            {"paths": [down], "hinted_paths": [across]},
++        ])
++        self.complete_twice(FILLWORD, dict(body, hinted_paths=[down]))
++        self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY, correct_words=("train",))
++
++    def test_fillword_all_hinted_counts_the_round_without_changing_cards(self):
++        _, body = self.fillword()
++        self.complete_twice(FILLWORD, dict(body, hinted_paths=body["paths"][::-1]))
++        self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY)
++
++    def test_fillword_accepts_three_hints_in_any_order_but_not_four(self):
++        board, body = self.fillword()
++        for row, word in enumerate(("boat", "sea"), start=3):
++            self.dictionary.return_value["cards"].append({"word": word, "translation": "перевод"})
++            board["rows"][row] = word.upper().ljust(8, "X")
++            board["words"].append({"row": row, "col": 0, "direction": "across", "length": len(word)})
++            body["paths"].append([row * 8, row * 8 + len(word) - 1])
++        response = self.client.post(FILLWORD, json=board)
++        self.assertEqual(response.status_code, 200, response.text)
++        body["round_id"] = response.json()["round_id"]
++        self.reject(FILLWORD + "/check", body, [{"hinted_paths": body["paths"]}])
++        self.complete_twice(FILLWORD, dict(body, hinted_paths=body["paths"][2::-1]))
++        self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY, correct_words=("sea",))
++
+     def test_round_ids_are_specific_to_the_game_and_expire(self):
+         crossword = self.crossword()
+         _, fillword = self.fillword()

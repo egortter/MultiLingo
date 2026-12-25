@@ -1,0 +1,109 @@
+diff --git a/tests/fillword-ui.test.cjs b/tests/fillword-ui.test.cjs
+--- a/tests/fillword-ui.test.cjs
++++ b/tests/fillword-ui.test.cjs
+@@ -18,11 +18,12 @@
+ ].map(([word, translation, row, col, direction]) => ({ word, translation, row, col, direction }));
+ const cards = entries.map(({ word, translation }) => ({ word, translation, meaning: "" }));
+ const dictionary = { cards, relatives: [{ word: "magpie", translation: "сорока" }] };
++const extra = { word: "moon", translation: "луна", row: 0, col: 0, direction: "across" };
+
+ function puzzle(saved, size) {
+   const grid = Array.from({ length: size }, () => Array(size).fill("X"));
+   const words = saved.map(({ word, translation }) => {
+-    const item = entries.find(entry => entry.word === word);
++    const item = [...entries, extra].find(entry => entry.word === word);
+     const { row, col, direction } = item;
+     [...word.toUpperCase()].forEach((letter, i) => {
+       if (direction === "across") grid[row][col + i] = letter;
+@@ -165,6 +166,64 @@
+   } }]);
+ });
+
++test("Подсказка появляется на последних трёх словах и отмечает одну букву на пересечении", async t => {
++  const { $, all, count, doc, cell, gesture, posts } = await page(t, { cards: [...cards, extra] });
++  const hint = $("show-hint");
++  assert.equal(hint.hidden, true);
++  hint.click();
++  assert.equal(all(".hinted").length, 0);
++  gesture(cell(1, 1), cell(1, 4));
++  assert.equal(hint.hidden, false);
++  cell(0, 3).click();
++  hint.click();
++  hint.click();
++  assert.deepEqual(all(".hinted"), [cell(1, 4)]);
++  assert.equal(doc.activeElement, cell(1, 4));
++  assert.ok(cell(1, 4).classList.contains("found"));
++  assert.equal(all(".picked").length, 0);
++  assert.match($("message").textContent, /R.*row 2.*column 5/);
++  assert.doesNotMatch(doc.body.innerHTML, /\brain\b|дождь/i);
++  count(1, 4);
++  gesture(cell(1, 4), cell(2, 5));
++  gesture(cell(2, 3), cell(2, 6));
++  assert.deepEqual(all(".hinted"), [cell(1, 4)]);
++  gesture(cell(1, 4), cell(4, 4));
++  assert.equal(all(".hinted").length, 0);
++  assert.equal(cell(1, 4).hasAttribute("aria-description"), false);
++  count(3, 4);
++  hint.click();
++  assert.deepEqual(all(".hinted"), [cell(0, 0)]);
++  gesture(cell(0, 0), cell(0, 3));
++  count(4, 4);
++  assert.equal(hint.hidden, true);
++  assert.equal(all(".hinted").length, 0);
++  await tick();
++  assert.equal(posts.length, 2);
++  assert.deepEqual(posts[1].body.hinted_paths, [[14, 44], [0, 3]]);
++});
++
++test("Подсказка сбрасывается при смене размера и новой игре", async t => {
++  const { $, all, cell, size, posts } = await page(t, dictionary, { cards: cards.slice(0, 1) });
++  for (const n of [8, 12]) {
++    $("show-hint").click();
++    assert.deepEqual(all(".hinted"), [cell(1, 1)]);
++    size(n).click();
++    assert.equal(all(".hinted").length, 0);
++  }
++  $("show-hint").click();
++  cell(1, 1).click();
++  cell(1, 4).click();
++  $("show-hint").click();
++  $("restart").click();
++  await tick();
++  assert.equal(all(".hinted").length, 0);
++  cell(1, 1).click();
++  cell(1, 4).click();
++  await tick();
++  assert.equal(posts.at(-1).url, check);
++  assert.equal("hinted_paths" in posts.at(-1).body, false);
++});
++
+ test("Диагональ, обратное направление и неполное слово не засчитываются", async t => {
+   const { cell, all, count, answers, gesture } = await page(t);
+   for (const [r1, c1, r2, c2] of [[4, 0, 7, 3], [1, 4, 1, 1], [4, 4, 1, 4], [1, 1, 1, 3]]) {
+@@ -251,6 +310,7 @@
+   const { $, cells, answers, posts } = await page(t, { ...dictionary, cards: [] });
+   assert.deepEqual(posts, []);
+   assert.equal($("empty").hidden, false);
++  assert.equal($("show-hint").hidden, true);
+   assert.equal(cells().length, 0);
+   assert.deepEqual(answers(), []);
+ });
+@@ -308,6 +368,7 @@
+       return url === issue ? { round_id: token } : { saved: true };
+     }, { cards: cards.slice(0, 1) });
+     advance(5000);
++    $("show-hint").click();
+     cell(1, 1).click();
+     cell(1, 4).click();
+     await tick();
+@@ -320,7 +381,9 @@
+     assert.deepEqual(posts.map(p => p.url), [issue, failed, check]);
+     const retried = posts.filter(p => p.url === failed);
+     assert.deepEqual(retried[0], retried[1]);
+-    assert.deepEqual(posts[2].body, { round_id: token, duration_seconds: 5, paths: [[11, 14]] });
++    assert.deepEqual(posts[2].body, {
++      round_id: token, duration_seconds: 5, paths: [[11, 14]], hinted_paths: [[11, 14]],
++    });
+     assert.equal($("message").querySelector("button"), null);
+     assert.match($("message").textContent, /all words found/i);
+   });
