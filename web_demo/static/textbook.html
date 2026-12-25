@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Textbook practice · Multilingo</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/course.css">
+  <script defer src="src/api.js"></script>
+  <script defer src="src/header.js"></script>
+  <link rel="stylesheet" href="src/practice-picker.css?v=types5">
+  <link rel="stylesheet" href="src/textbooks.css?v=editions1">
+  <script defer src="src/practice-picker.js?v=types5"></script>
+  <script defer src="src/textbooks.js?v=editions1"></script>
+</head>
+<body data-page="index">
+  <header id="site-header"></header>
+  <main class="wrap narrow">
+    <div class="tb-toolbar">
+      <a class="back" id="tb-back" href="index.html">
+        <img class="icon" src="assets/icons/arrow-left.svg" alt="">My course
+      </a>
+      <a class="back" id="tb-stats" href="stats.html?source=textbook">
+        Textbook progress<img class="icon" src="assets/icons/arrow-up-right.svg" alt="">
+      </a>
+    </div>
+    <section class="paper lesson" id="textbooks" aria-labelledby="tb-topic">
+      <div class="tb-level-row" hidden>
+        <button type="button" id="tb-level-toggle" aria-expanded="false" aria-controls="tb-level"></button>
+        <div id="tb-level" role="group" aria-label="Practice level"></div>
+        <div id="practice-picker" hidden></div>
+      </div>
+      <div class="lesson-band">
+        <div>
+          <p class="eyebrow">Textbook practice</p>
+          <h1 id="tb-topic" aria-live="polite">Loading lesson…</h1>
+          <div class="tb-meta">
+            <div id="tb-completion"></div>
+            <a id="tb-source" target="_blank" rel="noopener noreferrer" hidden></a>
+          </div>
+        </div>
+        <span id="tb-illustration" aria-hidden="true"></span>
+      </div>
+      <p class="tb-retired" hidden>This exercise belongs to the previous set. Your past results are saved. The current set uses exercises from the books linked below.</p>
+      <form id="tb-exercise" class="sheet" method="post" autocomplete="off" hidden>
+        <p id="tb-instruction" hidden></p>
+        <fieldset aria-describedby="tb-instruction">
+          <legend tabindex="-1"></legend>
+          <div class="tb-options"></div>
+        </fieldset>
+        <details>
+          <summary>Rule &amp; example</summary>
+          <div class="tb-guide">
+            <p id="tb-rule" lang="ru"></p>
+            <p id="tb-example" lang="ru"></p>
+          </div>
+        </details>
+        <div class="tb-feedback" role="status" hidden>
+          <strong></strong>
+          <p lang="ru"></p>
+        </div>
+        <div class="tb-submit">
+          <button type="submit" class="primary" id="tb-check" disabled>Check answer</button>
+          <button type="button" class="primary" id="tb-next" hidden>Next question</button>
+        </div>
+        <div class="tb-credit" hidden>
+          <span id="tb-origin"></span>
+          <details>
+            <summary>Source &amp; credits</summary>
+            <p id="tb-author"></p>
+            <a id="tb-license" target="_blank" rel="noopener noreferrer" hidden></a>
+            <p id="tb-notice" hidden></p>
+          </details>
+        </div>
+      </form>
+      <div class="sheet" id="tb-finish" hidden>
+        <p role="status"></p>
+        <button type="button" class="primary" id="tb-review" hidden></button>
+        <a class="primary" href="index.html">Back to my course</a>
+      </div>
+      <div class="tb-error" role="alert" hidden>
+        <span></span>
+        <button type="button" class="tb-link">Try again</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

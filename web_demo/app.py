@@ -32,6 +32,12 @@ from accounts import configured_accounts
 current_user, data = configured_accounts(app, current_user, data)
 
 
+from parts import textbooks
+
+if getattr(data, "backend", None) is None or hasattr(data.backend, "record_attempt"):
+    textbooks.install(app, current_user, data)
+
+
 class Attempt(BaseModel):
     # Браузер присылает выбор. Ученика определяет API, правильность — модуль урока.
     model_config = ConfigDict(extra="forbid")
