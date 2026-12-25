@@ -527,6 +527,10 @@ def _achievements(ctx: dict) -> list[dict]:
     vocab = activities.get("vocabulary", {}).get("count", 0)
     snake = activities.get("minigame_snake", {}).get("count", 0)
     wb = activities.get("minigame_wordblast", {}).get("count", 0)
+    fillword = activities.get("minigame_fillword", {}).get("count", 0)
+    crossword = activities.get("minigame_crossword", {}).get("count", 0)
+    add("fillword_first", "Fillword", "Попробуйте Fillword", fillword >= 1, fillword, 1)
+    add("crossword_first", "Crossword", "Попробуйте Crossword", crossword >= 1, crossword, 1)
     add("speaker_1", "Первый спикинг", "Пройди первый speaking-тест",
         speaking >= 1, speaking, 1)
     add("speaker_10", "10 спикингов", "Пройди 10 speaking-тестов",
@@ -570,8 +574,8 @@ def _achievements(ctx: dict) -> list[dict]:
 
     # разнообразие
     all_types_count = len(activities)
-    add("all_rounder", "Мастер на все руки", "Попробуй 4 разных типа активности",
-        all_types_count >= 4, all_types_count, 4)
+    add("all_rounder", "Мастер на все руки", "Попробуй 5 разных типов активности",
+        all_types_count >= 5, all_types_count, 5)
     add("all_types_day", "How did we get here?",
         "Попробуй все типы активности за один день",
         ctx["max_types_in_day"] >= len(ALLOWED_ACTIVITY_TYPES),
@@ -864,22 +868,6 @@ def stats(user: dict = Depends(get_current_user)):
             "WHERE user_id = ? AND max_score > 0 AND score IS NOT NULL AND score = max_score",
             (user["id"],),
         ).fetchone()["c"]
-        mastered_total = connection.execute(
-            "SELECT COUNT(*) AS c FROM goals WHERE user_id = ? AND status = 'mastered'",
-            (user["id"],),
-        ).fetchone()["c"]
-        mastered_rows = connection.execute(
-            "SELECT item_type, COUNT(*) AS c FROM goals "
-            "WHERE user_id = ? AND status = 'mastered' GROUP BY item_type",
-            (user["id"],),
-        ).fetchall()
-        mastered_by_type = {r["item_type"]: r["c"] for r in mastered_rows}
-
-        avg_acc = connection.execute(
-            "SELECT AVG(score * 100.0 / max_score) AS a FROM attempts "
-            "WHERE user_id = ? AND score IS NOT NULL AND max_score > 0",
-            (user["id"],),
-        ).fetchone()["a"] or 0.0
 
         zero_correct_count = connection.execute(
             """
@@ -941,9 +929,6 @@ def stats(user: dict = Depends(get_current_user)):
             "attempts_total": attempts_total,
             "best_streak": best_streak,
             "activities": activities,
-            "avg_accuracy": avg_acc,
-            "mastered_total": mastered_total,
-            "mastered_by_type": mastered_by_type,
             "perfect_count": perfect_count,
             "zero_correct_count": zero_correct_count,
             "correct_total": obs_row["correct_total"],
