@@ -1,0 +1,18 @@
+diff --git a/tests/crossword-ui.test.cjs b/tests/crossword-ui.test.cjs
+--- a/tests/crossword-ui.test.cjs
++++ b/tests/crossword-ui.test.cjs
+@@ -121,6 +121,7 @@
+   assert.deepEqual(saves, [{
+     round_id: tracked.round_id, duration_seconds: 5, answers: words.map(row => row.word),
+     first_answers: [{ index: 5, letter: "x" }, null, null, null, null, null, { index: 2, letter: "z" }, null],
++    used_hints: words.map(row => row.number === 2),
+   }]);
+ });
+
+@@ -153,5 +154,6 @@
+   assert.deepEqual(game.saves, [{
+     round_id: next.round_id, duration_seconds: 2, answers: words.map(row => row.word),
+     first_answers: words.map(() => null),
++    used_hints: words.map(() => false),
+   }]);
+ });
