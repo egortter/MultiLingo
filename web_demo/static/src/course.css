@@ -117,7 +117,7 @@
 /* Персонаж ученика рядом с темой упражнения */
 .lesson .lesson-band:has(.personal-art) {
   padding-right: clamp(16px, 4vw, 38px);
-  background: var(--yellow) url("../assets/pixel-sky.svg") right center / 48% auto no-repeat;
+  background: var(--buddy) url("../assets/pixel-sky.svg") right center / 48% auto no-repeat;
 }
 .lesson .lesson-band img.personal-art {
   width: clamp(68px, 14vw, 104px);
