@@ -113,7 +113,7 @@ index 8fe6967f5b4fe2faae4cb6842b975da8b1a46724..b8a4d20f571fa6d3060c9ae777e7d6ef
 
              related_words, unrelated_words = self._classify_words_by_topic(due_words_list, topic)
 diff --git a/web_demo/parts/personal_lessons.py b/web_demo/parts/personal_lessons.py
-index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..4fe338cc5fa4292f36c7c722a67853b3a4c29d1f 100644
+index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..80d936806c89fcc74aece5880233307f3f45075f 100644
 --- a/web_demo/parts/personal_lessons.py
 +++ b/web_demo/parts/personal_lessons.py
 @@ -1,4 +1,5 @@
@@ -153,9 +153,21 @@ index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..4fe338cc5fa4292f36c7c722a67853b3
 +def _filter_content(lesson, hidden):
      if hidden:
          lesson["words"] = [w for w in lesson["words"] if not lesson_tasks.is_hidden_word(w["word"], hidden)]
-@@ -74,4 +79,77 @@ def visible_content(db, uid, content):
+@@ -74,4 +79,89 @@ def visible_content(db, uid, content):
 
 
++def _history_prompt(task):
++    """Показываем само предложение или начало текста, без ответа и пояснения."""
++    passage = " ".join((task.get("passage") or "").split())
++    if not passage and task.get("kind") == "pairs":
++        passage = " · ".join(task.get("words", ()))
++    if not passage:
++        return task.get("question", "")
++    if len(passage) <= 144:
++        return passage
++    return passage[:141].rsplit(" ", 1)[0].rstrip(".,") + "…"
++
++
 +def _history_entry(db, uid, row, hidden):
 +    lesson = json.loads(row["content"])
 +    lesson.setdefault("words", [])
@@ -179,7 +191,7 @@ index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..4fe338cc5fa4292f36c7c722a67853b3
 +        # Никогда не сериализуем содержимое задания целиком, в нём есть эталоны.
 +        exercises.append({
 +            "exercise_id": number, "section_label": task.get("section_label", ""),
-+            "title": task.get("title") or f"Activity {number}", "question": task.get("question", ""),
++            "title": task.get("title") or f"Activity {number}", "question": _history_prompt(task),
 +            "solved": bool(result and result["correct"]), "corrected": bool(result and result["corrected"]),
 +            "attempts": result["attempts"] if result else 0, "correct": result["correct"] if result else 0,
 +            "duration_seconds": result["duration_seconds"] if result else 0,
@@ -231,7 +243,7 @@ index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..4fe338cc5fa4292f36c7c722a67853b3
 +
  def summary(db, uid, lid):
      row = db.execute("""
-@@ -292,4 +370,11 @@ def install(app, current_user, backend, get_profile):
+@@ -292,4 +382,11 @@ def install(app, current_user, backend, get_profile):
          return prepare(uid, retry=True)
 
 +    @app.get(ROUTE + "/history")
@@ -243,7 +255,7 @@ index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..4fe338cc5fa4292f36c7c722a67853b3
 +
      @app.get(ROUTE + "/{lesson_id}")
      def details(lesson_id: int, uid: int = Depends(current_user)):
-@@ -319,6 +404,7 @@ def install(app, current_user, backend, get_profile):
+@@ -319,6 +416,7 @@ def install(app, current_user, backend, get_profile):
              score=int(result["correct"]), max_score=1, duration_seconds=payload.duration_seconds,
          )
 -        saved = backend.create_attempt(record, user={"id": uid})
@@ -596,10 +608,10 @@ index 0000000000000000000000000000000000000000..da4ddb6d6d912b8a3941e740fb98f8db
 +})();
 diff --git a/web_demo/test_lesson_history.py b/web_demo/test_lesson_history.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..142ea4893f78dadc5db3cb74b0851d503188e36f
+index 0000000000000000000000000000000000000000..dfe59d26fb852886574d91437700016cd0960ff8
 --- /dev/null
 +++ b/web_demo/test_lesson_history.py
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,143 @@
 +"""Архив персональных уроков на временной SQLite без внешних запросов."""
 +import json
 +from pathlib import Path
@@ -664,6 +676,17 @@ index 0000000000000000000000000000000000000000..142ea4893f78dadc5db3cb74b0851d50
 +            self.assertEqual(client.get(route + "?before=1").json(), {"lessons": [], "next_before": None})
 +            for value in ("0", "-1", "unknown", "9223372036854775808"):
 +                self.assertEqual(client.get(route + "?before=" + value).status_code, 422)
++
++    def test_prompt_shows_the_actual_task_without_the_answer(self):
++        self.answer(self.add())
++        tasks = personal_lessons.lesson_history(self.db, 7)["lessons"][0]["exercises"]
++        original = self.lesson["exercises"]
++        self.assertEqual(tasks[0]["question"], original[0]["passage"])
++        self.assertIn("___", tasks[0]["question"])
++        self.assertNotEqual(tasks[3]["question"], original[3]["solution"])
++        self.assertEqual(tasks[3]["question"], original[3]["passage"])
++        self.assertIn(original[2]["words"][0], tasks[2]["question"])
++        self.assertLessEqual(len(tasks[5]["question"]), 144)
 +
 +    def test_counts_only_solved_once_and_reports_which_mistakes_were_corrected(self):
 +        lid = self.add()
