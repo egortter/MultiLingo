@@ -1,0 +1,203 @@
+diff --git a/web_demo/static/src/stats.css b/web_demo/static/src/stats.css
+--- a/web_demo/static/src/stats.css
++++ b/web_demo/static/src/stats.css
+@@ -34,9 +34,81 @@
+   border: 1px solid var(--edge, var(--line));
+   box-shadow: 0 2px var(--line);
+ }
+-#types button { flex: auto; }
++#types > button { flex: auto; }
+ #types button:hover, #more-awards:hover { border-color: var(--ink); }
+-#types button[aria-pressed="true"] { color: white; background: var(--ink); border-color: var(--ink); box-shadow: none; }
++#types > button[aria-pressed="true"], #types #games-toggle.selected {
++  color: white;
++  background: var(--ink);
++  border-color: var(--ink);
++  box-shadow: none;
++}
++/* Reserve space for the longest game name so selecting a game never moves the row. */
++#game-filter { position: relative; width: 162px; }
++#types #games-toggle {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  gap: 8px;
++  width: 100%;
++  padding-inline: 10px;
++  white-space: nowrap;
++}
++#games-toggle::before {
++  content: "";
++  width: 20px;
++  height: 20px;
++  background: currentColor;
++  -webkit-mask: url("../assets/icons/gamepad-2.svg") center / contain no-repeat;
++  mask: url("../assets/icons/gamepad-2.svg") center / contain no-repeat;
++}
++#games-toggle::after {
++  content: "";
++  width: 7px;
++  height: 7px;
++  margin: 0 2px 4px;
++  border: solid currentColor;
++  border-width: 0 2px 2px 0;
++  transform: rotate(45deg);
++}
++#games-toggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-block: 4px 0; }
++#game-options {
++  position: absolute;
++  top: calc(100% + 9px);
++  right: 0;
++  z-index: 2;
++  width: max(100%, 188px);
++  padding: 6px;
++  background: white;
++  border: 1px solid var(--edge);
++  border-radius: 20px;
++  box-shadow: 0 8px 26px #28234424, 0 2px 0 var(--line);
++}
++@media (prefers-reduced-motion: no-preference) {
++  #game-options { animation: reveal-games .14s ease-out; }
++}
++@keyframes reveal-games {
++  from { opacity: 0; transform: translateY(-5px); }
++}
++#game-options button {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  width: 100%;
++  border: 0;
++  box-shadow: none;
++  border-radius: 14px;
++  outline-offset: -3px;
++}
++#game-options button:hover, #game-options button:focus-visible { background: var(--buddy-soft); }
++#game-options button[aria-pressed="true"] { background: var(--buddy); }
++#game-options button[aria-pressed="true"]::after {
++  content: "";
++  width: 6px;
++  height: 11px;
++  border: solid currentColor;
++  border-width: 0 2px 2px 0;
++  transform: rotate(45deg);
++}
+ .stats .type-picker { display: none; }
+ #types, #type-select { scroll-margin-top: 20px; }
+ #type-select {
+@@ -255,7 +327,7 @@
+ :is(#achievements, #level-links) progress::-moz-progress-bar { background: var(--accent); }
+ #more-awards { display: block; margin: 22px auto 0; }
+ @media (max-width: 1100px) {
+-  #types { display: grid; grid-template-columns: repeat(5, 1fr); }
++  #types > button, #game-filter { flex: 1 1 18%; }
+ }
+ @media (max-width: 940px) {
+   #achievements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+diff --git a/web_demo/static/src/stats.js b/web_demo/static/src/stats.js
+--- a/web_demo/static/src/stats.js
++++ b/web_demo/static/src/stats.js
+@@ -72,8 +72,7 @@
+       const link = document.createElement("button");
+       link.textContent = activityLabels[key] || key;
+       link.onclick = () => {
+-        select(key);
+-        const desktop = $("types").querySelector('[aria-pressed="true"]');
++        const desktop = select(key);
+         const control = getComputedStyle($("types")).display === "none" ? $("type-select") : desktop;
+         control.focus({ preventScroll: true });
+         control.scrollIntoView?.({ block: "start" });
+@@ -303,6 +302,43 @@
+     }
+   }
+
++  // The game list is a disclosure of ordinary activity buttons. Keep Tab order native.
++  const games = document.createElement("div");
++  games.id = "game-filter";
++  games.innerHTML = `
++    <button id="games-toggle" type="button" aria-expanded="false" aria-controls="game-options">Games</button>
++    <div id="game-options" role="group" aria-label="Games" hidden></div>`;
++  const toggle = games.querySelector("#games-toggle");
++  const options = games.querySelector("#game-options");
++
++  function expandGames(open) {
++    options.hidden = !open;
++    toggle.setAttribute("aria-expanded", String(open));
++  }
++
++  toggle.onclick = () => {
++    toggle.focus({ preventScroll: true });
++    expandGames(options.hidden);
++  };
++  games.onkeydown = event => {
++    if (event.key === "Escape" && !options.hidden) {
++      expandGames(false);
++      toggle.focus();
++    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
++      event.preventDefault();
++      expandGames(true);
++      const down = event.key === "ArrowDown";
++      const next = down ? event.target.nextElementSibling : event.target.previousElementSibling;
++      const target = event.target === toggle ? options.querySelector('[aria-pressed="true"]') : next;
++      (target || (down ? options.firstElementChild : options.lastElementChild)).focus();
++    }
++  };
++  function dismissGames(event) {
++    if (!options.hidden && !games.contains(event.target)) expandGames(false);
++  }
++  document.addEventListener("click", dismissGames);
++  document.addEventListener("focusin", dismissGames);
++
+   function showReport(stats) {
+     const state = { period: 7, metric: "attempts", day: stats.today };
+     const types = $("types"), picker = $("type-select"), sources = $("sources");
+@@ -339,13 +375,24 @@
+       const previous = picker.value;
+       types.replaceChildren();
+       picker.replaceChildren();
++      options.replaceChildren();
++      const group = document.createElement("optgroup");
++      group.label = "Games";
+       for (const [key, title] of Object.entries(labels)) {
++        const game = key.startsWith("minigame_");
+         const button = document.createElement("button");
+         button.dataset.type = key;
+         button.textContent = title;
+-        button.onclick = () => select(key);
+-        types.append(button);
+-        picker.add(new Option(title, key));
++        button.onclick = () => {
++          select(key);
++          if (game) toggle.focus();
++        };
++        (game ? options : types).append(button);
++        (game ? group : picker).append(new Option(title, key));
++      }
++      if (options.childElementCount) {
++        types.append(games);
++        picker.append(group);
+       }
+       picker.onchange = () => select(picker.value);
+       showBreakdown(data, select, labels);
+@@ -356,7 +403,12 @@
+         const all = key === "all";
+         const summary = all ? data.overall : data.activities[key] || empty;
+         const daily = data.daily.filter(row => all || row.activity_type === key);
+-        for (const button of types.children) {
++        expandGames(false);
++        const game = key.startsWith("minigame_");
++        toggle.textContent = game ? labels[key] : "Games";
++        toggle.classList.toggle("selected", game);
++        toggle.setAttribute("aria-label", game ? "Games · " + labels[key] : "Games");
++        for (const button of types.querySelectorAll("[data-type]")) {
+           button.setAttribute("aria-pressed", String(key === button.dataset.type));
+         }
+         picker.value = key;
+@@ -365,6 +417,7 @@
+         const title = source === "all" ? labels[key] : active.textContent + (all ? "" : " · " + labels[key]);
+         showSummary(summary, daily, title, key, stats.today, source);
+         showChart(stats.today, daily, title, state);
++        return game ? toggle : types.querySelector('[aria-pressed="true"]');
+       }
+     }
+   }
