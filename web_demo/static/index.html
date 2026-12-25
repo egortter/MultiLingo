@@ -7,10 +7,41 @@
   <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/course.css">
+  <script defer src="src/api.js"></script>
   <script defer src="src/header.js"></script>
+  <script defer src="src/home.js"></script>
 </head>
 <body data-page="index">
-  <header id="site-header"></header>
+  <header id="site-header">
+    <div class="wrap header-inner">
+      <a href="index.html" class="brand" lang="en">
+        <img src="assets/logo.svg" alt="" width="43" height="43">Multilingo
+      </a>
+      <nav aria-label="Разделы курса">
+          <a href="index.html" aria-current="page">
+            <img class="icon" src="assets/icons/graduation-cap.svg" alt="">Мой курс
+          </a>
+          <a href="speaking.html">
+            <img class="icon" src="assets/icons/audio-lines.svg" alt="">Speaking
+          </a>
+          <a href="vocabulary.html">
+            <img class="icon" src="assets/icons/book-open.svg" alt="">Словарь
+          </a>
+          <a href="games.html">
+            <img class="icon" src="assets/icons/gamepad-2.svg" alt="">Игры
+          </a>
+      </nav>
+      <div class="profile-actions">
+        <a class="profile" href="start.html"  aria-label="Анкета знакомства">
+          <img src="assets/avatar.svg" alt="" width="36" height="36">
+          <span>Анкета</span>
+        </a>
+        <a id="signin" class="sign-in" href="auth.html" hidden>Войти</a>
+        <button id="logout" type="button" hidden>Выйти</button>
+        <p id="account-error" role="alert" hidden></p>
+      </div>
+    </div>
+  </header>
   <main class="wrap home">
     <div class="welcome">
       <h1><span id="greeting">Привет!</span> <img src="assets/wave.svg" alt="" width="42" height="42"></h1>
@@ -66,7 +97,5 @@
       </div>
     </section>
   </main>
-  <script src="src/api.js"></script>
-  <script src="src/home.js"></script>
 </body>
 </html>

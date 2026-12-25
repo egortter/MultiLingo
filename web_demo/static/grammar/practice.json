@@ -1,0 +1,614 @@
+[
+  {
+    "id": "ml-01",
+    "reference": "spot9-gc1-3",
+    "estimated_level": "A1",
+    "skill_id": "present_simple_questions",
+    "question": "Как спросить о времени начала занятия?",
+    "passage": "What time ___ your English class start?",
+    "choices": [
+      "do",
+      "does",
+      "is"
+    ],
+    "answer": 1,
+    "hint": "В вопросе с he, she или it ставим does. С I, you, we и they ставим do. Сам глагол остаётся без окончания -s.",
+    "why": "Занятие одно. Your English class можно заменить на it, поэтому спрашиваем does … start.",
+    "status": "draft",
+    "title": "Present Simple",
+    "context": "school",
+    "examples": [
+      {
+        "en": "When *does* the bus leave?",
+        "ru": "Когда уходит автобус?"
+      },
+      {
+        "en": "When *do* the buses leave?",
+        "ru": "Когда уходят автобусы?"
+      }
+    ],
+    "feedback": [
+      "Do подошло бы для нескольких занятий. Здесь речь об одном.",
+      null,
+      "С is получилось бы is … start. Для вопроса с глаголом start нужен другой помощник."
+    ]
+  },
+  {
+    "id": "ml-02",
+    "reference": "spot9-gc1-6",
+    "estimated_level": "A1",
+    "skill_id": "frequency_adverbs",
+    "question": "Как сказать «Я часто рисую после школы»?",
+    "passage": "I ___ draw after school.",
+    "choices": [
+      "often",
+      "never",
+      "rarely"
+    ],
+    "answer": 0,
+    "hint": "Наречие частоты обычно ставят перед глаголом действия. Сравни, как одно слово меняет привычку.",
+    "why": "Often — часто, rarely — редко, never — никогда. Перед глаголом draw ставим often.",
+    "status": "draft",
+    "title": "Как часто?",
+    "context": "art",
+    "examples": [
+      {
+        "en": "I *often* walk to school.",
+        "ru": "Я часто хожу в школу пешком."
+      },
+      {
+        "en": "I *rarely* walk to school.",
+        "ru": "Я редко хожу в школу пешком."
+      }
+    ],
+    "feedback": [
+      null,
+      "Never значит «никогда». С этим словом получится «Я никогда не рисую после школы».",
+      "Rarely значит «редко». Здесь хочется сказать, что рисуешь часто."
+    ]
+  },
+  {
+    "id": "ml-03",
+    "reference": "spot9-gc2-8",
+    "estimated_level": "A2",
+    "skill_id": "too_enough",
+    "question": "Два монитора не помещаются на столе. Как сказать, что стол слишком маленький?",
+    "passage": "This desk is ___ small for two screens.",
+    "choices": [
+      "enough",
+      "too much",
+      "too"
+    ],
+    "answer": 2,
+    "hint": "Too ставим перед прилагательным, когда хотим сказать «слишком». Enough ставим после прилагательного, когда хотим сказать «достаточно».",
+    "why": "Too small значит «слишком маленький». Для обратного смысла можно сказать big enough — «достаточно большой».",
+    "status": "draft",
+    "title": "Too или enough",
+    "context": "home",
+    "examples": [
+      {
+        "en": "This bag is *too heavy*.",
+        "ru": "Эта сумка слишком тяжёлая."
+      },
+      {
+        "en": "This bag is *light enough*.",
+        "ru": "Эта сумка достаточно лёгкая."
+      }
+    ],
+    "feedback": [
+      "Enough ставят после прилагательного. Сравни small enough — «достаточно маленький».",
+      "Too much ставят перед неисчисляемым существительным, например too much noise. Small — признак.",
+      null
+    ]
+  },
+  {
+    "id": "ml-04",
+    "reference": "spot9-gc5-3",
+    "estimated_level": "A2",
+    "skill_id": "comparisons",
+    "question": "Синяя дорожка короче красной. Как их сравнить?",
+    "passage": "The blue track is ___ than the red one.",
+    "choices": [
+      "shortest",
+      "shorter",
+      "more short"
+    ],
+    "answer": 1,
+    "hint": "Когда сравниваем два предмета, к короткому прилагательному обычно добавляем -er. Форма с -est выделяет один предмет из всей группы.",
+    "why": "Здесь сравниваются две дорожки. К короткому прилагательному short добавляем -er.",
+    "status": "draft",
+    "title": "Степени сравнения",
+    "context": "travel",
+    "examples": [
+      {
+        "en": "My street is *longer* than yours.",
+        "ru": "Моя улица длиннее твоей."
+      },
+      {
+        "en": "It’s the *longest* street in town.",
+        "ru": "Это самая длинная улица в городе."
+      }
+    ],
+    "feedback": [
+      "Shortest значит «самая короткая». Здесь сравниваем две дорожки.",
+      null,
+      "У short есть своя сравнительная форма с окончанием -er."
+    ]
+  },
+  {
+    "id": "ml-05",
+    "reference": "spot9-gc3-1",
+    "estimated_level": "A2",
+    "skill_id": "past_simple_continuous",
+    "question": "Свет погас посреди шахматной партии. Чем мы были заняты в этот момент?",
+    "passage": "We ___ chess when the lights went out.",
+    "choices": [
+      "were playing",
+      "are playing",
+      "have played"
+    ],
+    "answer": 0,
+    "hint": "Одно действие уже шло, когда случилось другое. Для процесса в прошлом нужны was или were и глагол с окончанием -ing.",
+    "why": "Свет погас, когда партия уже шла. Чтобы описать процесс в прошлом, с we ставим were и добавляем к play окончание -ing.",
+    "status": "draft",
+    "title": "Past Continuous",
+    "context": "hobbies",
+    "examples": [
+      {
+        "en": "I *was reading* when Sam called.",
+        "ru": "Я читал, когда позвонил Сэм."
+      },
+      {
+        "en": "They *were cooking* when Sam called.",
+        "ru": "Они готовили, когда позвонил Сэм."
+      }
+    ],
+    "feedback": [
+      null,
+      "Are playing описывает то, что происходит сейчас. Свет погас в прошлом.",
+      "Have played не показывает, что партия шла именно в тот момент."
+    ]
+  },
+  {
+    "id": "ml-06",
+    "reference": "spot9-giu4-2",
+    "estimated_level": "A2",
+    "skill_id": "will_going_to",
+    "question": "Зазвонил телефон. Ты тут же решаешь взять трубку. Как ответить с will?",
+    "passage": "The phone is ringing!",
+    "choices": [
+      "I’m going to answer it.",
+      "I’ll answer it.",
+      "I answered it."
+    ],
+    "answer": 1,
+    "hint": "Когда решение пришло в голову прямо сейчас, обычно говорят I’ll. Для заранее принятого решения часто используют I’m going to.",
+    "why": "I’ll означает I will. В данном диалоге говорящий только что решил ответить на звонок.",
+    "status": "draft",
+    "title": "Will и going to",
+    "context": "family",
+    "examples": [
+      {
+        "en": "You look tired. *I’ll* carry that.",
+        "ru": "Ты выглядишь уставшим. Давай я понесу."
+      },
+      {
+        "en": "*I’m going to* visit Dad on Saturday.",
+        "ru": "Я собираюсь навестить папу в субботу."
+      }
+    ],
+    "feedback": [
+      "Так можно сообщить о намерении. В задании нужна короткая реплика с will.",
+      null,
+      "Answered означает, что на звонок уже ответили."
+    ]
+  },
+  {
+    "id": "ml-07",
+    "reference": "spot9-gc8-2",
+    "estimated_level": "A2",
+    "skill_id": "say_tell",
+    "question": "Вчера Лена рассказала нам о новой школе. Какой глагол подойдёт?",
+    "passage": "Lena ___ us about her new school yesterday.",
+    "choices": [
+      "said",
+      "says",
+      "told"
+    ],
+    "answer": 2,
+    "hint": "После tell можно сразу поставить того, кому что-то рассказывают. С say перед адресатом нужно to.",
+    "why": "Told us — «рассказала нам». После told можно сразу назвать того, кому Лена рассказала о школе.",
+    "status": "draft",
+    "title": "Say и tell",
+    "context": "school",
+    "examples": [
+      {
+        "en": "Ben *told me* the news.",
+        "ru": "Бен рассказал мне новости."
+      },
+      {
+        "en": "Ben *said* hello *to me*.",
+        "ru": "Бен поздоровался со мной."
+      }
+    ],
+    "feedback": [
+      "Чтобы рассказать кому-то о чём-то, используй tell somebody about something. Вспомни прошедшую форму tell.",
+      "Says — настоящее время. Здесь Лена рассказала о школе вчера.",
+      null
+    ]
+  },
+  {
+    "id": "ml-08",
+    "reference": "spot9-giu1-8",
+    "estimated_level": "B1",
+    "skill_id": "present_perfect_already_yet",
+    "question": "Мы всё ещё бродим по музею. Как сказать «Мы ещё не нашли выход»?",
+    "passage": "We haven’t found the exit ___.",
+    "choices": [
+      "already",
+      "yet",
+      "yesterday"
+    ],
+    "answer": 1,
+    "hint": "Когда что-то уже сделано, ставим already после have или has. Если всё ещё ждём результата, ставим yet в конце отрицательной фразы.",
+    "why": "We haven’t found the exit yet — «Мы ещё не нашли выход». В этой фразе haven’t и yet вместе передают «ещё не».",
+    "status": "draft",
+    "title": "Present Perfect",
+    "context": "city",
+    "examples": [
+      {
+        "en": "I’ve *already* sent the photo.",
+        "ru": "Я уже отправил фото."
+      },
+      {
+        "en": "I haven’t sent the photo *yet*.",
+        "ru": "Я ещё не отправил фото."
+      }
+    ],
+    "feedback": [
+      "Already значит «уже». Здесь мы всё ещё ищем выход.",
+      null,
+      "Yesterday называет конкретный день в прошлом. Здесь важно, что поиски продолжаются."
+    ]
+  },
+  {
+    "id": "ml-09",
+    "reference": "spot9-giu1-8",
+    "estimated_level": "B1",
+    "skill_id": "present_perfect_already_yet",
+    "question": "Как сказать это в Present Perfect?",
+    "passage": "Лев уже открыл карту.",
+    "choices": [
+      "Leo has already unlocked the map.",
+      "Leo hasn’t unlocked the map yet.",
+      "Leo is unlocking the map now."
+    ],
+    "answer": 0,
+    "hint": "Already подчёркивает, что действие уже произошло. В Present Perfect оно обычно стоит между have или has и третьей формой глагола.",
+    "why": "Has unlocked обозначает результат, already подчёркивает, что действие уже произошло.",
+    "status": "draft",
+    "title": "Present Perfect",
+    "context": "games",
+    "examples": [
+      {
+        "en": "The train has *already* left.",
+        "ru": "Поезд уже ушёл."
+      },
+      {
+        "en": "The train hasn’t left *yet*.",
+        "ru": "Поезд ещё не ушёл."
+      }
+    ],
+    "feedback": [
+      null,
+      "Здесь Лев ещё не открыл карту. По условию она уже доступна.",
+      "Is unlocking описывает процесс. По условию карта уже открыта."
+    ]
+  },
+  {
+    "id": "ml-10",
+    "reference": "spot9-giu1-7",
+    "estimated_level": "B1",
+    "skill_id": "present_perfect_for_since",
+    "question": "Как сказать «Я знаком с Лизой с сентября»?",
+    "passage": "I’ve known Lisa ___ September.",
+    "choices": [
+      "for",
+      "during",
+      "since"
+    ],
+    "answer": 2,
+    "hint": "Since указывает, когда всё началось. For показывает, сколько времени прошло.",
+    "why": "Since обозначает начало периода. Для его продолжительности подошло бы for, например for three months.",
+    "status": "draft",
+    "title": "For и since",
+    "context": "friends",
+    "examples": [
+      {
+        "en": "I’ve lived here *since* May.",
+        "ru": "Я живу здесь с мая."
+      },
+      {
+        "en": "I’ve lived here *for* two months.",
+        "ru": "Я живу здесь два месяца."
+      }
+    ],
+    "feedback": [
+      "For подойдёт для длительности, например for three weeks. September — отправная точка.",
+      "During September означает «в течение сентября». В задании знакомство продолжается и сейчас.",
+      null
+    ]
+  },
+  {
+    "id": "ml-11",
+    "reference": "spot9-gc2-2",
+    "estimated_level": "B1",
+    "skill_id": "infinitive_or_ing",
+    "question": "Наш класс решил поучаствовать в конкурсе. Как закончить фразу?",
+    "passage": "Our class decided ___ the contest.",
+    "choices": [
+      "entering",
+      "to enter",
+      "enter"
+    ],
+    "answer": 1,
+    "hint": "В английском форма второго глагола зависит от первого. После decide ставят to и глагол, а после enjoy — форму на -ing.",
+    "why": "После decide используем инфинитив с to.",
+    "status": "draft",
+    "title": "Глагол после decide",
+    "context": "school",
+    "examples": [
+      {
+        "en": "We decided *to stay*.",
+        "ru": "Мы решили остаться."
+      },
+      {
+        "en": "We enjoyed *staying* there.",
+        "ru": "Нам понравилось там жить."
+      }
+    ],
+    "feedback": [
+      "Форма entering подошла бы после enjoy. Здесь первое слово — decided.",
+      null,
+      "После decided перед глаголом пропущено короткое слово."
+    ]
+  },
+  {
+    "id": "ml-12",
+    "reference": "spot9-gc6-2",
+    "estimated_level": "B1",
+    "skill_id": "passive_voice",
+    "question": "Концерт показали в прямом эфире в прошлую пятницу. Как это сказать?",
+    "passage": "The concert ___ live last Friday.",
+    "choices": [
+      "was streamed",
+      "is streaming",
+      "has streamed"
+    ],
+    "answer": 0,
+    "hint": "Когда важно, что произошло с предметом, ставим его в начало. В прошлом после него нужны was или were и третья форма глагола.",
+    "why": "Концерт транслировали. Для одного концерта в прошлом нужна форма was streamed.",
+    "status": "draft",
+    "title": "Passive Voice",
+    "context": "music",
+    "examples": [
+      {
+        "en": "The door *was opened* at six.",
+        "ru": "Дверь открыли в шесть."
+      },
+      {
+        "en": "The doors *were opened* at six.",
+        "ru": "Двери открыли в шесть."
+      }
+    ],
+    "feedback": [
+      null,
+      "Is streaming относится к настоящему. Концерт транслировали в прошлую пятницу.",
+      "Has streamed — Present Perfect. В предложении есть точное время в прошлом — last Friday."
+    ]
+  },
+  {
+    "id": "ml-13",
+    "reference": "spot9-gc7-3",
+    "estimated_level": "B1",
+    "skill_id": "if_unless",
+    "question": "Сохрани смысл «Если мы не уйдём сейчас, мы опоздаем».",
+    "passage": "___ we leave now, we’ll be late.",
+    "choices": [
+      "While",
+      "Because",
+      "Unless"
+    ],
+    "answer": 2,
+    "hint": "Unless передаёт условие «если не». Глагол после него обычно оставляем без дополнительного отрицания.",
+    "why": "Unless здесь заменяет if … not. Если мы не уйдём сейчас, то опоздаем.",
+    "status": "draft",
+    "title": "If и unless",
+    "context": "travel",
+    "examples": [
+      {
+        "en": "*If you don’t* hurry, you’ll miss the bus.",
+        "ru": "Если не поторопишься, опоздаешь на автобус."
+      },
+      {
+        "en": "*Unless* you hurry, you’ll miss the bus.",
+        "ru": "Если не поторопишься, опоздаешь на автобус."
+      }
+    ],
+    "feedback": [
+      "While означает «пока», здесь же нужно условие.",
+      "Because объясняет причину. Здесь смысл зависит от того, уйдём ли мы сейчас.",
+      null
+    ]
+  },
+  {
+    "id": "ml-14",
+    "reference": "spot9-gc8-5",
+    "estimated_level": "B1",
+    "skill_id": "reported_questions",
+    "question": "Она спросила меня, где я живу. Как передать её вопрос?",
+    "passage": "She asked me ___.",
+    "choices": [
+      "where did I live",
+      "where I lived",
+      "where lived I"
+    ],
+    "answer": 1,
+    "hint": "После where в косвенном вопросе порядок слов такой же, как в обычном предложении. Сначала назови того, о ком спрашивают, затем действие.",
+    "why": "После where в косвенном вопросе сохраняется прямой порядок слов — I lived.",
+    "status": "draft",
+    "title": "Косвенные вопросы",
+    "context": "home",
+    "examples": [
+      {
+        "en": "Where *does Anna work*?",
+        "ru": "Где работает Анна?"
+      },
+      {
+        "en": "He asked where *Anna worked*.",
+        "ru": "Он спросил, где работает Анна."
+      }
+    ],
+    "feedback": [
+      "Where did I live — самостоятельный вопрос. После asked me порядок слов меняется.",
+      null,
+      "В косвенном вопросе I должно стоять перед глаголом."
+    ]
+  },
+  {
+    "id": "ml-15",
+    "reference": "spot9-gc4-5",
+    "estimated_level": "B2",
+    "skill_id": "future_duration_result",
+    "question": "К полудню мы будем в пути уже четыре часа. Подчеркни длительность похода с помощью Future Perfect Continuous.",
+    "passage": "By noon, we ___ for four hours.",
+    "choices": [
+      "will have been hiking",
+      "will be hiking",
+      "will have hiked"
+    ],
+    "answer": 0,
+    "hint": "Если важна длительность процесса к будущему моменту, используй will have been и глагол на -ing. Если важен готовый результат, подойдёт will have и третья форма.",
+    "why": "Будущий момент задаёт by noon, а длительность — for four hours. Для этой формы используем will have been + глагол с -ing.",
+    "status": "draft",
+    "title": "Future Perfect Continuous",
+    "context": "nature",
+    "examples": [
+      {
+        "en": "By six, I *will have been reading* for an hour.",
+        "ru": "К шести я буду читать уже час."
+      },
+      {
+        "en": "By six, I *will have read* ten pages.",
+        "ru": "К шести я прочту десять страниц."
+      }
+    ],
+    "feedback": [
+      null,
+      "Will be hiking показывает, чем мы будем заняты в тот момент. Нужна длительность к этому моменту.",
+      "Will have hiked тоже возможно в подходящем контексте. В задании запрошена длительная форма."
+    ]
+  },
+  {
+    "id": "ml-16",
+    "reference": "spot9-gc7-4",
+    "estimated_level": "B2",
+    "skill_id": "third_conditional",
+    "question": "Представь другой исход вчерашнего матча. Используй Third Conditional.",
+    "passage": "If we had defended better, we ___ the match.",
+    "choices": [
+      "will win",
+      "would win",
+      "would have won"
+    ],
+    "answer": 2,
+    "hint": "Когда прошлое уже не изменить, можно представить другой исход. Условие строим с had, а результат — с would have и третьей формой глагола.",
+    "why": "В результате нереального условия в прошлом используем would have и третью форму глагола. У win это won.",
+    "status": "draft",
+    "title": "Third Conditional",
+    "context": "sport",
+    "examples": [
+      {
+        "en": "If we *had left* earlier, we would have caught the train.",
+        "ru": "Если бы мы вышли раньше, то успели бы на поезд."
+      },
+      {
+        "en": "If I’d taken a taxi, I *would have arrived* on time.",
+        "ru": "Если бы я взял такси, то приехал бы вовремя."
+      }
+    ],
+    "feedback": [
+      "Will win — прогноз на будущее. Матч уже закончился.",
+      "Would win подошло бы для воображаемого результата сейчас или в будущем. Речь о вчерашнем матче.",
+      null
+    ]
+  },
+  {
+    "id": "ml-17",
+    "reference": "spot9-gc7-7",
+    "estimated_level": "B2",
+    "skill_id": "wishes",
+    "question": "Вырази сожаление о том, что вчера не сохранил файл.",
+    "passage": "I wish I ___ the file yesterday.",
+    "choices": [
+      "save",
+      "had saved",
+      "will save"
+    ],
+    "answer": 1,
+    "hint": "Если жаль, что чего-то не сделал в прошлом, после I wish ставь had и третью форму глагола. Если хочется изменить настоящее, используй Past Simple.",
+    "why": "Для сожаления о прошедшем событии после I wish используем Past Perfect.",
+    "status": "draft",
+    "title": "I wish",
+    "context": "technology",
+    "examples": [
+      {
+        "en": "I wish I *had taken* a photo.",
+        "ru": "Жаль, что я не сделал фото."
+      },
+      {
+        "en": "I wish I *had* a camera.",
+        "ru": "Жаль, что у меня нет фотоаппарата."
+      }
+    ],
+    "feedback": [
+      "Save здесь не показывает, что возможность сохранить файл уже упущена.",
+      null,
+      "Will save говорит о будущем. В условии сказано yesterday."
+    ]
+  },
+  {
+    "id": "ml-18",
+    "reference": "spot9-giu2-4",
+    "estimated_level": "B2",
+    "skill_id": "infinitive_change_meaning",
+    "question": "Скажи, что велосипедисты прекратили ехать из-за грозы.",
+    "passage": "When the storm began, they stopped ___.",
+    "choices": [
+      "cycling",
+      "to cycle",
+      "cycle"
+    ],
+    "answer": 0,
+    "hint": "После stop форма на -ing показывает, какое действие прекратили. Форма с to объясняет, ради чего остановились.",
+    "why": "Stop doing something означает прекратить действие. Stop to do something значит прерваться ради другого действия.",
+    "status": "draft",
+    "title": "Stop doing и stop to do",
+    "context": "nature",
+    "examples": [
+      {
+        "en": "We stopped *talking*.",
+        "ru": "Мы перестали разговаривать."
+      },
+      {
+        "en": "We stopped *to talk*.",
+        "ru": "Мы остановились, чтобы поговорить."
+      }
+    ],
+    "feedback": [
+      null,
+      "Stopped to cycle значит «остановились, чтобы поехать на велосипеде». По условию поездка прервалась.",
+      "После stopped нужен глагол на -ing или сочетание с to. Выбери форму со смыслом «перестали»."
+    ]
+  }
+]

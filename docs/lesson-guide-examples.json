@@ -1,0 +1,128 @@
+[
+  {
+    "status": "draft",
+    "skill_id": "past_continuous_was_were",
+    "grammar_topic": "past_continuous",
+    "level": "A2",
+    "course_exercise_id": 105,
+    "goal": "Рассказать, что происходило в определённый момент в прошлом.",
+    "rule": "С I, he, she, it ставь was, а с you, we, they — were. Затем добавь глагол с окончанием -ing.",
+    "tip": "Сначала найди, кто выполнял действие. Это поможет выбрать was или were.",
+    "examples": [
+      {
+        "en": "At six, we were cooking dinner.",
+        "ru": "В шесть мы готовили ужин."
+      },
+      {
+        "en": "I was packing when the taxi arrived.",
+        "ru": "Когда приехало такси, я собирал вещи."
+      }
+    ],
+    "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/past-continuous-past-simple"
+  },
+  {
+    "status": "draft",
+    "skill_id": "present_continuous_now",
+    "grammar_topic": "present_continuous",
+    "level": "A1",
+    "course_exercise_id": 106,
+    "goal": "Сказать, что кто-то делает прямо сейчас.",
+    "rule": "Выбери am для I, is для he, she, it или are для you, we, they. Затем поставь глагол с окончанием -ing.",
+    "tip": "Проверь, что перед глаголом с -ing стоит am, is или are.",
+    "examples": [
+      {
+        "en": "She is drawing a cat now.",
+        "ru": "Она сейчас рисует кота."
+      },
+      {
+        "en": "They are looking for the platform.",
+        "ru": "Они ищут платформу."
+      }
+    ],
+    "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-continuous"
+  },
+  {
+    "status": "draft",
+    "skill_id": "first_conditional_if_will",
+    "grammar_topic": "first_conditional",
+    "level": "B1",
+    "course_exercise_id": 107,
+    "goal": "Объяснить, что сделаешь, если планы изменятся.",
+    "rule": "Для возможного события в будущем вырази условие через if и Present Simple, а результат — через will и начальную форму глагола без to.",
+    "tip": "Проверь, где условие, а где результат. Часть с if может стоять и в конце.",
+    "examples": [
+      {
+        "en": "If the shop closes early, I’ll come back tomorrow.",
+        "ru": "Если магазин закроется рано, я вернусь завтра."
+      },
+      {
+        "en": "We’ll take the next train if we miss this one.",
+        "ru": "Мы поедем на следующем поезде, если опоздаем на этот."
+      }
+    ],
+    "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second"
+  },
+  {
+    "status": "draft",
+    "skill_id": "present_simple_third_person",
+    "grammar_topic": "present_simple",
+    "level": "A1",
+    "course_exercise_id": null,
+    "goal": "Рассказать о привычках другого человека.",
+    "rule": "В обычном утвердительном предложении с he, she или it у большинства глаголов появляется окончание -s или -es.",
+    "tip": "Имя одного человека тоже можно заменить на he или she. Проверь окончание глагола.",
+    "examples": [
+      {
+        "en": "Mia reads every evening.",
+        "ru": "Мия читает каждый вечер."
+      },
+      {
+        "en": "He watches football on Sundays.",
+        "ru": "По воскресеньям он смотрит футбол."
+      }
+    ],
+    "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple"
+  },
+  {
+    "status": "draft",
+    "skill_id": "past_simple_didnt",
+    "grammar_topic": "past_simple",
+    "level": "A2",
+    "course_exercise_id": null,
+    "goal": "Рассказать, чего не произошло в прошлом.",
+    "rule": "Для отрицания с обычным глаголом поставь didn’t и начальную форму глагола без to. У глагола be свои формы отрицания — wasn’t и weren’t.",
+    "tip": "Прошедшее время уже выражено в didn’t. Следующий глагол оставь в начальной форме.",
+    "examples": [
+      {
+        "en": "I didn’t open the window.",
+        "ru": "Я не открывал окно."
+      },
+      {
+        "en": "We won the first match, but we didn’t win the second.",
+        "ru": "Мы выиграли первый матч, но не выиграли второй."
+      }
+    ],
+    "reference": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/past-simple"
+  },
+  {
+    "status": "draft",
+    "skill_id": "present_perfect_already_yet",
+    "grammar_topic": "present_perfect",
+    "level": "B1",
+    "course_exercise_id": null,
+    "goal": "Сказать, что уже сделано и чего ещё не произошло к настоящему моменту.",
+    "rule": "В Present Perfect используем have или has и третью форму глагола. Для «уже» обычно ставим already между ними. Для «ещё не» используем haven’t или hasn’t и третью форму, а yet ставим в конце.",
+    "tip": "В первой фразе фото уже отправлено. Во второй его ещё ждут. Сравни, где стоят already и yet.",
+    "examples": [
+      {
+        "en": "I’ve already sent the photo.",
+        "ru": "Я уже отправил фото."
+      },
+      {
+        "en": "I haven’t sent the photo yet.",
+        "ru": "Я ещё не отправил фото."
+      }
+    ],
+    "reference": "https://dictionary.cambridge.org/us/grammar/british-grammar/present-perfect-i-have-worked"
+  }
+]
