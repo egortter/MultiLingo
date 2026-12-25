@@ -1,4 +1,3 @@
-import uuid
 import json
 import logging
 import random
@@ -9,7 +8,8 @@ from cloud_ru import ask
 from vocabulary.db_Vocabulary import get_conn as get_vocabulary_connection, init as init_vocabulary_db
 from vocabulary.words import add_word
 from lessons.words import choose_the_correct_word, make_pairs
-from lessons.grammar import correct_the_mistake, choose_the_correct_sentence, put_into_the_correct_form
+from lessons.grammar import correct_the_mistake, choose_the_correct_sentence
+from lessons.lesson_history import choose_fresh_grammar, choose_fresh_topic
 from lessons.reading import choose_the_best_headline, choose_the_correct_statements
 from lessons.writing import translate_sentence, write_about_topic
 
@@ -32,6 +32,8 @@ class LessonBuilder:
                 "SELECT english_level, learning_goal FROM users WHERE id = ?",
                 (self.user_id,)
             ).fetchone()
+            if user is None:
+                raise ValueError("Ученик не найден")
             interests = conn.execute(
                 "SELECT name FROM interests WHERE user_id = ? ORDER BY priority DESC LIMIT 3",
                 (self.user_id,)
@@ -50,8 +52,8 @@ class LessonBuilder:
                 previous_grammar_topics.append(row["grammar_topic"])
 
         return {
-            "level": user["english_level"] if user else "A2",
-            "goal": user["learning_goal"] if user else "general English",
+            "level": user["english_level"],
+            "goal": user["learning_goal"],
             "interests": [row["name"] for row in interests],
             "previous_vocab_topics": previous_vocab_topics,
             "previous_grammar_topics": previous_grammar_topics,
@@ -85,14 +87,14 @@ class LessonBuilder:
         Верни только название одной конкретной темы на английском языке. Название должно быть коротким и понятным. Без пояснений, кавычек, нумерации и дополнительных комментариев. (например, "hobby", "daily life", "sport", или более конкретное "winter sports", "classic music")
         """
 
-        topic = ask(prompt).strip().lower().replace("_", " ")
-
         try:
-            topic = ask(prompt).strip().lower().replace(" ", "_").strip('"\'')
-            return topic or "daily_life"
-        except Exception as e:
-            logger.warning(f"Topic generation failed: {e}")
-            return "daily_life"
+            topic = ask(prompt).strip()
+        except Exception as exc:
+            logger.warning("Topic generation failed: %s", exc)
+            topic = ""
+        return choose_fresh_topic(
+            topic, self.context["previous_vocab_topics"], self.context["interests"]
+        )
 
     def _select_grammar_topic(self, focus: str = "grammar") -> str:
         with get_connection() as conn:
@@ -160,11 +162,11 @@ class LessonBuilder:
         """
 
         try:
-            topic = ask(prompt).strip().lower().replace(" ", "_").strip(chr(34) + chr(39))
-            return topic or "present_simple"
-        except Exception as e:
-            logger.warning(f"Grammar topic generation failed: {e}")
-            return "present_simple"
+            topic = ask(prompt).strip()
+        except Exception as exc:
+            logger.warning("Grammar topic generation failed: %s", exc)
+            topic = ""
+        return choose_fresh_grammar(topic, self.context["previous_grammar_topics"], self.level)
 
     def _get_card(self, word: str) -> dict | None:
         conn = get_vocabulary_connection()
@@ -192,11 +194,7 @@ class LessonBuilder:
             conn.close()
 
     def _select_words(self, topic: str) -> list[dict]:
-        """
-        Выбирает слова для урока:
-        - 5 слов, связанных с темой (из due_words + догенерированные)
-        - 2 слова НЕ по теме, если они есть в due_words (для интервального повторения)
-        """
+        """До пяти карточек для повтора, остальные слова берём из связей и по теме."""
         init_vocabulary_db(self.user_id)
         selected = []
         selected_keys = set()
@@ -208,7 +206,7 @@ class LessonBuilder:
                 SELECT word, meaning, translation, frequency_rank, easy_factor
                 FROM cards
                 WHERE user_id = ?
-                ORDER BY easy_factor
+                ORDER BY easy_factor, id
                 LIMIT 5
                 """,
                 (self.user_id, )
@@ -284,9 +282,13 @@ class LessonBuilder:
                     selected_keys.add(word)
 
         random.shuffle(selected)
-        return selected[:7]
+        # Лексика и чтение используют тот же формат, что и цели в API.
+        return [
+            {"item_key": card["word"], "display": card["translation"] or card["meaning"] or card["word"]}
+            for card in selected[:7]
+        ]
 
-    def _generate_words_for_topic(self, topic: str, count: int, exclude_keys: set) -> list[dict]:
+    def _generate_words_for_topic(self, topic: str, count: int, exclude_keys: set[str]) -> list[str]:
         prompt = f"""
         Сгенерируй {count} отдельных английских слов уровня {self.level}
         по теме "{topic}".
@@ -310,10 +312,10 @@ class LessonBuilder:
                 if not isinstance(item, str):
                     continue
                 word = item.strip().lower()
-                if word not in seen:
+                if word and word not in seen:
                     words.append(word)
                     seen.add(word)
-            return words
+            return words[:count]
 
         except Exception as e:
             logger.warning(
@@ -323,7 +325,10 @@ class LessonBuilder:
 
     def build_lesson(self) -> dict:
         """Собирает полный урок со всеми типами заданий."""
-        lesson_id = f"lesson_{uuid.uuid4().hex[:8]}"
+        # Один экземпляр может собирать несколько уроков подряд.
+        self.context = self._load_context()
+        self.level = self.context["level"]
+        started_at = datetime.now(timezone.utc).isoformat()
 
         self.vocab_topic = self._select_vocab_topic()
         self.grammar_topic = self._select_grammar_topic()
@@ -333,51 +338,53 @@ class LessonBuilder:
         self.words = self._select_words(self.vocab_topic)
 
         if not self.words:
-            return {"lesson_id": lesson_id, "exercises": []}
+            return {"lesson_id": None, "exercises": []}
 
-        exercises = []
+        # Как и на сайте, пропускаем отдельные неудачные задания, но не
+        # показываем и не сохраняем занятие с одной задачей или одним разделом.
+        sections = [
+            [
+                choose_the_correct_word(self.words, self.level, self.vocab_topic),
+                make_pairs(self.words, self.level, self.vocab_topic),
+            ],
+            [
+                correct_the_mistake(self.level, self.grammar_topic),
+                choose_the_correct_sentence(self.level, self.grammar_topic),
+            ],
+            [
+                choose_the_best_headline(self.words, self.level, self.vocab_topic),
+                choose_the_correct_statements(self.words, self.level, self.vocab_topic),
+            ],
+            [
+                translate_sentence(self.level, self.vocab_topic),
+                write_about_topic(self.level, self.vocab_topic, self.context["goal"]),
+            ],
+        ]
+        exercises = [task for section in sections for task in section if task]
+        if len(exercises) < 4 or sum(any(section) for section in sections) < 2:
+            return {"lesson_id": None, "exercises": []}
 
-        vocab_ex1 = choose_the_correct_word(self.words, self.level, self.vocab_topic)
-        if vocab_ex1:
-            exercises.append(vocab_ex1)
-
-        vocab_ex2 = make_pairs(self.words, self.level, self.vocab_topic)
-        if vocab_ex2:
-            exercises.append(vocab_ex2)
-
-        grammar_ex1 = correct_the_mistake(self.level, self.grammar_topic)
-        if grammar_ex1:
-            exercises.append(grammar_ex1)
-
-        grammar_ex2 = choose_the_correct_sentence(self.level, self.grammar_topic)
-        if grammar_ex2:
-            exercises.append(grammar_ex2)
-
-        # grammar_ex3 = put_into_the_correct_form(self.level, self.grammar_topic)
-        # if grammar_ex3:
-        #     exercises.append(grammar_ex3)
-
-        reading_ex1 = choose_the_best_headline(self.words, self.level, self.vocab_topic)
-        if reading_ex1:
-            exercises.append(reading_ex1)
-
-        reading_ex2 = choose_the_correct_statements(self.words, self.level, self.vocab_topic)
-        if reading_ex2:
-            exercises.append(reading_ex2)
-
-        writing_ex1 = translate_sentence(self.level, self.vocab_topic)
-        if writing_ex1:
-            exercises.append(writing_ex1)
-
-        writing_ex2 = write_about_topic(self.level, self.vocab_topic, self.context["goal"])
-        if writing_ex2:
-            exercises.append(writing_ex2)
+        words = [{"word": w["item_key"], "translation": w["display"]} for w in self.words]
+        # Все внешние запросы завершены. Записываем готовое занятие одной транзакцией.
+        with get_connection() as conn:
+            lesson_id = conn.execute(
+                """INSERT INTO lessons
+                   (user_id, vocab_topic, grammar_topic, words_used, exercises, started_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    self.user_id, self.vocab_topic, self.grammar_topic,
+                    json.dumps(words, ensure_ascii=False, allow_nan=False),
+                    json.dumps(exercises, ensure_ascii=False, allow_nan=False),
+                    started_at,
+                ),
+            ).lastrowid
 
         return {
-            "lesson_id": lesson_id,
+            "id": lesson_id,
+            "lesson_id": f"lesson_{lesson_id}",
             "vocab_topic": self.vocab_topic,
             "grammar_topic": self.grammar_topic,
             "level": self.level,
-            "words": [{"word": w["item_key"], "translation": w["display"]} for w in self.words],
-            "exercises": exercises
+            "words": words,
+            "exercises": exercises,
         }

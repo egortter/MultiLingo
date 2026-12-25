@@ -1,0 +1,884 @@
+diff --git a/web_demo/parts/lesson_generation.py b/web_demo/parts/lesson_generation.py
+index ef1527cb9703a7bd10123a014325999dd3c525be..27f999588ac512210a7f7d4c897573a123ff27cb 100644
+--- a/web_demo/parts/lesson_generation.py
++++ b/web_demo/parts/lesson_generation.py
+@@ -35,12 +35,37 @@ def snapshot(db, user_id, *, hidden=None):
+           AND item_type IN ('topic','grammar','word') AND item_key NOT LIKE 'lesson:%'
+         ORDER BY priority,wrong_count DESC LIMIT 50""", (user_id,)).fetchall()
++    # К моменту первого ответа следующий урок уже может собираться.
++    # Берём и открытый урок, даже если на него ещё нет попыток.
++    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
++    recent = []
++    if "personal_lessons" in tables:
++        recent = db.execute("""
++            SELECT topic,grammar FROM personal_lessons
++            WHERE user_id=? AND status='ready' AND source='generated'
++            ORDER BY id=(SELECT previous_lesson_id FROM personal_lessons
++                         WHERE user_id=? AND source='generated' AND status='building'
++                         ORDER BY id DESC LIMIT 1) DESC, id DESC LIMIT 30
++        """, (user_id, user_id)).fetchall()
++    # Слова из неудачных ответов и карточки со сроком повторения дополняют
++    # сюжет. Не передаём заглушки, удалённые слова и данные другого ученика.
++    if "cards" in tables:
++        cards = db.execute("""
++            SELECT word,translation FROM cards WHERE user_id=? AND easy_factor<1e9
++            AND julianday(next_due_at)<=julianday('now') AND translation IS NOT NULL
++            ORDER BY easy_factor, next_due_at, id LIMIT 5
++        """, (user_id,)).fetchall()
++        known = {word_store.word_key(r[1]) for r in due if r[0] == "word"}
++        due.extend(("word", word, translation, 5, 0) for word, translation in cards
++                   if word_store.word_key(word) not in known and re.search("[А-Яа-яЁё]", translation))
+     # Никаких логинов, имён, свободного текста анкеты и записей других учеников.
+     copy = sqlite3.connect(":memory:")
+     copy.row_factory = sqlite3.Row
+     copy.executescript("""
++        CREATE TABLE history(topic,grammar);
+         CREATE TABLE users(id,english_level,learning_goal);
+         CREATE TABLE interests(user_id,name,priority);
+         CREATE TABLE goals(user_id,item_type,item_key,display,priority,wrong_count,status,next_review_at);
+     """)
++    copy.executemany("INSERT INTO history VALUES (?,?)", recent)
+     copy.execute("INSERT INTO users VALUES (?,?,?)", (1, level if level in LEVELS else "A1",
+                                                        goal if goal in GOALS else "general English"))
+diff --git a/web_demo/parts/lesson_source.py b/web_demo/parts/lesson_source.py
+index 8fe6967f5b4fe2faae4cb6842b975da8b1a46724..b8a4d20f571fa6d3060c9ae777e7d6ef40d3de8f 100644
+--- a/web_demo/parts/lesson_source.py
++++ b/web_demo/parts/lesson_source.py
+@@ -4,4 +4,6 @@ import logging
+ import random
+ import uuid
++
++from parts.lesson_history import choose_fresh_grammar, choose_fresh_topic
+ from datetime import datetime, timezone
+
+@@ -341,4 +343,5 @@ def build(user_id, get_connection, ask, safe_task):
+                     (self.user_id,)
+                 ).fetchone()
++                history = conn.execute("SELECT topic,grammar FROM history ORDER BY rowid").fetchall()
+                 interests = conn.execute(
+                     "SELECT name FROM interests WHERE user_id = ? ORDER BY priority DESC LIMIT 3",
+@@ -348,4 +351,6 @@ def build(user_id, get_connection, ask, safe_task):
+                 "level": user["english_level"] if user else "A2",
+                 "goal": user["learning_goal"] if user else "general English",
++                "previous": {"vocabulary": [row["topic"] for row in history],
++                             "grammar": [row["grammar"] for row in history]},
+                 "interests": [row["name"] for row in interests]
+             }
+@@ -363,9 +368,17 @@ def build(user_id, get_connection, ask, safe_task):
+                     (self.user_id, item_type, now_iso)
+                 ).fetchone()
+-                if topic_row:
+-                    return topic_row["item_key"]
+-                if self.context["interests"]:
+-                    return self._generate_topic_from_interests(focus)
+-                return "daily_life" if focus == "vocabulary" else "present_simple"
++            if topic_row and focus == "grammar":
++                # Срок повторения правила имеет приоритет над разнообразием.
++                return topic_row["item_key"]
++            if topic_row:
++                proposed = topic_row["item_key"]
++            elif self.context["interests"]:
++                proposed = self._generate_topic_from_interests(focus)
++            else:
++                proposed = "daily_life" if focus == "vocabulary" else "present_simple"
++            previous = self.context["previous"][focus]
++            if focus == "vocabulary":
++                return choose_fresh_topic(proposed, previous, self.context["interests"])
++            return choose_fresh_grammar(proposed, previous, self.level)
+
+         def _generate_topic_from_interests(self, focus: str) -> str:
+@@ -386,4 +399,9 @@ def build(user_id, get_connection, ask, safe_task):
+                 Верни ТОЛЬКО название темы на английском (например, "past_simple", "present_continuous").
+                 """
++            previous = self.context["previous"][focus]
++            if previous:
++                recent = ", ".join(t for t in previous[:6] if t and len(t) <= 59
++                                   and all(ch.isalpha() or ch in " _'-" for ch in t))
++                prompt += f" Не повторяй недавние темы или их синонимы: {recent}."
+             try:
+                 topic = ask(prompt).strip().lower().replace(" ", "_")
+@@ -412,5 +430,13 @@ def build(user_id, get_connection, ask, safe_task):
+
+             if len(due_words_list) < 3:
+-                return self._generate_words_for_topic(topic, count=7)
++                fresh = self._generate_words_for_topic(topic, count=7)
++                if not fresh:
++                    return []
++                seen = {w["item_key"].casefold() for w in fresh}
++                for word in due_words_list:
++                    if word["item_key"].casefold() not in seen:
++                        fresh.insert(0, word)
++                        seen.add(word["item_key"].casefold())
++                return fresh[:7]
+
+             related_words, unrelated_words = self._classify_words_by_topic(due_words_list, topic)
+diff --git a/web_demo/parts/personal_lessons.py b/web_demo/parts/personal_lessons.py
+index 1600bf6a28ba01479c0d897360eda77ac2b0ad94..80d936806c89fcc74aece5880233307f3f45075f 100644
+--- a/web_demo/parts/personal_lessons.py
++++ b/web_demo/parts/personal_lessons.py
+@@ -1,4 +1,5 @@
+ """Персональные уроки. У фоновой сборки нет доступа к сеансу браузера."""
+ import json
++from contextlib import nullcontext
+ import logging
+ import os
+@@ -7,5 +8,5 @@ import threading
+ from typing import Optional
+
+-from fastapi import Depends, HTTPException
++from fastapi import Depends, HTTPException, Query
+ from pydantic import BaseModel, ConfigDict, Field
+
+@@ -49,5 +50,5 @@ def initialize(db):
+
+ def save_lesson(db, lesson_id, uid, lesson):
+-    db.execute("""
++    updated = db.execute("""
+         UPDATE personal_lessons SET status='ready',content=?,level=?,topic=?,grammar=?,
+                ready_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+@@ -55,10 +56,14 @@ def save_lesson(db, lesson_id, uid, lesson):
+     """, (json.dumps(lesson, ensure_ascii=False), lesson["level"], lesson["topic"],
+           lesson["grammar"], lesson_id, uid))
++    if updated.rowcount != 1:
++        raise ValueError("This lesson is no longer being generated")
+
+
+ def visible_content(db, uid, content):
+     """Слово могли скрыть после сборки урока. Номера заданий и историю не меняем."""
+-    lesson = json.loads(content)
+-    hidden = word_store.hidden_words(db, uid)
++    return _filter_content(json.loads(content), word_store.hidden_words(db, uid))
++
++
++def _filter_content(lesson, hidden):
+     if hidden:
+         lesson["words"] = [w for w in lesson["words"] if not lesson_tasks.is_hidden_word(w["word"], hidden)]
+@@ -74,4 +79,89 @@ def visible_content(db, uid, content):
+
+
++def _history_prompt(task):
++    """Показываем само предложение или начало текста, без ответа и пояснения."""
++    passage = " ".join((task.get("passage") or "").split())
++    if not passage and task.get("kind") == "pairs":
++        passage = " · ".join(task.get("words", ()))
++    if not passage:
++        return task.get("question", "")
++    if len(passage) <= 144:
++        return passage
++    return passage[:141].rsplit(" ", 1)[0].rstrip(".,") + "…"
++
++
++def _history_entry(db, uid, row, hidden):
++    lesson = json.loads(row["content"])
++    lesson.setdefault("words", [])
++    _filter_content(lesson, hidden)
++    # Считаем попытки и верные ответы отдельно. Ошибка после успеха сама
++    # по себе ещё не означает, что ученик её исправил.
++    results = {r["exercise_id"]: r for r in db.execute("""
++        SELECT t.exercise_id, COUNT(*) AS attempts, COUNT(*) FILTER (WHERE a.score=1) AS correct,
++               MIN(a.id) FILTER (WHERE a.score=0) < MAX(a.id) FILTER (WHERE a.score=1) AS corrected,
++               COALESCE(SUM(a.duration_seconds),0) AS duration_seconds, MAX(a.created_at) AS last_at
++        FROM lesson_attempts t JOIN attempts a ON a.id=t.attempt_id AND a.user_id=t.user_id
++        WHERE t.user_id=? AND t.lesson_id=? GROUP BY t.exercise_id
++    """, (uid, row["id"]))}
++    exercises = []
++    last_at = None
++    for task in lesson["exercises"]:
++        number = task["exercise_id"]
++        result = results.get(number)
++        if result and result["last_at"] and (not last_at or result["last_at"] > last_at):
++            last_at = result["last_at"]
++        # Никогда не сериализуем содержимое задания целиком, в нём есть эталоны.
++        exercises.append({
++            "exercise_id": number, "section_label": task.get("section_label", ""),
++            "title": task.get("title") or f"Activity {number}", "question": _history_prompt(task),
++            "solved": bool(result and result["correct"]), "corrected": bool(result and result["corrected"]),
++            "attempts": result["attempts"] if result else 0, "correct": result["correct"] if result else 0,
++            "duration_seconds": result["duration_seconds"] if result else 0,
++        })
++    totals = {key: sum(item[key] for item in exercises)
++              for key in ("solved", "attempts", "correct", "duration_seconds")}
++    if not totals["attempts"]:
++        return None
++    return {
++        "id": row["id"], "ready_at": row["ready_at"] or row["created_at"],
++        "last_attempt_at": last_at, "level": row["level"] or lesson.get("level", ""),
++        "topic": row["topic"] or lesson.get("topic") or "Personal lesson",
++        "grammar": row["grammar"] or lesson.get("grammar", ""),
++        "words": [{"word": pair["word"], "translation": pair.get("translation", "")}
++                  for pair in lesson["words"] if pair.get("word")],
++        "exercises": exercises, "total": len(exercises), **totals,
++    }
++
++
++def lesson_history(db, uid, before=None):
++    """По индексу lessons_by_owner до первого занятия следующей страницы."""
++    page_size = 5
++    hidden = word_store.hidden_words(db, uid)
++    # Подготовленное следующее занятие ещё закрыто. Как в unfinished_previous,
++    # факт попытки этого ученика означает, что занятие уже было открыто.
++    rows = db.execute("""
++        SELECT l.id,l.level,l.topic,l.grammar,l.ready_at,l.created_at,l.content
++        FROM personal_lessons l
++        WHERE l.user_id=? AND l.id<=? AND l.source='generated' AND l.status='ready'
++          AND EXISTS (SELECT 1 FROM lesson_attempts t JOIN attempts a
++                        ON a.id=t.attempt_id AND a.user_id=t.user_id
++                      WHERE t.user_id=l.user_id AND t.lesson_id=l.id)
++        ORDER BY l.id DESC
++    """, (uid, before - 1 if before is not None else sys.maxsize))
++    lessons = []
++    for row in rows:
++        try:
++            entry = _history_entry(db, uid, row, hidden)
++        except (ValueError, KeyError, TypeError, AttributeError):
++            # Повреждённая старая запись не должна закрывать весь архив.
++            continue
++        if not entry:
++            continue
++        if len(lessons) == page_size:
++            return {"lessons": lessons, "next_before": lessons[-1]["id"]}
++        lessons.append(entry)
++    return {"lessons": lessons, "next_before": None}
++
++
+ def summary(db, uid, lid):
+     row = db.execute("""
+@@ -292,4 +382,11 @@ def install(app, current_user, backend, get_profile):
+         return prepare(uid, retry=True)
+
++    @app.get(ROUTE + "/history")
++    def history(before: Optional[int] = Query(None, gt=0, le=sys.maxsize),
++                uid: int = Depends(current_user)):
++        with connect() as db:
++            db.execute("BEGIN")
++            return lesson_history(db, uid, before)
++
+     @app.get(ROUTE + "/{lesson_id}")
+     def details(lesson_id: int, uid: int = Depends(current_user)):
+@@ -319,6 +416,7 @@ def install(app, current_user, backend, get_profile):
+             score=int(result["correct"]), max_score=1, duration_seconds=payload.duration_seconds,
+         )
+-        saved = backend.create_attempt(record, user={"id": uid})
++        # Результат, статистика и связь с уроком должны сохраниться вместе.
+         with connect() as db:
++            saved = backend.record_attempt(record, {"id": uid}, nullcontext(db))
+             db.execute("""INSERT INTO lesson_attempts(attempt_id,lesson_id,user_id,exercise_id)
+                           VALUES(?,?,?,?)""", (saved["id"], lesson_id, uid, payload.exercise_id))
+diff --git a/web_demo/static/index.html b/web_demo/static/index.html
+index 3ff09c8d4804fa7157bf19569285c30e3a658c27..f3514d331a37053d05b4474adc4464ddeb7de167 100644
+--- a/web_demo/static/index.html
++++ b/web_demo/static/index.html
+@@ -15,4 +15,6 @@
+   <link rel="stylesheet" href="src/textbooks.css?v=source4">
+   <script defer src="src/textbooks.js?v=source4"></script>
++  <link rel="stylesheet" href="src/lesson-history.css">
++  <script defer src="src/lesson-history.js"></script>
+ </head>
+ <body data-page="index">
+@@ -107,4 +109,16 @@
+       <section id="textbooks" hidden></section>
+     </div>
++    <section id="lesson-history" aria-labelledby="history-title" hidden>
++      <h2 id="history-title">
++        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
++             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++          <path d="M3 4v5h5M3.5 9a9 9 0 1 1 0 6M12 7v5l3 2"/>
++        </svg>
++        Lesson history
++      </h2>
++      <div id="history-list"></div>
++      <p id="history-status" role="status"></p>
++      <button id="history-more" type="button" aria-controls="history-list" hidden>Show more lessons</button>
++    </section>
+   </main>
+ </body>
+diff --git a/web_demo/static/src/lesson-history.css b/web_demo/static/src/lesson-history.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..a654bc780cc0cb0f2cc2594dd915dfc6d19f7f7c
+--- /dev/null
++++ b/web_demo/static/src/lesson-history.css
+@@ -0,0 +1,164 @@
++#lesson-history {
++  --inset: clamp(18px, 2.6vw, 32px);
++  scroll-margin-top: 16px;
++  overflow-wrap: anywhere;
++  background: white;
++  border: 2px solid var(--ink);
++  border-radius: var(--radius);
++  box-shadow: 0 4px var(--ink);
++  font-variant-numeric: tabular-nums;
++}
++#history-title {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  padding: 18px var(--inset);
++  border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
++  background: var(--buddy-soft);
++  font-size: clamp(22px, 2.4vw, 28px);
++}
++#history-title svg {
++  background: var(--buddy);
++  border-radius: 12px;
++  padding: 7px;
++  flex: none;
++}
++#history-status:not(:empty) { padding: 18px var(--inset); color: var(--muted); }
++#history-more {
++  display: block;
++  background: var(--buddy-soft);
++  color: var(--buddy-ink);
++  font-weight: 650;
++  font-size: 15px;
++  padding: 12px 22px;
++  border-radius: 14px;
++  margin: 0 auto 18px;
++}
++#history-more:hover { background: var(--buddy); color: var(--ink); }
++#history-more:disabled { cursor: progress; }
++#history-list details { border-top: 1px solid var(--line); }
++#history-list summary {
++  display: grid;
++  grid-template-columns: 74px minmax(0, 1fr) minmax(115px, 16%) minmax(160px, 20%) 20px;
++  gap: clamp(12px, 2vw, 24px);
++  align-items: center;
++  padding: 18px var(--inset);
++  font-size: 15px;
++  line-height: 1.35;
++}
++#history-list details:last-child:not([open]) summary { border-radius: 0 0 20px 20px; }
++#history-list summary:hover, #history-list details[open] summary { background: var(--canvas); }
++#history-list time {
++  display: grid;
++  text-align: center;
++  padding: 6px 0;
++  font-size: 12px;
++  font-weight: 600;
++  color: var(--buddy-ink);
++  background: var(--buddy-soft);
++  border-radius: 14px;
++}
++#history-list time b { font-size: 21px; line-height: 1.2; letter-spacing: -.04em; }
++#history-list .history-topic strong {
++  font-size: clamp(17px, 1.7vw, 20px);
++  letter-spacing: -.025em;
++  font-weight: 710;
++}
++.history-topic small, .history-score small { display: block; margin-top: 4px; }
++.history-level {
++  display: inline-block;
++  vertical-align: 1px;
++  font-weight: 680;
++  font-size: 12px;
++  margin-right: 7px;
++  padding: 1px 6px;
++  color: var(--ink);
++  background: var(--buddy);
++  border-radius: 6px;
++}
++.history-progress { color: var(--buddy-ink); }
++#history-list .done { color: #216346; }
++.history-progress progress {
++  display: block;
++  appearance: none;
++  border: none;
++  border-radius: 6px;
++  background: var(--line);
++  overflow: hidden;
++  height: 7px;
++  width: 100%;
++  margin: 8px 0 5px;
++  color: inherit;
++}
++.history-progress progress::-webkit-progress-bar { background: var(--line); }
++.history-progress progress::-webkit-progress-value { background: currentColor; border-radius: 6px; }
++.history-progress progress::-moz-progress-bar { background: currentColor; border-radius: 6px; }
++.history-score, .history-result { text-align: right; }
++#history-list ol { padding: 0 var(--inset) 8px; list-style: none; }
++.history-task {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) auto 18px;
++  align-items: center;
++  gap: 14px;
++  padding-block: 14px;
++  border-top: 1px solid var(--line);
++  font-size: 15px;
++}
++.history-task::after {
++  content: "";
++  width: 18px;
++  height: 18px;
++  background: url("../assets/icons/chevron-right.svg") center / contain no-repeat;
++}
++.history-task:hover strong { text-decoration: underline; text-underline-offset: 3px; }
++.history-prompt small { color: var(--buddy-ink); font-weight: 620; margin-right: 10px; }
++.history-prompt span { display: block; color: var(--muted); margin-top: 3px; }
++.history-result b {
++  display: inline-block;
++  font-size: 13px;
++  font-weight: 660;
++  border-radius: 9px;
++  padding: 3px 10px;
++}
++.history-result .done { background: var(--mint); }
++.history-result .review { color: #893e27; background: var(--peach); }
++.history-result .waiting { color: var(--muted); background: var(--canvas); }
++.history-result small:not(:empty) { display: block; margin-top: 4px; }
++.history-words {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 7px;
++  padding: 14px var(--inset);
++  font-size: 14px;
++}
++.history-words div {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 2px 7px;
++  padding: 5px 10px;
++  background: var(--buddy-soft);
++  border-radius: 10px;
++}
++.history-words :is(dt, dd) { font-size: inherit; }
++
++@media (max-width: 760px) {
++  #history-list summary {
++    grid-template-columns: 68px minmax(0, 1fr) 20px;
++    grid-template-areas: "date topic arrow" "results results results";
++    gap: 12px;
++    padding-block: 15px;
++  }
++  #history-list time { grid-area: date; }
++  .history-topic { grid-area: topic; }
++  #history-list summary::after { grid-area: arrow; }
++  .history-progress, .history-score { grid-area: results; font-size: 14px; }
++  .history-progress { justify-self: start; width: 38%; }
++  .history-score { justify-self: end; max-width: 59%; }
++  .history-score small, .history-result small { font-size: 13px; }
++}
++@media (max-width: 620px) {
++  .history-task { grid-template-columns: minmax(0, 1fr) 18px; gap: 8px; }
++  .history-task::after { grid-column: 2; grid-row: 1 / 3; }
++  .history-result { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; }
++  .history-result small:not(:empty) { margin-top: 0; }
++}
+diff --git a/web_demo/static/src/lesson-history.js b/web_demo/static/src/lesson-history.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..da4ddb6d6d912b8a3941e740fb98f8dbb3e51dc5
+--- /dev/null
++++ b/web_demo/static/src/lesson-history.js
+@@ -0,0 +1,138 @@
++(() => {
++  const section = document.querySelector("#lesson-history");
++  const list = section.querySelector("#history-list");
++  const more = section.querySelector("#history-more");
++  const status = section.querySelector("#history-status");
++  const month = new Intl.DateTimeFormat("en-GB", { month: "short" });
++  let before = null;
++  let request = 0;
++
++  function element(tag, className, ...children) {
++    const node = document.createElement(tag);
++    if (className) node.className = className;
++    node.append(...children);
++    return node;
++  }
++
++  const count = (n, name) => n + " " + name + (n === 1 ? "" : "s");
++
++  function duration(seconds) {
++    const minutes = Math.floor(seconds / 60);
++    return [minutes && minutes + "m", seconds % 60 && seconds % 60 + "s"].filter(Boolean).join(" ");
++  }
++
++  function calendar(lesson) {
++    const date = new Date(lesson.last_attempt_at || lesson.ready_at);
++    if (!Number.isFinite(date.getTime())) return element("small", "", "No date");
++    const time = element("time", "", element("b", "", date.getDate()),
++      month.format(date) + " " + date.getFullYear());
++    time.dateTime = date.toISOString();
++    time.title = "Last activity · " + date.toLocaleString("en-GB");
++    return time;
++  }
++
++  function overview(lesson) {
++    const { solved, total, attempts, correct } = lesson;
++    const complete = solved === total;
++    const progress = element("progress");
++    progress.max = total;
++    progress.value = solved;
++    progress.setAttribute("aria-hidden", "true");
++    const result = element("span", "history-progress" + (complete ? " done" : ""),
++      solved + " of " + total + " solved", progress);
++    const stats = [count(attempts, "attempt"), duration(lesson.duration_seconds)].filter(Boolean);
++    const score = element("span", "history-score",
++      attempts ? Math.round(100 * correct / attempts) + "% correct" : "No attempts",
++      element("small", "", stats.join(" · ")));
++    score.title = correct + " correct out of " + count(attempts, "attempt");
++    return element("summary", "",
++      calendar(lesson),
++      element("span", "history-topic",
++        element("strong", "", lesson.topic),
++        element("small", "", element("span", "history-level", lesson.level), lesson.grammar)),
++      result, score);
++  }
++
++  function activity(id, task) {
++    const { attempts, correct, solved, corrected } = task;
++    const state = corrected ? "Corrected" : solved ? "Solved" : attempts ? "To review" : "Not started";
++    const style = solved ? "done" : attempts ? "review" : "waiting";
++    const stats = [count(attempts, "attempt"), attempts > correct && count(attempts - correct, "mistake"),
++      duration(task.duration_seconds)].filter(Boolean);
++    const link = element("a", "history-task",
++      element("span", "history-prompt",
++        element("small", "", task.section_label), element("strong", "", task.title),
++        element("span", "", task.question || "")),
++      element("span", "history-result", element("b", style, state),
++        element("small", "", attempts ? stats.join(" · ") : "")));
++    link.href = "lesson.html?" + new URLSearchParams({ personal: id, id: task.exercise_id });
++    return element("li", "", link);
++  }
++
++  function entry(lesson) {
++    const row = element("details", "", overview(lesson));
++    row.dataset.lesson = lesson.id;
++    if (lesson.words.length) {
++      const words = element("dl", "history-words");
++      words.setAttribute("aria-label", "Lesson words");
++      for (const { word, translation } of lesson.words) {
++        const meaning = element("dd", "", translation || "");
++        meaning.lang = "ru";
++        words.append(element("div", "", element("dt", "", word), meaning));
++      }
++      row.append(words);
++    }
++    const tasks = element("ol", "", ...lesson.exercises.map(task => activity(lesson.id, task)));
++    tasks.setAttribute("aria-label", "Activities and results");
++    row.append(tasks);
++    return row;
++  }
++
++  async function load(append = false) {
++    const ticket = ++request;
++    const query = append && before ? "?before=" + encodeURIComponent(before) : "";
++    more.disabled = true;
++    section.hidden = false;
++    status.textContent = "Loading lessons…";
++    try {
++      const page = await api("/api/my-lessons/history" + query);
++      if (ticket !== request) return;
++      const rows = page.lessons.map(entry);
++      if (append) {
++        list.append(...rows);
++      } else {
++        const opened = new Set([...list.querySelectorAll("details[open]")].map(row => row.dataset.lesson));
++        for (const row of rows) row.open = opened.has(row.dataset.lesson);
++        list.replaceChildren(...rows);
++      }
++      before = page.next_before;
++      status.textContent = list.childElementCount ? "" : "Your personal lessons will appear here after your first answer.";
++      more.hidden = !before;
++      more.textContent = "Show more lessons";
++      if (append) rows[0]?.querySelector("summary").focus();
++      if (ticket === 1 && location.hash === "#lesson-history") section.scrollIntoView?.();
++    } catch (error) {
++      if (ticket !== request) return;
++      if ([401, 403, 404, 405].includes(error.status)) {
++        list.replaceChildren();
++        section.hidden = true;
++        return;
++      }
++      if (!append) {
++        list.replaceChildren();
++        before = null;
++      }
++      status.textContent = "Couldn’t load your lesson history.";
++      more.textContent = "Try again";
++      more.hidden = false;
++    } finally {
++      if (ticket === request) more.disabled = false;
++    }
++  }
++
++  more.onclick = () => load(Boolean(before));
++  document.addEventListener("visibilitychange", () => {
++    if (!document.hidden) load();
++  });
++  load();
++})();
+diff --git a/web_demo/test_lesson_history.py b/web_demo/test_lesson_history.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dfe59d26fb852886574d91437700016cd0960ff8
+--- /dev/null
++++ b/web_demo/test_lesson_history.py
+@@ -0,0 +1,143 @@
++"""Архив персональных уроков на временной SQLite без внешних запросов."""
++import json
++from pathlib import Path
++import sqlite3
++from types import SimpleNamespace
++import unittest
++
++from fastapi import FastAPI, HTTPException
++from fastapi.testclient import TestClient
++
++from parts import lesson_tasks, personal_lessons, word_store
++
++
++class LessonHistory(unittest.TestCase):
++    def setUp(self):
++        self.db = sqlite3.connect(":memory:", check_same_thread=False)
++        self.addCleanup(self.db.close)
++        self.db.row_factory = sqlite3.Row
++        self.db.executescript("""
++            PRAGMA foreign_keys=ON;
++            CREATE TABLE users(id INTEGER PRIMARY KEY,english_level TEXT);
++            INSERT INTO users VALUES (7,'A2'),(8,'A2');
++            CREATE TABLE attempts(id INTEGER PRIMARY KEY,user_id INTEGER,score REAL,
++                                  duration_seconds INTEGER,created_at TEXT);
++        """)
++        word_store.initialize(self.db)
++        personal_lessons.initialize(self.db)
++        raw = json.loads((Path(__file__).parent / "parts/sample_lesson.json").read_text(encoding="utf-8"))
++        self.lesson = lesson_tasks.normalize(raw)
++
++    def add(self, uid=7, *, status="ready", source="generated", previous=None):
++        return self.db.execute("""
++            INSERT INTO personal_lessons(user_id,source,status,level,topic,grammar,content,previous_lesson_id)
++            VALUES (?,?,?,'A2','Video games','Past simple',?,?)
++        """, (uid, source, status, json.dumps(self.lesson), previous)).lastrowid
++
++    def answer(self, lid, number=1, score=1, *, uid=7, owner=None, seconds=10, day=1):
++        attempt = self.db.execute("""
++            INSERT INTO attempts(user_id,score,duration_seconds,created_at) VALUES (?,?,?,?)
++        """, (owner or uid, score, seconds, f"2026-12-{day:02d}T12:00:00Z")).lastrowid
++        self.db.execute("INSERT INTO lesson_attempts VALUES (?,?,?,?)", (attempt, lid, uid, number))
++
++    def test_api_uses_session_and_validates_cursor_before_querying_sqlite(self):
++        app = FastAPI()
++        uid = None
++
++        def current_user():
++            if uid is None:
++                raise HTTPException(401)
++            return uid
++
++        self.answer(self.add())
++        self.answer(self.add(8), uid=8)
++        personal_lessons.install(app, current_user, SimpleNamespace(get_connection=lambda: self.db), dict)
++        route = "/api/my-lessons/history"
++        with TestClient(app) as client:
++            self.assertEqual(client.get(route).status_code, 401)
++            uid = 7
++            result = client.get(route + "?user_id=8&uid=8")
++            self.assertEqual(result.status_code, 200)
++            self.assertEqual(result.json(), personal_lessons.lesson_history(self.db, 7))
++            self.assertEqual(client.get(route + "?before=1").json(), {"lessons": [], "next_before": None})
++            for value in ("0", "-1", "unknown", "9223372036854775808"):
++                self.assertEqual(client.get(route + "?before=" + value).status_code, 422)
++
++    def test_prompt_shows_the_actual_task_without_the_answer(self):
++        self.answer(self.add())
++        tasks = personal_lessons.lesson_history(self.db, 7)["lessons"][0]["exercises"]
++        original = self.lesson["exercises"]
++        self.assertEqual(tasks[0]["question"], original[0]["passage"])
++        self.assertIn("___", tasks[0]["question"])
++        self.assertNotEqual(tasks[3]["question"], original[3]["solution"])
++        self.assertEqual(tasks[3]["question"], original[3]["passage"])
++        self.assertIn(original[2]["words"][0], tasks[2]["question"])
++        self.assertLessEqual(len(tasks[5]["question"]), 144)
++
++    def test_counts_only_solved_once_and_reports_which_mistakes_were_corrected(self):
++        lid = self.add()
++        for day, (number, score) in enumerate([(1, 0), (1, 1), (1, 1), (2, 1), (2, 0), (3, 0)], 1):
++            self.answer(lid, number, score, day=day)
++        item, = personal_lessons.lesson_history(self.db, 7)["lessons"]
++        self.assertEqual((item["solved"], item["total"], item["attempts"], item["correct"],
++                          item["duration_seconds"]), (2, 9, 6, 3, 60))
++        self.assertEqual(item["last_attempt_at"], "2026-12-06T12:00:00Z")
++        a, b, c, d = item["exercises"][:4]
++        self.assertEqual((a["attempts"], a["correct"], a["duration_seconds"]), (3, 2, 30))
++        self.assertTrue(a["solved"] and a["corrected"])
++        self.assertTrue(b["solved"])
++        self.assertFalse(b["corrected"])
++        self.assertFalse(c["solved"] or c["corrected"])
++        self.assertEqual((d["attempts"], d["correct"]), (0, 0))
++        self.assertEqual(set(a), {"exercise_id", "title", "section_label", "question", "attempts",
++                                  "correct", "solved", "corrected", "duration_seconds"})
++        self.assertTrue(all(set(pair) == {"word", "translation"} for pair in item["words"]))
++        self.assertNotIn("content", item)
++        self.assertNotIn("user_id", item)
++
++    def test_no_access_to_queued_samples_failed_foreign_or_unopened_lessons(self):
++        first = self.add()
++        self.add(previous=first)
++        self.answer(self.add(source="sample"))
++        self.answer(self.add(status="queued"))
++        self.answer(self.add(status="failed"))
++        self.answer(self.add(), owner=8)  # Повреждённая связь с чужой попыткой.
++        other = self.add(8)
++        self.answer(other, uid=8)
++        self.assertEqual(personal_lessons.lesson_history(self.db, 7), {"lessons": [], "next_before": None})
++        self.answer(first)
++        self.assertEqual([x["id"] for x in personal_lessons.lesson_history(self.db, 7)["lessons"]], [first])
++        self.assertEqual([x["id"] for x in personal_lessons.lesson_history(self.db, 8)["lessons"]], [other])
++
++    def test_hidden_exercises_do_not_reveal_words_or_change_numbers(self):
++        lid = self.add()
++        self.answer(lid)
++        self.answer(lid, 4)
++        self.answer(self.add())
++        self.db.execute("INSERT INTO cards(user_id,word,frequency_rank,easy_factor) VALUES (7,'LeVeL',1,1e9)")
++        item, = personal_lessons.lesson_history(self.db, 7)["lessons"]
++        self.assertEqual([t["exercise_id"] for t in item["exercises"]], list(range(4, 10)))
++        self.assertEqual((item["attempts"], item["solved"], item["total"]), (1, 1, 6))
++        self.assertNotIn("level", [pair["word"] for pair in item["words"]])
++        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM lesson_attempts").fetchone()[0], 3)
++
++    def test_cursor_survives_new_lessons_and_skips_damaged_records(self):
++        ids = []
++        for _ in range(7):
++            ids.append(self.add())
++            self.answer(ids[-1])
++        damaged = self.add()
++        self.answer(damaged)
++        self.db.execute("UPDATE personal_lessons SET content='{' WHERE id=?", (damaged,))
++        self.db.execute("UPDATE personal_lessons SET topic=NULL,grammar=NULL WHERE id=?", (ids[-1],))
++        first = personal_lessons.lesson_history(self.db, 7)
++        self.assertEqual([l["id"] for l in first["lessons"]], ids[::-1][:5])
++        self.assertEqual(first["lessons"][0]["topic"], "Video games")
++        self.assertEqual(first["lessons"][0]["grammar"], "Past simple")
++        self.assertTrue(first["lessons"][0]["ready_at"])
++        self.assertEqual(first["next_before"], ids[2])
++        self.answer(self.add())
++        second = personal_lessons.lesson_history(self.db, 7, first["next_before"])
++        self.assertEqual([l["id"] for l in second["lessons"]], ids[::-1][5:])
++        self.assertIsNone(second["next_before"])
++        self.assertIsNone(personal_lessons.lesson_history(self.db, 7, ids[5])["next_before"])
+diff --git a/web_demo/test_history_context.py b/web_demo/test_history_context.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0c7993942de2b186e488db250f9fcfa37b3da033
+--- /dev/null
++++ b/web_demo/test_history_context.py
+@@ -0,0 +1,121 @@
++"""Подготовка следующего урока до ответа ученика и запись попыток."""
++import json
++import sqlite3
++import unittest
++from contextlib import closing
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++
++from parts import lesson_generation, lesson_tasks, personal_lessons, word_store
++from parts.lesson_history import choose_fresh_topic
++
++
++class HistoryContext(unittest.TestCase):
++    def setUp(self):
++        self.db = sqlite3.connect(":memory:", check_same_thread=False)
++        self.addCleanup(self.db.close)
++        self.db.row_factory = sqlite3.Row
++        self.db.executescript("""
++            CREATE TABLE users(id INTEGER PRIMARY KEY,english_level,learning_goal);
++            INSERT INTO users VALUES (7,'A2','study'),(8,'A2','friends');
++            CREATE TABLE interests(user_id,name,priority);
++            INSERT INTO interests VALUES (7,'games',1);
++            CREATE TABLE goals(user_id,item_type,item_key,display,priority,wrong_count,status,next_review_at);
++            CREATE TABLE attempts(id INTEGER PRIMARY KEY,user_id,score,duration_seconds,created_at);
++        """)
++        personal_lessons.initialize(self.db)
++        word_store.initialize(self.db)
++        self.sample = json.loads((Path(__file__).parent / "parts/sample_lesson.json").read_text())
++        self.normalized = lesson_tasks.normalize(self.sample)
++
++    def save(self, uid, topic, grammar="Past simple"):
++        with self.db:
++            lid = self.db.execute("""INSERT INTO personal_lessons(user_id,source,status)
++                                     VALUES (?,'generated','building')""", (uid,)).lastrowid
++            personal_lessons.save_lesson(self.db, lid, uid, dict(self.normalized, topic=topic, grammar=grammar))
++            return lid
++
++    def build(self, topics):
++        words = [{"item_key": w["word"], "display": w["translation"]} for w in self.sample["words"]]
++        replies = iter([*topics, json.dumps(words), *(json.dumps(row["data"]) for row in self.sample["exercises"])])
++        self.prompts = []
++        def request(prompt):
++            self.prompts.append(prompt)
++            return next(replies)
++        raw = lesson_generation.generate(lambda: self.db, 7, request=request)
++        return lesson_tasks.normalize(raw)
++
++    def test_queue_reads_current_before_any_attempt_without_mixing_users(self):
++        self.save(8, "Private topic")
++        self.save(7, "Video games")
++        lesson = self.build(["gaming", "simple past"])
++        self.assertIn("Video games", self.prompts[0])
++        self.assertIn("Past simple", self.prompts[1])
++        self.assertNotIn("Private topic", " ".join(self.prompts))
++        self.assertNotIn(lesson["topic"].lower(), ("gaming", "video games"))
++        self.assertNotIn(lesson["grammar"].lower(), ("simple past", "past simple"))
++        self.assertEqual(personal_lessons.lesson_history(self.db, 7)["lessons"], [])
++
++    def test_unanswered_predecessor_prioritized_even_after_level_change(self):
++        first = self.save(7, "Video games")
++        for i in range(32):
++            self.save(7, f"Topic {i}")
++        self.db.execute("""INSERT INTO personal_lessons(user_id,source,status,previous_lesson_id)
++                           VALUES (7,'generated','building',?)""", (first,))
++        with closing(lesson_generation.snapshot(self.db, 7)) as profile:
++            topics = [r[0] for r in profile.execute("SELECT topic FROM history ORDER BY rowid")]
++            self.assertEqual(len(topics), 30)
++            self.assertEqual(topics[:2], ["Video games", "Topic 31"])
++        self.assertNotEqual(self.build(["video_games", "past_simple"])["topic"], "Video games")
++
++    def test_due_words_and_grammar_survive_topic_change(self):
++        self.save(7, "Video games")
++        self.db.executemany("INSERT INTO goals VALUES (7,?,?,?,1,1,'needs_review',NULL)",
++                            [("topic","video_games","Video games"),("grammar","past_simple","Past simple")])
++        self.db.executemany("""INSERT INTO cards(user_id,word,translation,frequency_rank,next_due_at)
++            VALUES (?,?,?,1,?)""", [(7,"bring","приносить","2000-01-01"),
++                                     (7,"bus","автобус","2999-01-01"),(8,"shop","магазин","2000-01-01")])
++        lesson = self.build([])
++        self.assertEqual(lesson["grammar"], "Past simple")
++        self.assertNotEqual(lesson["topic"], "Video games")
++        words = {w["word"] for w in lesson["words"]}
++        self.assertIn("bring", words)
++        self.assertFalse({"bus","shop"} & words)
++
++    def test_no_interests_or_model_fallback_still_rotates(self):
++        past = []
++        for _ in range(12):
++            new = choose_fresh_topic("daily_life", past, [])
++            self.assertNotIn(new, past[:3])
++            past.insert(0, new)
++        self.db.execute("DELETE FROM interests")
++        self.save(7, "Daily life")
++        self.assertNotEqual(self.build([])["topic"], "Daily life")
++
++    def test_answer_and_link_rollback_together(self):
++        lid = self.save(7, "Video games")
++        def record(attempt, user, transaction):
++            with transaction as db:
++                row = db.execute("INSERT INTO attempts(user_id,score) VALUES (?,?)", (user["id"], attempt.score))
++            return {"id": row.lastrowid}
++        backend = SimpleNamespace(get_connection=lambda: self.db, AttemptCreate=SimpleNamespace, record_attempt=record)
++        app = FastAPI()
++        with patch.dict("os.environ", MULTILINGO_LOCAL_ONLY="1"):
++            personal_lessons.install(app, lambda: 7, backend, dict)
++        self.db.execute("""CREATE TRIGGER broken_link BEFORE INSERT ON lesson_attempts
++                           BEGIN SELECT RAISE(ABORT,'no link'); END""")
++        with TestClient(app) as client:
++            url = f"/api/my-lessons/{lid}/attempts"
++            payload = {"exercise_id": 1, "answer": self.normalized["exercises"][0]["solution"]}
++            with self.assertRaises(sqlite3.IntegrityError):
++                client.post(url, json=payload)
++            self.assertEqual(self.db.execute("SELECT count(*) FROM attempts").fetchone()[0], 0)
++            self.db.execute("DROP TRIGGER broken_link")
++            self.assertTrue(client.post(url, json=payload).json()["correct"])
++            entry, = client.get("/api/my-lessons/history").json()["lessons"]
++            self.assertEqual((entry["attempts"], entry["solved"]), (1, 1))
++            self.assertTrue(client.get(f"/api/my-lessons/{lid}").json()["exercises"][0]["solved"])

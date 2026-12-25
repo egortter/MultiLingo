@@ -25,7 +25,13 @@ from .schemas import (
     ProfilePatch,
     UserRegister,
 )
-from .tester import Tester
+try:
+    from .tester import Tester  # Установленная копия API.
+except ModuleNotFoundError as exc:
+    if exc.name != f"{__package__}.tester":
+        raise
+    from tester import Tester  # Запуск из корня репозитория.
+
 from .security import (
     create_access_token,
     decode_access_token,
