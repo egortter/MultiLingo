@@ -1,0 +1,490 @@
+diff --git a/web_demo/account_data.py b/web_demo/account_data.py
+--- a/web_demo/account_data.py
++++ b/web_demo/account_data.py
+@@ -1,6 +1,8 @@
+ """Профиль, интересы и результаты в схеме API Тимофея."""
+
+-from parts import avatars, course
++from contextlib import nullcontext
++
++from parts import avatars, course, practice_cards
+
+ # До появления типов заданий номер хранился прямо в attempts.activity_type.
+ # Теперь он остаётся в наблюдении, чтобы различать задания внутри одного типа.
+@@ -109,11 +111,18 @@
+         if self.on_profile_saved and (fields or replacement is not None):
+             self.on_profile_saved(user_id, profile_saved=True)
+
+-    def save_activity(self, user_id, activity_type, duration_seconds, score=None, max_score=None, *, observations=()):
++    def save_activity(self, user_id, activity_type, duration_seconds, score=None, max_score=None, *, observations=(), correct_words=()):
++        observations = list(observations)
+         payload = self.backend.AttemptCreate(
+             activity_type=activity_type, duration_seconds=duration_seconds, score=score,
+-            max_score=max_score, observations=list(observations),
++            max_score=max_score, observations=observations,
+         )
++        if activity_type.startswith("minigame_") and (observations or correct_words):
++            # В Progress сохраняются ошибки. Успешные слова меняют только расписание карточек.
++            with self.backend.get_connection() as db:
++                saved = self.backend.record_attempt(payload, {"id": user_id}, nullcontext(db))
++                practice_cards.review(db, user_id, observations, correct_words=correct_words)
++                return saved["id"]
+         return self.backend.create_attempt(payload, user={"id": user_id})["id"]
+
+     def record_listening(self, user_id, key, score, total):
+diff --git a/web_demo/parts/data.py b/web_demo/parts/data.py
+--- a/web_demo/parts/data.py
++++ b/web_demo/parts/data.py
+@@ -39,7 +39,7 @@
+     return attempt_id
+
+
+-def save_activity(user_id, activity_type, duration_seconds, score=None, max_score=None, *, observations=()):
++def save_activity(user_id, activity_type, duration_seconds, score=None, max_score=None, *, observations=(), correct_words=()):
+     # В гостевом примере нет отчёта Progress. Не смешиваем другие занятия
+     # с отметками о прохождении фиксированного курса.
+     return None
+diff --git a/web_demo/parts/game_progress.py b/web_demo/parts/game_progress.py
+--- a/web_demo/parts/game_progress.py
++++ b/web_demo/parts/game_progress.py
+@@ -30,6 +30,7 @@
+ class CrosswordSubmission(Submission):
+     answers: list[Annotated[str, Field(pattern=r"^[a-z]{2,15}$")]] = Field(min_length=1, max_length=15)
+     first_answers: list[Miss | None] = Field(min_length=1, max_length=15)
++    used_hints: list[bool] | None = Field(default=None, min_length=1, max_length=15)
+
+
+ class WordPosition(StrictModel):
+@@ -64,7 +65,7 @@
+     available = {(card.get("word") or "").strip().lower() for card in cards
+                  if (card.get("translation") or "").strip() not in ("", "-")}
+     available.difference_update(hidden)
+-    paths = set()
++    paths = {}
+     for pos in grid.words:
+         down = pos.direction == "down"
+         _require(pos.row < size and pos.col < size and
+@@ -74,14 +75,15 @@
+         _require(word in available)
+         available.remove(word)
+         start = pos.row * size + pos.col
+-        paths.add((start, start + (pos.length - 1) * (size if down else 1)))
+-    return frozenset(paths)
++        end = start + (pos.length - 1) * (size if down else 1)
++        paths[start, end] = word
++    return paths
+
+
+ @dataclass
+ class Puzzle:
+     started: float
+-    targets: tuple | frozenset
++    targets: tuple | dict[tuple[int, int], str]
+     personal: bool
+     progress: games.RoundProgress
+
+@@ -122,14 +124,20 @@
+     def check_crossword(attempt: CrosswordSubmission, user_id: int = Depends(current_user)):
+         puzzle, seconds = _lookup(user_id, "crossword", attempt)
+         _require(len(attempt.answers) == len(attempt.first_answers) == len(puzzle.targets))
+-        missed = []
+-        for (word, translation), answer, miss in zip(puzzle.targets, attempt.answers, attempt.first_answers):
+-            _require(word == answer)
++        hints = attempt.used_hints
++        _require(hints is None or len(hints) == len(puzzle.targets))
++        missed, correct = [], []
++        for i, (word, translation) in enumerate(puzzle.targets):
++            _require(word == attempt.answers[i])
++            miss = attempt.first_answers[i]
+             if miss:
+                 _require(miss.index < len(word) and miss.letter != word[miss.index])
+                 if puzzle.personal:
+                     missed.append((word, translation))
+-        puzzle.progress.record(data.save_activity, user_id, "minigame_crossword", seconds, missed)
++            elif puzzle.personal and hints is not None and not hints[i]:
++                correct.append(word)
++        puzzle.progress.record(data.save_activity, user_id, "minigame_crossword", seconds,
++                               missed, correct_words=correct)
+         return {"saved": True}
+
+     @app.post("/api/games/fillword")
+@@ -142,8 +150,9 @@
+     def check_fillword(attempt: FillwordSubmission, user_id: int = Depends(current_user)):
+         puzzle, seconds = _lookup(user_id, "fillword", attempt)
+         _require(len(attempt.paths) == len(puzzle.targets)
+-                 and {tuple(path) for path in attempt.paths} == puzzle.targets)
+-        puzzle.progress.record(data.save_activity, user_id, "minigame_fillword", seconds)
++                 and {tuple(path) for path in attempt.paths} == puzzle.targets.keys())
++        puzzle.progress.record(data.save_activity, user_id, "minigame_fillword", seconds,
++                               correct_words=puzzle.targets.values())
+         return {"saved": True}
+
+
+diff --git a/web_demo/parts/games.py b/web_demo/parts/games.py
+--- a/web_demo/parts/games.py
++++ b/web_demo/parts/games.py
+@@ -54,19 +54,22 @@
+         self.lock = Lock()
+         self.saved = False
+
+-    def record(self, save_activity, user_id, kind, seconds, missed=()):
++    def record(self, save_activity, user_id, kind, seconds, missed=(), *, correct_words=()):
+         with self.lock:
+             if not self.saved:
+-                # Keep only server-issued targets. One observation per difficult word.
+-                observations = [
+-                    {"item_type": "word", "key": word, "display": translation.strip()[:300],
+-                     "is_correct": False}
+-                    for word, translation in dict(missed).items()
+-                ]
+-                if observations:
+-                    save_activity(user_id, kind, seconds, observations=observations)
+-                else:
+-                    save_activity(user_id, kind, seconds)
++                # Only mistakes create review goals. A word can affect its card once per round.
++                errors = dict(missed)
++                correct = tuple(word for word in dict.fromkeys(correct_words) if word not in errors)
++                details = {}
++                if errors:
++                    details["observations"] = [
++                        {"item_type": "word", "key": word, "display": translation.strip()[:300],
++                         "is_correct": False}
++                        for word, translation in errors.items()
++                    ]
++                if correct:
++                    details["correct_words"] = correct
++                save_activity(user_id, kind, seconds, **details)
+                 self.saved = True
+
+
+@@ -103,12 +106,18 @@
+     if not checking.exact("wordblast", "vocabulary", letters, expected, normalizer=str):
+         raise ValueError("Wrong letters")
+     # Клиент исключает скрытую вкладку. На сервере ограничиваем время возрастом набора.
+-    # Older pages submit only the final answer. Never infer earlier errors.
+-    first = first_letters or expected
+-    if any(ch not in expected for ch in first):
+-        raise ValueError("Unknown tile")
+-    missed = [pair for i, pair in enumerate(targets) if first[i] != expected[i]]
+-    progress.record(save_activity, user_id, "minigame_wordblast", min(seconds, math.ceil(elapsed)), missed)
++    # Older pages submit only the final answer. Do not infer first-try results.
++    missed, correct = [], []
++    if first_letters is not None:
++        if len(first_letters) != len(expected) or any(ch not in expected for ch in first_letters):
++            raise ValueError("Unknown tile")
++        for i, pair in enumerate(targets):
++            if first_letters[i] == expected[i]:
++                correct.append(pair[0])
++            else:
++                missed.append(pair)
++    progress.record(save_activity, user_id, "minigame_wordblast", min(seconds, math.ceil(elapsed)),
++                    missed, correct_words=correct)
+     return True
+
+
+diff --git a/web_demo/parts/personal_lessons.py b/web_demo/parts/personal_lessons.py
+--- a/web_demo/parts/personal_lessons.py
++++ b/web_demo/parts/personal_lessons.py
+@@ -7,10 +7,10 @@
+ import threading
+ from typing import Optional
+
+-from fastapi import Depends, HTTPException, Query
++from fastapi import BackgroundTasks, Depends, HTTPException, Query
+ from pydantic import BaseModel, ConfigDict, Field
+
+-from parts import answer_feedback, lesson_generation, lesson_tasks, word_store
++from parts import answer_feedback, lesson_generation, lesson_tasks, practice_cards, word_store
+
+ logger = logging.getLogger(__name__)
+ ROUTE = "/api/my-lessons"
+@@ -401,7 +401,7 @@
+         return lesson
+
+     @app.post(ROUTE + "/{lesson_id}/attempts")
+-    def attempt(lesson_id: int, payload: Answer, uid: int = Depends(current_user)):
++    def attempt(lesson_id: int, payload: Answer, background: BackgroundTasks, uid: int = Depends(current_user)):
+         with connect() as db:
+             lesson = load(db, uid, lesson_id)
+         task = next((t for t in lesson["exercises"] if t["exercise_id"] == payload.exercise_id), None)
+@@ -420,6 +420,11 @@
+             saved = backend.record_attempt(record, {"id": uid}, nullcontext(db))
+             db.execute("""INSERT INTO lesson_attempts(attempt_id,lesson_id,user_id,exercise_id)
+                           VALUES(?,?,?,?)""", (saved["id"], lesson_id, uid, payload.exercise_id))
++            pending = []
++            if result["activity_type"] == "vocabulary":
++                pending = practice_cards.review(db, uid, result["observations"], lesson=True)
++        if pending and enabled and os.getenv("MULTILINGO_WORDS_SOCKET"):
++            background.add_task(practice_cards.complete_definitions, connect, uid, pending)
+         # Страховка для старой вкладки и для потерянного запроса /start.
+         on_entry(uid)
+         return {"correct": result["correct"], "feedback": result["feedback"],
+diff --git a/web_demo/parts/practice_cards.py b/web_demo/parts/practice_cards.py
+new file mode 100644
+--- /dev/null
++++ b/web_demo/parts/practice_cards.py
+@@ -0,0 +1,84 @@
++"""Слова из проверенных заданий и личных игровых наборов."""
++import logging
++import sqlite3
++
++from parts import vocabulary, word_store
++from parts.word_review import update_easy_factor
++
++
++def _saved_word(db, uid, key):
++    # В старых словарях встречаются разные регистры и два вида апострофа.
++    # Если есть и видимая, и скрытая карточки, словарь показывает видимую.
++    return db.execute("""
++        SELECT word, easy_factor, meaning FROM cards
++        WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE
++        ORDER BY easy_factor >= 1e9, id DESC LIMIT 1
++    """, (uid, key)).fetchone()
++
++
++def _add_lesson_word(db, uid, key, translation):
++    suggestion = db.execute("""
++        SELECT meaning, frequency_rank FROM relatives
++        WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE
++        ORDER BY id DESC LIMIT 1
++    """, (uid, key)).fetchone()
++    meaning, rank = suggestion or (None, 0)
++    if not meaning or meaning.strip() in ("", "-"):
++        meaning = None
++    db.execute("""
++        INSERT INTO cards(user_id, word, translation, meaning, frequency_rank)
++        VALUES (?, ?, ?, ?, ?)
++    """, (uid, key, translation, meaning, rank))
++    if suggestion:
++        db.execute("""
++            DELETE FROM relatives WHERE user_id=? AND replace(word, '’', char(39))=? COLLATE NOCASE
++        """, (uid, key))
++    return key, 2.5, meaning
++
++
++def review(db, uid, observations, *, lesson=False, correct_words=()):
++    """Вызывать внутри транзакции попытки. В играх не восстанавливать удалённые слова."""
++    outcomes = {word_store.word_key(w.strip()): (True, None) for w in correct_words}
++    for item in observations:
++        if item["item_type"] != "word":
++            continue
++        key = word_store.word_key(item["key"].strip())
++        if key not in outcomes or not item["is_correct"]:
++            outcomes[key] = (item["is_correct"], item["display"].strip())
++
++    pending = []
++    for key, (correct, translation) in outcomes.items():
++        card = _saved_word(db, uid, key)
++        if card is None:
++            if not lesson or not translation or translation == "-":
++                continue
++            card = _add_lesson_word(db, uid, key, translation)
++        word, factor, meaning = card
++        if factor >= 1e9:
++            continue
++        update_easy_factor(db, uid, word, 4 if correct else 1, practice=True)
++        if lesson and (meaning or "").strip() in ("", "-"):
++            pending.append(word)
++    return pending
++
++
++def complete_definitions(connect, uid, words):
++    """После ответа берём английскую подсказку и частотность у службы словаря."""
++    for word in words:
++        try:
++            # Для поиска определения службе достаточно одного слова-кандидата.
++            # Ни ответ ученика, ни его словарь, ни контекст занятия не нужны.
++            result = vocabulary._invoke({
++                "run": "shared", "user": uid, "action": "definition", "text": word,
++                "cards": [], "relatives": [[word, 0, None, None]],
++            })
++            meaning, _, rank = result["_change"]["definition"]
++            with connect() as db:
++                db.execute("""
++                    UPDATE cards SET meaning=?, frequency_rank=?
++                    WHERE user_id=? AND word=? AND easy_factor<1e9 AND trim(coalesce(meaning,'')) IN ('','-')
++                """, (meaning, rank, uid, word))
++            vocabulary._cached_details.cache_clear()
++        except (vocabulary.Unavailable, vocabulary.MissingWord, sqlite3.Error, KeyError, ValueError):
++            # Повторим при следующем задании с этим словом. Оценка уже сохранена.
++            logging.getLogger(__name__).warning("Lesson dictionary definition unavailable")
+diff --git a/web_demo/parts/snake_check.py b/web_demo/parts/snake_check.py
+--- a/web_demo/parts/snake_check.py
++++ b/web_demo/parts/snake_check.py
+@@ -84,14 +84,15 @@
+         if entry is None or entry.user_id != user_id or entry.expires <= monotonic():
+             return None
+
+-    missed = []
+-    result, body = replay(entry.boards, moves, entry.body, missed=missed)
++    missed, correct = [], []
++    result, body = replay(entry.boards, moves, entry.body, missed=missed, correct=correct)
+     result["score"] += entry.base_score
+     if save_activity and result["status"] in ("lost", "won"):
+         # Один подтверждённый набор, включая проигранный. Учитываем только шаги,
+         # без пауз между словами или ожидания сервера (stepMs в snake.js).
+         seconds = max(1, round(len(moves) * 0.320))
+-        entry.progress.record(save_activity, user_id, "minigame_snake", seconds, () if entry.demo else missed)
++        entry.progress.record(save_activity, user_id, "minigame_snake", seconds,
++                              () if entry.demo else missed, correct_words=() if entry.demo else correct)
+     if next_words is None or result["status"] != "won":
+         return result
+
+@@ -116,7 +117,7 @@
+     return {**result, "next_round": following}
+
+
+-def replay(boards, moves, initial_body, *, missed=None):
++def replay(boards, moves, initial_body, *, missed=None, correct=None):
+     """Каждый символ — фактически сделанный шаг, включая последний при проигрыше."""
+     score = 0
+     cursor = 0
+@@ -164,6 +165,8 @@
+             # Последняя буква тоже добавляет сегмент до смены слова или набора.
+             body.insert(0, head)
+             if len(collected) == len(word["letters"]):
++                if correct is not None:
++                    correct.append("".join(word["letters"]))
+                 if cursor == len(moves):
+                     status = "won" if index == len(boards) - 1 else "word"
+                     result = {"status": status, "reason": None, "score": score}
+diff --git a/web_demo/static/src/crossword.js b/web_demo/static/src/crossword.js
+--- a/web_demo/static/src/crossword.js
++++ b/web_demo/static/src/crossword.js
+@@ -104,6 +104,7 @@
+   function openHelp(word) {
+     if (!word || word.solved || help.open) return;
+     if (word !== active) select(word, null, false);
++    word.usedHint = true;
+     $("help-title").textContent = "Hint · " + word.number + " " + word.direction;
+     $("help-definition").textContent = word.definition;
+     showHelp({ letter: !word.hints.size });
+@@ -252,6 +253,7 @@
+         round_id: roundId, duration_seconds,
+         answers: words.map(word => word.cells.map(cell => cell.letter.textContent).join("")),
+         first_answers: words.map(word => word.miss ?? null),
++        used_hints: words.map(word => word.usedHint),
+       });
+     } else if (active.solved) {
+       const suffix = skipped;
+@@ -375,7 +377,7 @@
+     saveNote.replaceChildren();
+     timer.reset();
+     words = round.words.map(word => ({
+-      ...word, definition: clueText(word), solved: false, hints: new Set(),
++      ...word, definition: clueText(word), solved: false, hints: new Set(), usedHint: false,
+     }));
+     solved = 0;
+     squares.clear();
+diff --git a/web_demo/test_game_mistakes.py b/web_demo/test_game_mistakes.py
+--- a/web_demo/test_game_mistakes.py
++++ b/web_demo/test_game_mistakes.py
+@@ -23,6 +23,29 @@
+             self.snake(source, moves).assert_called_once_with(1, "minigame_snake", ANY)
+         self.snake("personal", "rr").assert_called_once_with(1, "minigame_snake", ANY, observations=[
+             dict(item_type="word", key="train", display="поезд", is_correct=False)])
++
++    def test_snake_credits_only_finished_words_even_on_later_loss(self):
++        # From (4, 6), four steps complete AT and two more collect the S in SEA.
++        for suffix, reason in [("d" * 7, "wall"), ("uu", "letter"), ("rrrr", None)]:
++            with self.subTest(reason=reason):
++                save = Mock()
++                payload = {"source": "personal", "words": [
++                    {"word": "at", "definition": "у", "bank": list("at")},
++                    {"word": "sea", "definition": "море", "bank": list("seax")},
++                ]}
++                cells = [[(6, 6), (8, 6)], [(10, 6), (12, 6), (14, 6), (10, 4)]]
++                with patch.object(snake_check.random, "sample", side_effect=cells):
++                    token = snake_check.issue(1, payload)["round_id"]
++                snake_check.check(1, token, "rrrr", save_activity=save)
++                save.assert_not_called()
++                for _ in range(2):
++                    result = snake_check.check(1, token, "r" * 6 + suffix, save_activity=save)
++                    self.assertEqual(result["reason"], reason)
++                details = {"correct_words": ("at", "sea") if reason is None else ("at",)}
++                if reason == "letter":
++                    details["observations"] = [
++                        dict(item_type="word", key="sea", display="море", is_correct=False)]
++                save.assert_called_once_with(1, "minigame_snake", ANY, **details)
+
+     def test_blast_rejects_non_tiles_and_only_records_first_failed_targets(self):
+         for source, first in [("personal", None), ("demo", "ttttt"), ("personal", "taaaa")]:
+@@ -52,6 +75,30 @@
+         self.assertEqual(payload["available"], 5)
+         self.assertTrue(all(word["definition"] == "значение" for word in payload["words"]))
+
++    def test_blast_credits_first_try_only_using_issued_words(self):
++        save = Mock()
++        words = ["apple", "train", "tea", "town", "table"]
++        payload = {"source": "personal", "words": [
++            {"en": word, "letter": word[0], "ru": "перевод"} for word in words]}
++        with patch.object(games, "wordblast_round", return_value=payload):
++            token = games.issue_wordblast(1, [], 1)["round_id"]
++        with self.assertRaises(ValueError):
++            games.finish_wordblast(1, token, "atttt", 10, save, first_letters="a")
++        save.assert_not_called()
++        for first in ("aatta", "atttt"):
++            games.finish_wordblast(1, token, "atttt", 10, save, first_letters=first)
++        save.assert_called_once_with(1, "minigame_wordblast", ANY,
++            correct_words=("apple", "tea", "town"), observations=[
++                dict(item_type="word", key=w, display="перевод", is_correct=False)
++                for w in ("train", "table")])
++
++    def test_mistake_takes_priority_and_repeated_words_count_once(self):
++        save = Mock()
++        games.RoundProgress().record(save, 7, "minigame_snake", 10,
++                                     [("boat", "лодка")], correct_words=["sea", "boat", "sea"])
++        save.assert_called_once_with(7, "minigame_snake", 10, correct_words=("sea",), observations=[
++            dict(item_type="word", key="boat", display="лодка", is_correct=False)])
++
+     def test_failed_write_can_be_retried(self):
+         save = Mock(side_effect=[RuntimeError(), 1])
+         progress = games.RoundProgress()
+diff --git a/web_demo/test_puzzle_progress.py b/web_demo/test_puzzle_progress.py
+--- a/web_demo/test_puzzle_progress.py
++++ b/web_demo/test_puzzle_progress.py
+@@ -89,12 +89,29 @@
+             {"item_type": "word", "key": word, "display": WORDS[word][0], "is_correct": False},
+         ])
+
+-    def test_crossword_clean_round_has_no_mistakes(self):
++    def test_crossword_legacy_submission_gets_no_credit_without_hint_history(self):
+         self.complete_twice(CROSSWORD, self.crossword())
+         self.save.assert_called_once_with(self.uid, "minigame_crossword", ANY)
+
++    def test_crossword_credits_only_unassisted_personal_answers(self):
++        body = self.crossword()
++        answers = body["answers"]
++        hints = [True, True] + [False] * (len(answers) - 2)
++        self.reject(CROSSWORD + "/check", body, [
++            {"used_hints": hints[:-1]}, {"used_hints": [0, *hints[1:]]},
++            {"correct_words": answers},
++        ])
++        body["used_hints"] = hints
++        word = answers[0]
++        body["first_answers"][0] = {"index": 0, "letter": "x" if word[0] == "z" else "z"}
++        self.complete_twice(CROSSWORD, body)
++        self.save.assert_called_once_with(self.uid, "minigame_crossword", ANY,
++            correct_words=tuple(answers[2:]), observations=[
++                {"item_type": "word", "key": word, "display": WORDS[word][0], "is_correct": False}])
++
+     def test_crossword_demo_counts_without_adding_sample_words_for_review(self):
+         body = self.crossword(demo=True)
++        body["used_hints"] = [False] * len(body["answers"])
+         letter = "z" if body["answers"][0][0] != "z" else "x"
+         body["first_answers"][0] = {"index": 0, "letter": letter}
+         self.complete_twice(CROSSWORD, body)
+@@ -125,10 +142,11 @@
+                     {"paths": [down]}, {"paths": [down, down]},
+                     {"paths": [across, down[::-1]]}, {"paths": [down, [size, size + 3]]},
+                     {"paths": [down, [0, size ** 2]]}, {"duration_seconds": 3601},
+-                    {"user_id": 1}, {"score": 99}, {"observations": []},
++                    {"user_id": 1}, {"score": 99}, {"observations": []}, {"correct_words": ["unissued"]},
+                 ])
+                 self.complete_twice(FILLWORD, body)
+-                self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY)
++                self.save.assert_called_once_with(self.uid, "minigame_fillword", ANY,
++                                                  correct_words=("train", "map"))
+
+     def test_round_ids_are_specific_to_the_game_and_expire(self):
+         crossword = self.crossword()
